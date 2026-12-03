@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Simulateur de reporting live · Mon Vestiaire Club</title>
+<style>
+:root{--rouge:#7a1626;--vert:#17643a;--bleu:#0a2a6e;--adv:#b3261e;--fond:#f6f1f1;--ligne:#e6dcdc;--mut:#6b6070}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:#2a1a1f;padding:0 0 40px}
+header{background:linear-gradient(150deg,#7a1626,#a8323e);color:#fff;padding:14px 16px 12px}
+header h1{margin:0;font-size:1.15rem}header p{margin:2px 0 0;font-size:.82rem;opacity:.85}
+main{max-width:720px;margin:0 auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+.card{background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--rouge)}
+.btn{border:1px solid var(--ligne);background:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-weight:600;color:var(--rouge);cursor:pointer}
+.btn.pri{background:var(--rouge);color:#fff;border-color:var(--rouge)}.btn.sm{padding:6px 11px;font-size:.85rem}
+.btn.rec{background:#d1001f;color:#fff;border-color:#d1001f;animation:pl 1.2s infinite}@keyframes pl{50%{opacity:.75}}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center}
+.score b{font-size:.95rem}.score strong{font-size:2rem;font-variant-numeric:tabular-nums}
+.posbar{height:12px;border-radius:999px;overflow:hidden;display:flex;background:#eee}.posbar i{display:block;height:100%}
+.pos-now{font-size:.85rem;color:var(--mut)}.pos-now b{color:#2a1a1f}
+input,textarea,select{font:inherit;border:1px solid var(--ligne);border-radius:12px;padding:9px 11px;width:100%;background:#fff}
+.mic{width:100%;padding:16px;font-size:1.05rem}
+.interim{min-height:1.4em;font-size:.9rem;color:var(--mut);font-style:italic}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid var(--ligne);background:#fff;border-radius:999px;padding:6px 10px;font:inherit;font-size:.82rem;cursor:pointer;text-align:left}
+.log{display:flex;flex-direction:column}.log .it{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--ligne)}
+.log .it:last-child{border-bottom:0}.log .t{flex:none;width:44px;font-weight:800;color:var(--mut);font-size:.82rem}.log .x{margin-left:auto;border:0;background:none;color:var(--mut);cursor:pointer;font-size:1rem}
+.log .adv{color:var(--adv)}.log .goal{color:var(--vert);font-weight:700}.log small{display:block;color:var(--mut);font-size:.75rem}
+.heard{font-size:.78rem;color:var(--mut);padding:4px 0 0}
+table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:5px 4px;text-align:center;border-bottom:1px solid var(--ligne)}th{font-size:.7rem;color:var(--mut);font-weight:700}td:first-child,th:first-child{text-align:left;white-space:nowrap}
+.tbl{overflow-x:auto}.muted{color:var(--mut);font-size:.85rem}.feed .it b{font-weight:600}
+.flash{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--bleu);color:#fff;padding:9px 14px;border-radius:999px;font-size:.9rem;opacity:0;transition:.25s;pointer-events:none;max-width:92%;text-align:center}.flash.on{opacity:1}
+details summary{cursor:pointer;font-weight:700;color:var(--rouge)}
+.log .it.warn{background:#fff4e0;border-left:4px solid #e08a00;padding-left:8px;border-radius:8px;cursor:pointer}.log .warn .why{color:#a35f00;font-weight:700;font-size:.75rem;display:block}
+.fix{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fix button{border:1px solid #e0b46a;background:#fff;border-radius:999px;padding:5px 10px;font:inherit;font-size:.82rem;cursor:pointer}.fix input{flex:1;min-width:160px;padding:6px 9px}
+.chrono{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.chrono .per{font-weight:800;color:var(--rouge)}.chrono #clock{font-size:1.3rem;font-variant-numeric:tabular-nums}
+.bar{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;align-items:center;font-size:.8rem;margin:3px 0}.bar span{font-weight:700;text-align:center}.bar div{display:flex;height:10px;border-radius:999px;overflow:hidden;background:#eee}.bar i{display:block;height:100%}.bar small{grid-column:1/-1;text-align:center;color:var(--mut);margin-top:-2px;font-size:.72rem}
+.goalbar{text-align:center;font-size:.78rem;font-weight:700;color:#fff;background:#2f7d4a;border-radius:10px 10px 0 0;padding:3px}
+.zgrid{display:grid;grid-template-columns:70px repeat(4,1fr);gap:4px;background:#3b8f58;padding:6px;border-radius:0 0 10px 10px}.zgrid .zh{font-size:.7rem;color:#eafbe9;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center}
+.zc{min-height:52px;border:1.5px solid rgba(255,255,255,.7);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;background:rgba(255,255,255,.08)}.zc.unk{border-style:dashed;opacity:.85}.zc b{font-size:1.2rem}.zc small{font-size:.7rem}
+#report{display:none}
+@media print{body{background:#fff}body>*:not(#report){display:none!important}#report{display:block!important;padding:10px;font-size:12px}#report table{font-size:11px}#report h1{font-size:18px;margin:0 0 4px}#report h2{font-size:14px;margin:14px 0 4px;color:#7a1626}}
+.learnask{background:#eef4ff;border:1px solid #c9d8f5;border-radius:12px;padding:8px 10px;font-size:.88rem;display:flex;flex-direction:column;gap:6px}.learnask[hidden]{display:none}.learnask .chips button{border-color:#9db7e8}
+.tag{display:inline-block;font-size:.7rem;font-weight:700;padding:1px 7px;border-radius:999px;background:#f3e7e9;color:var(--rouge);margin-left:4px}
+#mvc-at{position:fixed;inset:0;z-index:10000;background:rgba(10,20,40,.55);display:flex;align-items:flex-end;justify-content:center}
+#mvc-at .at-box{background:#fff;color:#1d1d1f;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column;gap:9px;font-size:.95rem}
+#mvc-at .at-h{display:flex;justify-content:space-between;align-items:center;font-size:1.05rem}
+#mvc-at .at-x{border:0;background:#f1eef0;border-radius:999px;width:34px;height:34px;font-size:1rem;cursor:pointer}
+#mvc-at .at-btn{border:1px solid #d9cfd3;background:#fff;border-radius:12px;padding:10px 12px;font:inherit;font-weight:600;cursor:pointer;text-align:center}
+#mvc-at .at-btn:disabled{opacity:.5}
+#mvc-at .at-pri{background:#7a1626;border-color:#7a1626;color:#fff}
+#mvc-at .at-row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+#mvc-at .at-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#mvc-at .at-mut{color:#6b6b70;font-size:.8rem}
+#mvc-at .at-lab{font-size:.85rem;font-weight:600}
+#mvc-at .at-vu{position:relative;height:18px;border-radius:999px;background:linear-gradient(90deg,#fff4d6 0 35%,#e5f6ec 35% 88%,#ffe1e4 88%);overflow:hidden;border:1px solid #e3dadd}
+#mvc-at .at-vu i{position:absolute;left:0;top:0;bottom:0;width:0;transition:width .06s linear;border-radius:999px}
+#mvc-at .at-msg{padding:8px 10px;border-radius:10px;background:#f6f3f4;font-weight:600;font-size:.88rem}
+#mvc-at .at-msg.ok{background:#e5f6ec;color:#11683a}#mvc-at .at-msg.warn{background:#fff4d6;color:#7a5600}#mvc-at .at-msg.bad{background:#ffe1e4;color:#9b0e1f}
+#mvc-at .at-chk{display:flex;gap:8px;align-items:center;font-size:.88rem}
+#mvc-at .at-st{font-size:.9rem}#mvc-at .at-chk input{width:auto!important;flex:none;margin:0;min-width:0}#mvc-at .at-chk span,#mvc-at .at-chk{text-align:left;justify-content:flex-start}#mvc-at .at-row>span{flex:none}
+</style></head><body>
+<header><h1>🎙️ Simulateur de reporting live</h1><p>Mon Vestiaire Club · essai hors de l'appli : rien n'est enregistré dans le club</p></header>
+<script>if (window.__SIMU_INIT) document.currentScript.previousElementSibling.querySelector('p').textContent = 'Démo Mon Vestiaire Club · essai avec les joueuses du match : rien n\'est écrit dans le live';</script>
+<main>
+<section class="card">
+  <div class="score"><b id="nUs">FC Démo</b><strong id="sc">0 - 0</strong><b id="nAdv">Adversaire</b></div>
+  <div class="posbar"><i id="pUs" style="background:var(--rouge);width:50%"></i><i id="pAdv" style="background:#c9b8bc;width:50%"></i></div>
+  <div class="row" style="justify-content:space-between"><span class="pos-now">Possession estimée : <b id="pTxt">—</b></span><span class="pos-now">⚽ Ballon : <b id="ball">personne</b></span></div>
+  <div class="chrono"><span class="per" id="per">Avant-match</span><b id="clock">—</b><button class="btn sm pri" id="chr">▶️ Coup d'envoi</button><button class="btn sm" id="fin" hidden>🏁 Fin du match</button><label class="muted row" style="gap:4px;margin-left:auto">Mi-temps de <input id="dur" type="number" min="5" max="60" style="width:62px;padding:5px 7px"> min</label></div>
+  <small class="muted">⏱️ Tu peux aussi le dire : « coup d'envoi », « mi-temps », « reprise », « fin du match ». Chaque action reçoit alors sa minute toute seule (45+2 pour le temps additionnel).</small>
+</section>
+
+<section class="card">
+  <span class="eyebrow">🎙️ Parler (mains libres)</span>
+  <button class="btn pri mic" id="mic">🎙️ Écouter en continu</button>
+  <button class="btn sm" id="casque" style="align-self:flex-start">🎧 Tester mon casque</button>
+  <div class="interim" id="interim"></div>
+  <div id="learnAsk" class="learnask" hidden></div>
+  <form id="txtf" class="row" style="flex-wrap:nowrap"><input id="txt" placeholder="…ou tape / dicte avec le 🎤 du clavier" autocomplete="off"><button class="btn pri" type="submit">OK</button></form>
+  <small class="muted">Parle naturellement, sans ponctuation : « récupération de Léonie transversale sur Astrid dribble rentre dans la surface but ». L'appli découpe en actions et suit qui a le ballon.<br>✏️ Une erreur ? Dis « <b>annule</b> » (efface la dernière phrase) ou « <b>non, la 8</b> » (change la joueuse de la dernière action).</small>
+  <label class="muted row" style="gap:6px;flex-wrap:nowrap">Après chaque phrase : <select id="conf" style="width:auto;flex:1"><option value="bip">🔔 Bip</option><option value="court">🗣️ Annonce courte (« But, Astrid »)</option><option value="rien">🔇 Rien</option></select></label>
+  <details><summary>Phrases d'exemple (touche pour tester)</summary><div class="chips" id="ex" style="margin-top:8px"></div></details>
+</section>
+
+<section class="card"><span class="eyebrow">🧾 Actions comprises <span class="tag" id="nAct">0</span></span><div class="log" id="log"><p class="muted">Rien pour l'instant.</p></div>
+  <div class="row"><button class="btn sm" id="undo">↩️ Annuler la dernière</button><button class="btn sm" id="reset">🗑️ Tout effacer</button></div></section>
+
+<section class="card"><span class="eyebrow">📊 Stats automatiques</span><div class="tbl"><table id="stats"></table></div>
+  <small class="muted">PD = passe décisive, calculée automatiquement : la dernière passe d'une coéquipière juste avant le but. « Passe de Léa » compte une passe ; elle devient décisive seulement si le but suit.</small>
+  <div id="team" class="muted"></div></section>
+
+<section class="card"><span class="eyebrow">📈 Bilan par période</span><div class="tbl" id="perTbl"></div><div id="perBars"></div><small class="muted">Nous en gras, l'adversaire ensuite. Les actions sont rangées dans la mi-temps donnée par le chrono.</small></section>
+
+<section class="card"><div class="row" style="justify-content:space-between"><span class="eyebrow">🗺️ Carte du terrain</span></div>
+  <div class="row" id="zbtn"><button class="btn sm" data-z="tir">🦶 Nos tirs</button><button class="btn sm" data-z="perte">❌ Nos pertes</button><button class="btn sm" data-z="tiradv">🥅 Tirs adverses</button></div>
+  <div id="zmap"></div><small class="muted">Dis où ça se passe : « côté gauche », « côté droit », « dans l'axe », « dans la surface », « de loin », « des 20 mètres ».</small></section>
+
+<section class="card feed"><div class="row" style="justify-content:space-between"><span class="eyebrow">📣 Fil public (ce que voient les supporters)</span><label class="row muted" style="gap:4px"><input type="checkbox" id="tts" style="width:auto"> 🔊 lire</label></div>
+  <label class="row muted" style="gap:4px"><input type="checkbox" id="allFeed" style="width:auto"> afficher aussi les petites actions (passes, dribbles…)</label>
+  <div class="log" id="feed"><p class="muted">Les moments forts s'afficheront ici.</p></div></section>
+
+<section class="card"><details><summary>⚙️ Équipe du test</summary>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+  <label class="muted">Notre équipe <input id="club" value="FC Démo"></label>
+  <label class="muted">Adversaire <input id="adv" value="Olympique Montplaisir"></label>
+  <label class="muted">Joueuses (une par ligne : numéro, prénom, nom, et surnoms entre parenthèses, par exemple « 10 Léa Martin (Lili) » ou « 6 Astrid Lambert (Titi, Tidou) »)<textarea id="roster" rows="8"></textarea></label><small class="muted">On peut ensuite les citer par le <b>numéro</b> (« 10 », « la 10 », « numéro dix »), le <b>prénom</b> (« Léa »), le <b>nom</b> (« Martin ») ou les deux (« Léa Martin »), ou son <b>surnom</b> (« Lili »). Si deux joueuses ont le même prénom, dis le nom ou le numéro. Évite les surnoms qui sont des mots d'action (« Passe », « Tête »).</small>
+  <label class="muted">Titulaires : les <input id="ntit" type="number" min="1" max="11" style="width:62px;padding:5px 7px"> premières lignes (les suivantes sont sur le banc)</label>
+  <button class="btn sm" id="saveR" style="align-self:flex-start">Enregistrer l'équipe</button></div></details></section>
+
+<section class="card"><details><summary>🧠 Ce que j'ai appris <span class="tag" id="nLearn">0</span></summary>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+  <small class="muted">Quand tu corriges une ligne orange, je te propose de retenir le mot mal compris (« Astride » = Astrid). Tu peux aussi ajouter tes mots : « patate » = Tir, « Lilou » = 7 · Léa.</small>
+  <div class="log" id="learnList"></div>
+  <div class="row" style="flex-wrap:nowrap"><input id="lW" placeholder="mot ou expression" autocomplete="off" style="flex:1"><span>=</span><select id="lTo" style="flex:1"></select></div>
+  <button class="btn sm" id="lAdd" style="align-self:flex-start">➕ Retenir ce mot</button></div></details></section>
+
+<section class="card"><span class="eyebrow">📤 Export du match</span>
+  <div class="row"><button class="btn sm" id="csv">📊 Tableur (CSV)</button><button class="btn sm" id="pdf">🖨️ PDF / imprimer</button></div>
+  <small class="muted">Le tableur s'ouvre dans Excel ou Numbers : stats de chaque joueuse, bilan par mi-temps et fil des actions. Pour le PDF, choisis « Enregistrer en PDF » dans la fenêtre d'impression.</small></section>
+
+<section class="card"><span class="eyebrow">💡 Comment ça marche</span>
+  <small class="muted">• Une joueuse se cite par son numéro (« 10 », « la 10 », « numéro dix »), son prénom, son nom, les deux, ou son surnom (« Lili »).<br>• Chrono : « coup d'envoi », « mi-temps », « reprise » (ou « deuxième mi-temps »), « fin du match ». Les boutons font la même chose.<br>• Corriger : « annule » efface la dernière phrase, « annule la dernière action » seulement la dernière action. « Non, la 8 » ou « non, Emma » change la joueuse ; « non, pas Léa, Emma » remplace Léa par Emma dans la dernière phrase ; « non, tir cadré » change l'action ; « non, adverse » la donne à l'adversaire.<br>• Changements : « entrée de la 14 pour la 7 », « la 14 remplace la 7 », « sortie de la 7 entrée de la 14 », « la 7 remplacée par la 14 ». Les titulaires sont les premières lignes de l'équipe ; le temps de jeu (Min) se calcule avec le chrono. Un carton rouge fait sortir la joueuse.<br>• Adversaires par numéro : « la 9 adverse frappe », « faute de la 6 adverse », « l'adversaire numéro 10 marque ».<br>• Zones : « côté gauche / droit », « dans l'axe », « dans la surface », « de loin ». Elles remplissent la carte du terrain.<br>• Autres actions : « centre raté », « duel gagné », « duel perdu », « interception », « hors-jeu ».<br>• « Après chaque phrase » : bip, annonce courte (« But, Astrid ») pour garder les yeux sur le match, ou rien. Le micro ignore la voix du téléphone pendant l'annonce.<br>• 🎧 Tester mon casque : vérifie que le micro du casque est bien utilisé, le niveau de ta voix (vumètre), t'enregistre 5 secondes pour te réécouter et lit une phrase dans les écouteurs. Marche sur ton site, pas dans Claude.<br>• 🧠 Apprentissage : après une correction, je propose de retenir le mot mal compris. Les mots retenus (et ceux que tu ajoutes, comme « patate » = Tir) sont dans « Ce que j'ai appris », sur ce téléphone.<br>• Lignes en <b style="color:#a35f00">orange</b> : phrase pas comprise, joueuse manquante ou prénom en double. Touche la ligne pour choisir la joueuse ou retaper la phrase.<br>• Une joueuse citée seule ou avec une action prend le ballon. « sur / pour / vers Astrid » après une passe = Astrid reçoit.<br>• « adversaire », « adverse », « eux », « en face » = action de l'équipe d'en face ; « l'adversaire a le ballon » donne la possession à l'adversaire.<br>• Sans nom (« dribble », « but »), l'action est attribuée à la joueuse qui a le ballon.<br>• Fil public : buts, occasions, tirs cadrés, cartons, arrêts, corners, penalties. Les passes et dribbles servent seulement aux stats (case à cocher pour tout voir).</small>
+  <button class="btn sm" id="copy" style="align-self:flex-start">📋 Copier le résumé du test</button></section>
+</main>
+<div class="flash" id="flash"></div>
+<div id="report"></div>
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const DEF_ROSTER = '1 Alice Morin\n2 Inès Durand\n3 Chloé Garcia\n4 Manon Girard\n5 Léonie Petit\n6 Astrid Lambert (Titi)\n7 Léa Martin (Lili)\n8 Zoé Richard\n9 Sarah Lefebvre\n10 Emma Lefort\n11 Lou Bonnet\n12 Clara Blanc\n13 Léana Roux\n14 Rose Thomas';
+const KEY = window.__SIMU_KEY || 'mvc-simu', INIT = window.__SIMU_INIT || null; // ouvert depuis la démo MVC : équipe du match + mémoire séparée
+let st = load() || { club: 'FC Démo', adv: 'Olympique Montplaisir', roster: DEF_ROSTER, acts: [], t0: 0, run: false, acc: 0, ...(INIT || {}) };
+let fixI = -1;
+if (st.roster && st.roster.includes('6 Astrid Lambert\n7 Léa Martin\n') && !/\(/.test(st.roster)) st.roster = st.roster.replace('6 Astrid Lambert\n7 Léa Martin\n', '6 Astrid Lambert (Titi)\n7 Léa Martin (Lili)\n');
+if (!st.learn) { let g = null; try { g = JSON.parse(localStorage.getItem('mvc-simu') || 'null'); } catch(e){} st.learn = (KEY !== 'mvc-simu' && g && g.learn) || { p: [], k: [] }; }
+if (!st.conf) st.conf = 'bip'; if (!st.nTit) st.nTit = 11;
+if (st.per === undefined) st.per = st.run || st.acc ? 1 : 0; if (!st.dur) st.dur = 45;
+function load(){ try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch(e){ return null; } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} }
+const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+function players(){ return st.roster.split('\n').map(l => l.trim()).filter(Boolean).map((l, i) => { let nick = []; const pn = l.match(/\(([^)]*)\)\s*$/); if (pn) { nick = pn[1].split(/[,;/]/).map(x => x.trim()).filter(Boolean); l = l.slice(0, pn.index).trim(); } const m = l.match(/^(\d+)\s+(.*)$/); return { id: 'p' + i, num: m ? m[1] : '', nom: (m ? m[2] : l).trim(), nick }; }); }
+let PUB = false; // fil public : prénom et nom, sans numéro
+const pName = id => { const p = players().find(x => x.id === id); return p ? (p.num && !PUB ? p.num + ' · ' : '') + p.nom : ''; };
+const pubTxt = (a, E) => { PUB = true; try { return txtOf(a, E).replace(/\bde ([AEIOUYÉÈÊÂÎÔH])/g, 'd\'$1'); } finally { PUB = false; } };
+const first = id => { const p = players().find(x => x.id === id); return p ? p.nom.split(' ')[0] : ''; };
+
+/* vocabulaire : expressions (texte normalisé) → type d'action */
+const VOC = [
+  ['but adverse', 'butc'], ['but pour eux', 'butc'], ['but contre nous', 'butc'], ['ils marquent', 'butc'], ['elles marquent', 'butc'], ['contre son camp', 'butc'],
+  ['tir cadre', 'tirc'], ['frappe cadree', 'tirc'], ['tir non cadre', 'tirx'], ['frappe a cote', 'tirx'], ['tir a cote', 'tirx'], ['au dessus', 'tirx'], ['a cote', 'tirx'],
+  ['carton jaune', 'jaune'], ['carton rouge', 'rouge'], ['coup franc', 'cf'], ['hors jeu', 'hj'], ['une deux', 'passe'], ['rentre dans la surface', 'prog'], ['entre dans la surface', 'prog'],
+  ['a le ballon', 'posadv'], ['ont le ballon', 'posadv'], ['ballon pour eux', 'posadv'], ['ballon perdu', 'perte'], ['perte de balle', 'perte'], ['perd le ballon', 'perte'], ['perte du ballon', 'perte'],
+  ['duel gagne', 'duelg'], ['gagne son duel', 'duelg'], ['gagne le duel', 'duelg'], ['remporte son duel', 'duelg'], ['remporte le duel', 'duelg'], ['duel perdu', 'duelp'], ['perd son duel', 'duelp'], ['perd le duel', 'duelp'], ['sortie de la gardienne', 'arret'],
+  ['centre rate', 'centrex'], ['centre manque', 'centrex'], ['centre contre', 'centrex'], ['centre trop long', 'centrex'], ['centre dans les gants', 'centrex'], ['centre reussi', 'centre'],
+  ['transversale', 'passe'], ['passe', 'passe'], ['centre', 'centre'], ['remise', 'passe'], ['decale', 'passe'], ['lance', 'passe'], ['lancee', 'passe'], ['ouverture', 'passe'],
+  ['dribble', 'dribble'], ['dribbles', 'dribble'], ['crochet', 'dribble'], ['elimine', 'dribble'], ['efface', 'dribble'], ['grand pont', 'dribble'], ['petit pont', 'dribble'],
+  ['acceleration', 'prog'], ['accelere', 'prog'], ['deborde', 'prog'], ['debordement', 'prog'], ['percee', 'prog'], ['monte', 'prog'], ['remonte', 'prog'],
+  ['perte', 'perte'], ['perd', 'perte'], ['perdu', 'perte'],
+  ['recuperation', 'recup'], ['recupere', 'recup'], ['interception', 'inter'], ['intercepte', 'inter'], ['interceptee', 'inter'], ['tacle', 'tacle'], ['tacles', 'tacle'],
+  ['frappe', 'tir'], ['tir', 'tir'], ['tente', 'tir'], ['reprise', 'tir'], ['tete', 'tir'], ['cadre', 'tirc'], ['cadree', 'tirc'],
+  ['arret', 'arret'], ['parade', 'arret'], ['sauve', 'arret'],
+  ['corner', 'corner'], ['penalty', 'pen'], ['penalti', 'pen'], ['peno', 'pen'], ['faute', 'faute'], ['jaune', 'jaune'], ['rouge', 'rouge'],
+  ['goal', 'but'], ['marque', 'but'], ['buts', 'but'], ['but', 'but'], ['occasion', 'occ'], ['poteau', 'occ'], ['barre', 'occ']
+].sort((a, b) => b[0].length - a[0].length);
+const ADV_W = ['adversaire', 'adverse', 'adverses', 'adversaires', 'eux', 'en face', 'l equipe adverse'];
+const LAB = { passe: ['🔁', 'Passe'], dribble: ['🌀', 'Dribble'], prog: ['➡️', 'Progression'], perte: ['❌', 'Perte de balle'], recup: ['🔄', 'Récupération'], tacle: ['🦵', 'Tacle'], tir: ['🦶', 'Tir'], tirx: ['↗️', 'Tir à côté'], tirc: ['🎯', 'Tir cadré'], but: ['⚽', 'But'], butc: ['🥅', 'But adverse'], arret: ['🧤', 'Arrêt'], corner: ['🚩', 'Corner'], cf: ['🦶', 'Coup franc'], pen: ['⚪', 'Penalty'], hj: ['🚫', 'Hors-jeu'], faute: ['✋', 'Faute'], jaune: ['🟨', 'Carton jaune'], rouge: ['🟥', 'Carton rouge'], occ: ['💥', 'Occasion'], posadv: ['🔀', 'Ballon à l\'adversaire'], pos: ['👟', 'Ballon à'], centre: ['↪️', 'Centre'], centrex: ['↪️', 'Centre raté'], duelg: ['💪', 'Duel gagné'], duelp: ['🤕', 'Duel perdu'], inter: ['✂️', 'Interception'], sub: ['↕️', 'Changement'] };
+const ZONES = [['dans la surface de reparation', 'zd', 'S'], ['dans la petite surface', 'zd', 'S'], ['dans les seize metres', 'zd', 'S'], ['dans les 16 metres', 'zd', 'S'], ['dans les six metres', 'zd', 'S'], ['dans les 6 metres', 'zd', 'S'], ['aux six metres', 'zd', 'S'], ['dans les 16', 'zd', 'S'], ['dans la surface', 'zd', 'S'],
+  ['de tres loin', 'zd', 'L'], ['de loin', 'zd', 'L'], ['lointaine', 'zd', 'L'], ['hors de la surface', 'zd', 'L'], ['a l entree de la surface', 'zd', 'L'], ['des 20 metres', 'zd', 'L'], ['des 25 metres', 'zd', 'L'], ['des 30 metres', 'zd', 'L'], ['de 20 metres', 'zd', 'L'], ['de 25 metres', 'zd', 'L'], ['de 30 metres', 'zd', 'L'], ['a 20 metres', 'zd', 'L'], ['a 25 metres', 'zd', 'L'],
+  ['sur le cote gauche', 'zs', 'G'], ['cote gauche', 'zs', 'G'], ['sur la gauche', 'zs', 'G'], ['a gauche', 'zs', 'G'], ['couloir gauche', 'zs', 'G'], ['aile gauche', 'zs', 'G'], ['sur le cote droit', 'zs', 'D'], ['cote droit', 'zs', 'D'], ['sur la droite', 'zs', 'D'], ['a droite', 'zs', 'D'], ['couloir droit', 'zs', 'D'], ['aile droite', 'zs', 'D'],
+  ['dans l axe', 'zs', 'A'], ['plein axe', 'zs', 'A'], ['dans le couloir central', 'zs', 'A']].sort((a, b) => b[0].length - a[0].length);
+const NEEDP = ['passe', 'centre', 'centrex', 'dribble', 'prog', 'perte', 'recup', 'inter', 'tacle', 'duelg', 'duelp', 'tir', 'tirx', 'tirc', 'but', 'jaune', 'rouge'];
+const PUBLIC = ['chr', 'sub', 'but', 'butc', 'tirc', 'occ', 'arret', 'jaune', 'rouge', 'corner', 'pen'];
+
+const NUMW = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, 'dix sept': 17, 'dix huit': 18, 'dix neuf': 19, vingt: 20, 'vingt et un': 21, 'vingt deux': 22, 'vingt trois': 23, 'vingt quatre': 24, 'vingt cinq': 25, 'vingt six': 26, 'vingt sept': 27, 'vingt huit': 28, 'vingt neuf': 29, trente: 30 };
+/* découpage d'une phrase en jetons : actions, joueuses, adversaire, « sur » */
+function tokenize(text){
+  const t = ' ' + norm(text) + ' ', tok = [], used = new Array(t.length).fill(false);
+  const mark = (i, len) => { for (let k = i; k < i + len; k++) used[k] = true; };
+  const free = (i, len) => { for (let k = i; k < i + len; k++) if (used[k]) return false; return true; };
+  const find = (w, cb) => { let from = 0; const s = ' ' + w + ' '; for (;;) { const i = t.indexOf(s, from); if (i < 0) break; if (free(i + 1, w.length)) { cb(i + 1); mark(i + 1, w.length); } from = i + 1; } };
+  ZONES.forEach(([w, z, v]) => { let from = 0; const sw = ' ' + w + ' '; for (;;) { const i = t.indexOf(sw, from); if (i < 0) break; const before = t.slice(Math.max(0, i - 7), i + 1); if (free(i + 1, w.length) && !(z === 'zd' && v === 'S' && / (r?entre)$/.test(before.trimEnd()))) { tok.push({ pos: i + 1, type: 'zone', z, v }); mark(i + 1, w.length); } from = i + 1; } });
+  [...((st.learn || {}).k || []).map(x => [x.w, x.k]), ...VOC].sort((a, b) => b[0].length - a[0].length).forEach(([w, k]) => find(w, i => tok.push({ pos: i, type: 'act', k, zd: / dans la surface$/.test(' ' + w) ? 'S' : undefined })));
+  { const W = Object.keys(NUMW).filter(w => !/^une?$/.test(w)).sort((a, b) => b.length - a.length).join('|'), NB = '(\\d{1,2}|' + W + ')';
+    const RES = [new RegExp(' ((?:l |la |le )?(?:numero |num |n )?' + NB + ' (?:de l equipe adverse|de l adversaire|adverse|adversaire|d en face|en face)) ', 'g'), new RegExp(' ((?:l )?(?:adversaire|adverse) (?:numero |num |n |la |le )?' + NB + ')(?= )(?! minute| min | mn | metre)', 'g')];
+    RES.forEach(re => { let m; while ((m = re.exec(t))) { const st0 = m.index + 1, len = m[1].length; if (free(st0, len)) { const n = /^\d+$/.test(m[2]) ? +m[2] : NUMW[m[2]]; tok.push({ pos: st0, type: 'advnum', n }); mark(st0, len); } re.lastIndex = m.index + 1; } }); }
+  ADV_W.forEach(w => find(w, i => tok.push({ pos: i, type: 'adv' })));
+  const P = players();
+  const nameW = P.map(p => ({ p, w: norm(p.nom).split(' ').filter(x => x.length > 1) }));
+  // prénoms + noms ; un prénom partagé par deux joueuses est ambigu → on garde la 1re qui a le plus de mots
+  const hits = [];
+  nameW.forEach(({ p, w }) => w.forEach((x, wi) => { let from = 0; const s = ' ' + x + ' '; for (;;) { const i = t.indexOf(s, from); if (i < 0) break; if (free(i + 1, x.length)) hits.push({ pos: i + 1, len: x.length, p, wi }); from = i + 1; } }));
+  // surnoms (« Lili », « la Rousse ») : comptent comme le prénom complet
+  ((st.learn || {}).p || []).forEach(({ w, key }) => { const p = P.find(x => norm(x.nom) === key); if (!p || !w) return; let from = 0; const s = ' ' + w + ' '; for (;;) { const i = t.indexOf(s, from); if (i < 0) break; if (free(i + 1, w.length)) hits.push({ pos: i + 1, len: w.length, p, wi: 7 }); from = i + 1; } });
+  P.forEach(p => (p.nick || []).forEach(nk => { const x = norm(nk); if (!x) return; let from = 0; const s = ' ' + x + ' '; for (;;) { const i = t.indexOf(s, from); if (i < 0) break; if (free(i + 1, x.length)) hits.push({ pos: i + 1, len: x.length, p, wi: 8 }); from = i + 1; } }));
+  // numéros : « 10 », « la 10 », « numéro 10 », « n° 10 », « dix », « la numéro dix » (pas « 10 minutes »)
+  const byNum = {}; P.forEach(p => { if (p.num) byNum[+p.num] = p; });
+  const numForms = Object.keys(byNum).length ? [...Object.keys(byNum).map(String), ...Object.entries(NUMW).filter(([w, n]) => byNum[n]).map(([w]) => w)].sort((a, b) => b.length - a.length) : [];
+  numForms.forEach(form => { const n = /^\d+$/.test(form) ? +form : NUMW[form], p = byNum[n]; if (!p) return;
+    const re = new RegExp(' ((?:la |le )?(?:numero |num |n |no )?)' + form.replace(/ /g, ' ') + ' (?!minute|min |mn |secondes?|metres?|buts? a|a \\d+ (?!metre))', 'g'); let m;
+    while ((m = re.exec(t))) { const pre = m[1] || '', bare = !pre.trim(), len = m[0].length - 2; const st0 = m.index + 1;
+      // un chiffre seul n'est pris pour un numéro que s'il n'est pas un mot courant ambigu (un, une) et pas un score
+      if (bare && /^(un|une)$/.test(form)) { re.lastIndex = m.index + 1; continue; }
+      if (free(st0, len)) hits.push({ pos: st0, len, p, wi: 9 }); re.lastIndex = m.index + 1; } });
+  // prénom partagé (deux Emma) : on garde celle dont le nom de famille est aussi cité, sinon on marque « ? »
+  const shared = {}; hits.forEach(h => { const k = h.pos + ':' + h.len; (shared[k] = shared[k] || []).push(h); });
+  Object.values(shared).forEach(G => { if (G.length < 2) return; const withLast = G.filter(h => hits.some(o => o.p === h.p && o !== h && o.pos > h.pos && o.pos <= h.pos + h.len + 2)); const keep = withLast[0] || G[0]; G.forEach(h => { if (h !== keep) h.drop = true; else if (!withLast.length) h.amb = G.map(x => x.p.id); }); });
+  for (let k = hits.length - 1; k >= 0; k--) if (hits[k].drop) hits.splice(k, 1);
+  hits.sort((a, b) => a.pos - b.pos || b.len - a.len);
+  hits.forEach(h => { if (!free(h.pos, h.len)) return; // nom de famille juste après le prénom : même joueuse
+    const same = hits.filter(o => o !== h && o.p === h.p && o.pos > h.pos && o.pos <= h.pos + h.len + 2);
+    mark(h.pos, h.len); same.forEach(o => mark(o.pos, o.len)); tok.push({ pos: h.pos, type: 'pl', id: h.p.id, amb: h.amb }); });
+  [' sur ', ' pour ', ' vers ', ' a ', ' au '].forEach(w => { let from = 0; for (;;) { const i = t.indexOf(w, from); if (i < 0) break; if (free(i + 1, w.length - 2)) tok.push({ pos: i + 1, type: 'to' }); from = i + 1; } });
+  const out = tok.sort((a, b) => a.pos - b.pos); out.t = t; out.used = used; return out;
+}
+/* jetons → actions, en suivant le ballon */
+const isPass = k => k === 'passe' || k === 'centre';
+function parse(text){
+  const tok = tokenize(text), out = []; let cur = null, pendingTo = false, pz = null;
+  const push = () => { if (cur) out.push(cur); cur = null; pendingTo = false; };
+  const mk = o => { cur = { k: '', pid: '', to: '', adv: false, ...o }; if (pz) { Object.keys(pz).forEach(z => { if (!cur[z]) cur[z] = pz[z]; }); pz = null; } };
+  tok.forEach(tk => {
+    if (tk.type === 'zone') { if (cur) { if (!cur[tk.z]) cur[tk.z] = tk.v; } else (pz = pz || {})[tk.z] = tk.v; return; }
+    if (tk.type === 'act') {
+      if (cur && !cur.k) { cur.k = tk.k; if (tk.zd && !cur.zd) cur.zd = tk.zd; return; }
+      if (cur && cur.k === 'posadv' && tk.k === 'posadv') { delete cur.auto; return; }
+      if (cur && cur.auto && tk.k !== 'posadv') { cur.k = tk.k; delete cur.auto; if (tk.zd && !cur.zd) cur.zd = tk.zd; return; }
+      push(); mk({ k: tk.k }); if (tk.zd && !cur.zd) cur.zd = tk.zd; return; }
+    if (tk.type === 'adv') { if (cur) { if (isPass(cur.k) && pendingTo) cur.toAdv = true; else cur.adv = true; } else mk({ k: 'posadv', adv: true, auto: true }); return; }
+    if (tk.type === 'advnum') { if (cur && !cur.pid && !cur.an && cur.k !== 'posadv') { if (isPass(cur.k) && pendingTo) cur.toAdv = true; else { cur.adv = true; cur.an = tk.n; } } else { push(); mk({ k: 'posadv', adv: true, an: tk.n, auto: true }); } return; }
+    if (tk.type === 'to') { if (cur && isPass(cur.k)) pendingTo = true; return; }
+    if (tk.type === 'pl') {
+      if (!cur) { mk({ pid: tk.id, amb: tk.amb }); return; }
+      if (isPass(cur.k) && (pendingTo || cur.pid) && !cur.to && !cur.adv) { cur.to = tk.id; pendingTo = false; return; }
+      if (!cur.pid && !cur.adv) { cur.pid = tk.id; if (tk.amb) cur.amb = tk.amb; return; }
+      push(); mk({ pid: tk.id, amb: tk.amb });
+    }
+  });
+  push();
+  return out.map(a => a.k ? a : { ...a, k: 'pos' }).filter(a => a.k !== 'pos' || a.pid).map(a => { if (!a.amb) delete a.amb; delete a.auto; return a; });
+}
+
+/* moteur de stats : rejoue toutes les actions */
+const BALLK = ['passe', 'centre', 'centrex', 'dribble', 'prog', 'perte', 'tir', 'tirx', 'tirc', 'but', 'occ', 'hj', 'duelp'];
+const SHOTK = ['tir', 'tirx', 'tirc', 'but', 'butc'];
+function engine(){
+  const P = players(), S = {}; P.forEach(p => S[p.id] = { min: 0, but: 0, pd: 0, tir: 0, tirc: 0, passe: 0, centre: 0, centrex: 0, dribble: 0, prog: 0, recup: 0, inter: 0, tacle: 0, duelg: 0, duelp: 0, perte: 0, hj: 0, jaune: 0, rouge: 0 });
+  const NT = Math.min(P.length, +st.nTit || 11), bench = P.length > NT, on = new Set(P.slice(0, NT).map(p => p.id)), since = {}, played = {}; on.forEach(id => since[id] = 0);
+  const leave = (id, at) => { if (!on.has(id)) return false; played[id] = (played[id] || 0) + Math.max(0, at - since[id]); on.delete(id); return true; };
+  const mkP = () => ({ tUs: 0, tAdv: 0, cUs: 0, cAdv: 0, tir: [0, 0], tirc: [0, 0], corner: [0, 0], faute: [0, 0], but: [0, 0] });
+  const PS = { 1: mkP(), 2: mkP() }, AD = {}, Z = [];
+  let ball = { side: '', pid: '' }, lastPass = null, sn = 0, se = 0, last = null, cp = 1; const T = { advProg: 0, advTir: 0, advRecup: 0, corners: 0, cornersAdv: 0 };
+  const setBall = (side, pid, at) => { if (last !== null && ball.side) { const d = Math.max(0, at - last); if (ball.side === 'us') PS[cp].tUs += d; else PS[cp].tAdv += d; } last = at; if (side !== ball.side || pid) ball = { side, pid: pid || '' }; if (side !== 'us') lastPass = null; };
+  const res = st.acts.map((a, ai) => {
+    cp = a.per === 2 ? 2 : 1;
+    if (a.k === 'chr' && ball.side) setBall(ball.side, '', a.ms || 0);
+    if (a.k === 'chr' || a.k === '?') return { ...a, who: '', warn: a.k === '?' ? 'Pas compris' : '' };
+    const at = a.ms || 0, sd = a.adv ? 1 : 0, Q = PS[cp];
+    const who = a.adv ? '' : (a.pid || (BALLK.includes(a.k) && ball.side === 'us' ? ball.pid : '')); const r = { ...a, who };
+    if (a.amb) r.warn = 'Prénom en double : laquelle ?'; else if (!a.adv && !who && NEEDP.includes(a.k)) r.warn = 'Quelle joueuse ?'; else if (!a.adv && !a.pid && a.unk && a.unk.length) r.warn = `Quelle joueuse ? (« ${a.unk[0]} » pas reconnu)`; else if (bench && st.per && who && a.k !== 'sub' && !on.has(who)) r.warn = 'Pas sur le terrain ?';
+    const add = (k, id) => { if (id && S[id]) S[id][k]++; };
+    const touch = id => { if (!id) return; if (ball.side === 'us' && lastPass && !lastPass.to && id !== lastPass.from) lastPass.to = id; if (lastPass && lastPass.to && lastPass.to !== id && ball.pid && ball.pid !== id) lastPass = null; setBall('us', id, at); };
+    const pv = st.acts[ai - 1], dup = (a.k === 'but' || a.k === 'butc') && pv && pv.heard === a.heard && ['tir', 'tirc', 'tirx'].includes(pv.k) && !!pv.adv === !!a.adv, dupC = dup && pv.k === 'tirc'; // « frappe cadrée… but » = un seul tir
+    const isShot = SHOTK.includes(a.k);
+    if (isShot) { const side = a.k === 'butc' ? 1 : sd; if (!dup) Q.tir[side]++; if (['tirc', 'but', 'butc'].includes(a.k) && !dupC) Q.tirc[side]++; }
+    if (a.k === 'corner') Q.corner[sd]++; if (a.k === 'faute') Q.faute[sd]++;
+    if (a.adv && a.an) { const o = AD[a.an] = AD[a.an] || { act: 0, tir: 0, but: 0, faute: 0, carton: 0 }; o.act++; if (isShot && !dup) o.tir++; if (a.k === 'but') o.but++; if (a.k === 'faute') o.faute++; if (a.k === 'jaune' || a.k === 'rouge') o.carton++; }
+    switch (a.k) {
+      case 'sub': { const okOut = a.pout ? leave(a.pout, at) : false; if (a.pin) { if (on.has(a.pin)) r.warn = 'Entrante déjà sur le terrain ?'; else { on.add(a.pin); since[a.pin] = at; } } if (!okOut && !r.warn) r.warn = 'Sortante pas sur le terrain ?'; if (ball.pid && ball.pid === a.pout) ball.pid = ''; break; }
+      case 'pos': touch(a.pid); Q.cUs++; break;
+      case 'posadv': setBall('adv', '', at); Q.cAdv++; break;
+      case 'passe': case 'centre': if (a.adv) { setBall('adv', '', at); Q.cAdv++; break; } touch(who); add('passe', who); if (a.k === 'centre') add('centre', who);
+        if (a.toAdv) { add('perte', who); setBall('adv', '', at); r.lost = true; } else { lastPass = { from: who, to: a.to || '' }; setBall('us', a.to || '', at); } Q.cUs++; break;
+      case 'centrex': if (a.adv) { setBall('adv', '', at); Q.cAdv++; break; } touch(who); add('centre', who); add('centrex', who); setBall('adv', '', at); Q.cUs++; break;
+      case 'dribble': case 'prog': if (a.adv) { T.advProg++; setBall('adv', '', at); Q.cAdv++; } else { add(a.k, who); touch(who); Q.cUs++; } break;
+      case 'perte': if (a.adv) setBall('us', '', at); else { add('perte', who); setBall('adv', '', at); } break;
+      case 'recup': case 'tacle': case 'inter': if (a.adv) { T.advRecup++; setBall('adv', '', at); Q.cAdv++; } else { add(a.k, who); if (a.k !== 'recup') add('recup', who); lastPass = null; setBall('us', who, at); Q.cUs++; } break;
+      case 'duelg': if (a.adv) { setBall('adv', '', at); Q.cAdv++; } else { add('duelg', who); lastPass = null; setBall('us', who, at); Q.cUs++; } break;
+      case 'duelp': if (a.adv) setBall('us', '', at); else { add('duelp', who); setBall('adv', '', at); } break;
+      case 'hj': if (a.adv) setBall('us', '', at); else { add('hj', who); setBall('adv', '', at); } break;
+      case 'faute': setBall(a.adv ? 'us' : 'adv', '', at); break;
+      case 'tir': case 'tirx': case 'tirc': if (a.adv) { T.advTir++; setBall('adv', '', at); } else { touch(who); add('tir', who); if (a.k === 'tirc') add('tirc', who); } break;
+      case 'occ': if (!a.adv && who) add('tir', who); break;
+      case 'but': if (a.adv) { se++; r.k = 'butc'; Q.but[1]++; setBall('us', '', at); lastPass = null; break; } touch(who); sn++; Q.but[0]++; add('but', who); if (!dup) add('tir', who); if (!dupC) add('tirc', who);
+        if (lastPass && lastPass.from && lastPass.from !== who && (!lastPass.to || lastPass.to === who)) { add('pd', lastPass.from); r.pd = lastPass.from; } setBall('adv', '', at); lastPass = null; break;
+      case 'butc': se++; Q.but[1]++; setBall('us', '', at); lastPass = null; break;
+      case 'jaune': add('jaune', who); break;
+      case 'rouge': add('rouge', who); if (who) leave(who, at); break;
+      case 'corner': if (a.adv) T.cornersAdv++; else T.corners++; break;
+    }
+    if (a.zs || a.zd) { let t = ''; if ((a.adv && (isShot || a.k === 'occ')) || a.k === 'butc') t = 'tiradv'; else if (!a.adv && (isShot || a.k === 'occ')) t = 'tir'; else if (!a.adv && (a.k === 'perte' || a.k === 'centrex' || a.k === 'duelp' || r.lost)) t = 'perte'; if (t) Z.push({ s: a.zs || '', d: a.zd || '', t, goal: r.k === 'but' || r.k === 'butc' }); }
+    return r;
+  });
+  const endAt = st.per ? nowMs() : 0; on.forEach(id => played[id] = (played[id] || 0) + Math.max(0, endAt - (since[id] || 0)));
+  P.forEach(p => S[p.id].min = st.per ? Math.round((played[p.id] || 0) / 60000) : 0);
+  if (ball.side && last !== null && st.run) { const d = Math.max(0, nowMs() - last); if (ball.side === 'us') PS[cp].tUs += d; else PS[cp].tAdv += d; }
+  const TOT = mkP(); [1, 2].forEach(k => { const q = PS[k]; ['tUs', 'tAdv', 'cUs', 'cAdv'].forEach(f => TOT[f] += q[f]); ['tir', 'tirc', 'corner', 'faute', 'but'].forEach(f => { TOT[f][0] += q[f][0]; TOT[f][1] += q[f][1]; }); });
+  const pos = q => { const tot = q.tUs + q.tAdv; return tot > 5000 ? Math.round(100 * q.tUs / tot) : (q.cUs + q.cAdv ? Math.round(100 * q.cUs / (q.cUs + q.cAdv)) : null); };
+  const pT = pos(TOT), posUs = pT == null ? 50 : pT;
+  return { S, res, ball, sn, se, posUs, T, byTime: TOT.tUs + TOT.tAdv > 5000, PS, TOT, pos, AD, Z, on, NT, bench };
+}
+const nowMs = () => st.acc + (st.run ? Date.now() - st.t0 : 0);
+const minOf = ms => Math.floor(ms / 60000) + 1;
+/* minute « match » : 1re mi-temps 1…45 puis 45+1, 2e mi-temps 46…90 puis 90+1 */
+function mnLabel(){ const D = st.dur || 45; if (st.per === 1 || st.per === 2) { const el = nowMs() - (st.per === 2 ? (st.p2 || 0) : 0), base = st.per === 2 ? D : 0, m = Math.floor(el / 60000) + 1; return m > D ? `${base + D}+${m - D}` : String(base + m); } return st.per === 'mi' ? 'MT' : st.per === 'fin' ? 'Fin' : ''; }
+const mnTxt = a => a.mn ? a.mn + (/\d$/.test(a.mn) ? '′' : '') : a.min ? a.min + '′' : '—';
+const PER_TXT = { 0: 'Avant-match', 1: '1re mi-temps', mi: 'Mi-temps', 2: '2e mi-temps', fin: 'Match terminé' };
+function chrono(kind){
+  const now = Date.now();
+  if (kind === 'kick' && st.per === 'mi') kind = 'p2';
+  if (kind === 'kick' && st.per) { flash(st.per === 'fin' ? 'Le match est terminé : « Tout effacer » pour recommencer.' : 'Le match est déjà lancé.'); return false; }
+  if (kind === 'half' && st.per !== 1) { flash(st.per === 2 ? 'On est déjà en 2e mi-temps.' : 'Le match n\'est pas lancé.'); return false; }
+  if (kind === 'p2' && st.per !== 'mi' && st.per !== 1) { flash(st.per === 2 ? 'La 2e mi-temps est déjà lancée.' : 'Dis d\'abord « coup d\'envoi ».'); return false; }
+  if (kind === 'end' && st.per !== 1 && st.per !== 2 && st.per !== 'mi') { flash('Le match n\'est pas lancé.'); return false; }
+  const mn = mnLabel();
+  if (kind === 'kick') { st.acc = 0; st.t0 = now; st.run = true; st.per = 1; }
+  else if (kind === 'half') { st.acc += now - st.t0; st.run = false; st.per = 'mi'; }
+  else if (kind === 'p2') { if (st.run) st.acc += now - st.t0; st.p2 = st.acc; st.t0 = now; st.run = true; st.per = 2; }
+  else if (kind === 'end') { if (st.run) st.acc += now - st.t0; st.run = false; st.per = 'fin'; }
+  const E = engine(), sc = ` : ${st.club} ${E.sn} - ${E.se} ${st.adv}`;
+  const txt = { kick: 'Coup d\'envoi', half: 'Mi-temps' + sc, p2: 'Début de la 2e mi-temps', end: 'Fin du match' + sc }[kind];
+  st.acts.push({ k: 'chr', txt, ms: nowMs(), per: kind === 'kick' || kind === 'half' ? 1 : 2, mn: kind === 'kick' ? '1' : kind === 'p2' ? String((st.dur || 45) + 1) : mn });
+  bip(); render(); flash('⏱️ ' + txt); say(txt, st.conf === 'court'); return true;
+}
+function chrUi(){ const b = $('#chr'), f = $('#fin');
+  b.textContent = { 0: '▶️ Coup d\'envoi', 1: '⏸️ Mi-temps', mi: '▶️ 2e mi-temps', 2: '🏁 Fin du match', fin: '✅ Match terminé' }[st.per || 0];
+  b.disabled = st.per === 'fin'; f.hidden = !(st.per === 1 || st.per === 'mi');
+  $('#per').textContent = PER_TXT[st.per || 0]; const m = mnLabel(); $('#clock').textContent = /\d$/.test(m) ? m + '′' : '—'; }
+
+/* rendu */
+const ZS_T = { G: 'côté gauche', D: 'côté droit', A: 'dans l\'axe' }, ZD_T = { S: 'dans la surface', L: 'de loin' };
+const zoneTxt = a => { const z = [ZS_T[a.zs], ZD_T[a.zd]].filter(Boolean); return z.length ? ' (' + z.join(', ') + ')' : ''; };
+const advN = a => st.adv + (a.an ? ` (n°${a.an})` : '');
+function txtOf(a, E){ const L = LAB[a.k] || ['•', a.k], n = pName(a.who || a.pid), to = pName(a.to), z = zoneTxt(a);
+  if (a.k === 'chr') return `⏱️ ${a.txt}`;
+  if (a.k === '?') return `🤔 « ${a.heard} »`;
+  if (a.k === 'sub') return `↕️ Changement : entrée de ${pName(a.pin) || '?'} pour ${pName(a.pout) || '?'}`;
+  if (a.k === 'pos') return `${L[0]} Ballon à ${n}`;
+  if (a.k === 'posadv') return `${L[0]} Ballon à ${advN(a)}`;
+  if (isPass(a.k)) return a.adv ? `${L[0]} ${L[1]} de ${advN(a)}${z}` : `${L[0]} ${L[1]}${n ? ' de ' + n : ''}${to ? ' vers ' + to : a.toAdv ? ' interceptée' : ''}${z}`;
+  if (a.k === 'but' || a.k === 'butc') return a.k === 'butc' ? `🥅 But de ${advN(a)}${z}` : `⚽ BUT ${n ? 'de ' + n : ''}${a.pd ? ' · passe décisive de ' + pName(a.pd) : ''}${z}`;
+  return `${L[0]} ${L[1]}${a.adv ? ' · ' + advN(a) : n ? ' · ' + n : ''}${a.amb && !a.adv ? ' (?)' : ''}${z}`; }
+function render(){
+  const E = engine();
+  $('#nUs').textContent = st.club; $('#nAdv').textContent = st.adv; $('#sc').textContent = `${E.sn} - ${E.se}`;
+  $('#pUs').style.width = E.posUs + '%'; $('#pAdv').style.width = (100 - E.posUs) + '%'; $('#pTxt').textContent = `${E.posUs} % / ${100 - E.posUs} %${E.byTime ? '' : ' (selon les actions)'}`;
+  $('#ball').textContent = E.ball.side === 'us' ? (pName(E.ball.pid) || st.club) : E.ball.side === 'adv' ? st.adv : 'personne';
+  $('#nAct').textContent = st.acts.length;
+  if (fixI >= E.res.length || (fixI >= 0 && !E.res[fixI].warn)) fixI = -1;
+  const P0 = players();
+  const fixBox = (a, i) => { if (i !== fixI) return ''; if (a.k === '?') return `<div class="fix"><input id="fixT" value="${esc(a.heard)}" autocomplete="off"><button data-fixtxt="${i}">OK</button></div>`;
+    const first = (a.amb || []).map(id => P0.find(p => p.id === id)).filter(Boolean), rest = P0.filter(p => !first.includes(p));
+    return `<div class="fix">${[...first, ...rest].map(p => `<button data-fixp="${p.id}" data-i="${i}"${first.includes(p) ? ' style="border-color:#e08a00;font-weight:700"' : ''}>${p.num ? p.num + ' · ' : ''}${esc(p.nom.split(' ')[0])}</button>`).join('')}<button data-fixadv="${i}" style="color:var(--adv)">Adverse</button></div>`; };
+  $('#log').innerHTML = E.res.length ? E.res.slice().reverse().map((a, ri) => { const i = E.res.length - 1 - ri; return `<div class="it${a.warn ? ' warn' : ''}" data-it="${i}"><span class="t">${mnTxt(a)}</span><span class="${a.adv || a.k === 'butc' || a.k === 'posadv' ? 'adv' : a.k === 'but' ? 'goal' : ''}" style="flex:1">${esc(txtOf(a, E))}${a.warn ? `<span class="why">⚠️ ${esc(a.warn)}${i === fixI ? '' : ' · touche pour corriger'}</span>` : ''}${a.heard && a.k !== '?' && (i === E.res.length - 1 || E.res[i + 1].heard !== a.heard) ? `<small>🎙️ « ${esc(a.heard)} »</small>` : ''}${fixBox(a, i)}</span><button class="x" data-del="${i}" aria-label="Supprimer">✕</button></div>`; }).join('') : '<p class="muted">Rien pour l\'instant.</p>';
+  const STK = [['min', 'Min', 'Minutes jouées'], ['but', '⚽', 'Buts'], ['pd', 'PD', 'Passes décisives'], ['tir', 'Tirs', 'Tirs'], ['tirc', 'Cadrés', 'Tirs cadrés'], ['passe', 'Passes', 'Passes'], ['centre', 'Centres', 'Centres'], ['centrex', 'C. ratés', 'Centres ratés'], ['dribble', 'Dribbles', 'Dribbles'], ['prog', 'Progr.', 'Progressions'], ['recup', 'Récup.', 'Récupérations'], ['inter', 'Interc.', 'Interceptions'], ['tacle', 'Tacles', 'Tacles'], ['duelg', 'Duels +', 'Duels gagnés'], ['duelp', 'Duels −', 'Duels perdus'], ['perte', 'Pertes', 'Pertes de balle'], ['hj', 'HJ', 'Hors-jeu'], ['jaune', '🟨', 'Cartons jaunes'], ['rouge', '🟥', 'Cartons rouges']];
+  const P = players(), K = STK.filter(([k]) => ['min', 'but', 'pd', 'tir', 'passe'].includes(k) || P.some(p => E.S[p.id][k]));
+  const rows = P.filter(p => K.some(([k]) => E.S[p.id][k]));
+  $('#stats').innerHTML = `<tr><th>Joueuse</th>${K.map(([, l]) => `<th>${l}</th>`).join('')}</tr>` + (rows.length ? rows.map(p => `<tr><td>${st.per && E.bench ? (E.on.has(p.id) ? '🟢 ' : '⚪ ') : ''}${p.num ? '<b>' + esc(p.num) + '</b> ' : ''}${esc(p.nom.split(' ')[0])}</td>${K.map(([k]) => `<td>${E.S[p.id][k] || ''}${k === 'min' && E.S[p.id][k] ? '′' : ''}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${K.length + 1}" class="muted">Les stats s'afficheront ici.</td></tr>`);
+  const onTxt = P.filter(p => E.on.has(p.id)).map(p => p.num || p.nom.split(' ')[0]).join(' · '), benchTxt = P.filter(p => !E.on.has(p.id)).map(p => p.num || p.nom.split(' ')[0]).join(' · ');
+  const ADs = Object.entries(E.AD).sort((a, b) => b[1].but - a[1].but || b[1].tir - a[1].tir || b[1].act - a[1].act).slice(0, 5);
+  $('#team').innerHTML = `🟢 Sur le terrain : <b>${esc(onTxt) || '—'}</b>${benchTxt ? `<br>⚪ Banc / sorties : ${esc(benchTxt)}` : ''}<br>${esc(st.adv)} : ${E.T.advProg} progressions, ${E.T.advTir} tirs, ${E.T.advRecup} récupérations · Corners ${E.T.corners} - ${E.T.cornersAdv}`
+    + (ADs.length ? `<br>🎯 Adversaires à surveiller : ${ADs.map(([n, o]) => `<b>n°${esc(n)}</b> ${[o.but ? o.but + ' but' + (o.but > 1 ? 's' : '') : '', o.tir ? o.tir + ' tir' + (o.tir > 1 ? 's' : '') : '', o.faute ? o.faute + ' faute' + (o.faute > 1 ? 's' : '') : '', o.carton ? o.carton + ' carton' + (o.carton > 1 ? 's' : '') : ''].filter(Boolean).join(', ') || o.act + ' action' + (o.act > 1 ? 's' : '')}`).join(' · ')}` : '');
+  /* bilan par période */
+  const PR = [['Possession', q => { const v = E.pos(q); return v == null ? null : [v, 100 - v]; }, true], ['Tirs', q => q.tir], ['Tirs cadrés', q => q.tirc], ['Corners', q => q.corner], ['Fautes', q => q.faute], ['Buts', q => q.but]];
+  const cell = (f, q, pc) => { const v = f(q); return v == null ? '—' : `<b>${v[0]}${pc ? ' %' : ''}</b> - ${v[1]}${pc ? ' %' : ''}`; };
+  $('#perTbl').innerHTML = `<table><tr><th></th><th>1re mi-temps</th><th>2e mi-temps</th><th>Total</th></tr>${PR.map(([l, f, pc]) => `<tr><td>${l}</td><td>${cell(f, E.PS[1], pc)}</td><td>${cell(f, E.PS[2], pc)}</td><td>${cell(f, E.TOT, pc)}</td></tr>`).join('')}</table>`;
+  $('#perBars').innerHTML = PR.map(([l, f, pc]) => { const v = f(E.TOT) || [0, 0], tot = v[0] + v[1]; const a = tot ? 100 * v[0] / tot : 50; return `<div class="bar"><span>${v[0]}${pc ? ' %' : ''}</span><div><i style="width:${a}%;background:var(--rouge)"></i><i style="width:${100 - a}%;background:#c9b8bc"></i></div><span>${v[1]}${pc ? ' %' : ''}</span><small>${l}</small></div>`; }).join('');
+  /* carte du terrain */
+  const zt = st.zt || 'tir', ZL = E.Z.filter(z => z.t === zt), cells = {}; ZL.forEach(z => { const k = (z.d || '?') + (z.s || '?'); const c = cells[k] = cells[k] || { n: 0, g: 0 }; c.n++; if (z.goal) c.g++; });
+  const totK = zt === 'tir' ? E.TOT.tir[0] : zt === 'tiradv' ? E.TOT.tir[1] : P.reduce((s, p) => s + E.S[p.id].perte + E.S[p.id].centrex + E.S[p.id].duelp, 0), noZ = Math.max(0, totK - ZL.length);
+  const mx = Math.max(1, ...Object.values(cells).map(c => c.n)), COLS = [['G', 'Gauche'], ['A', 'Axe'], ['D', 'Droite'], ['?', 'Côté ?']], ROWS = [['S', 'Surface'], ['L', 'De loin'], ['?', 'Distance ?']];
+  document.querySelectorAll('#zbtn button').forEach(b => b.classList.toggle('pri', b.dataset.z === zt));
+  $('#zmap').innerHTML = `<div class="goalbar">${zt === 'tiradv' ? '🥅 Notre but' : '🥅 But adverse'}</div><div class="zgrid"><span></span>${COLS.map(([, l]) => `<span class="zh">${l}</span>`).join('')}${ROWS.map(([r, rl]) => `<span class="zh">${rl}</span>${COLS.map(([c]) => { const v = cells[r + c]; const unk = r === '?' || c === '?'; return `<div class="zc${unk ? ' unk' : ''}" style="background:${v ? `rgba(${zt === 'tiradv' ? '179,38,30' : zt === 'perte' ? '224,138,0' : '122,22,38'},${.15 + .7 * v.n / mx})` : ''}">${v ? `<b>${v.n}</b>${v.g ? `<small>⚽ ${v.g}</small>` : ''}` : ''}</div>`; }).join('')}`).join('')}</div><small class="muted">${ZL.length} avec une zone${noZ ? ` · ${noZ} sans zone dite` : ''}</small>`;
+  const all = $('#allFeed').checked, F = E.res.filter(a => all || PUBLIC.includes(a.k));
+  $('#feed').innerHTML = F.length ? F.slice().reverse().map(a => `<div class="it"><span class="t">${mnTxt(a)}</span><span class="${a.adv || a.k === 'butc' ? 'adv' : a.k === 'but' ? 'goal' : ''}"><b>${esc(pubTxt(a, E))}</b></span></div>`).join('') : '<p class="muted">Les moments forts s\'afficheront ici.</p>';
+  chrUi();
+  save();
+}
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function flash(m){ const f = $('#flash'); f.textContent = m; f.classList.add('on'); clearTimeout(flash.t); flash.t = setTimeout(() => f.classList.remove('on'), 1600); }
+let speaking = false, quietUntil = 0;
+function bip(){ if (st.conf === 'rien') return; if (st.conf === 'court') { try { navigator.vibrate && navigator.vibrate(40); } catch(e){} return; } try { navigator.vibrate && navigator.vibrate(40); const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = bip.c || (bip.c = new A()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = .05; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .08); } catch(e){} }
+function say(t, force){ try { if ((!force && !$('#tts').checked) || !('speechSynthesis' in window)) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.onstart = () => { speaking = true; }; u.onend = u.onerror = () => { speaking = false; quietUntil = Date.now() + 800; }; speaking = true; const v = (speechSynthesis.getVoices() || []).filter(v => /^fr/i.test(v.lang)).sort((a, b) => (/premium|enhanced|natural|google|am[ée]li/i.test(b.name) ? 1 : 0) - (/premium|enhanced|natural|google|am[ée]li/i.test(a.name) ? 1 : 0))[0]; if (v) u.voice = v; speechSynthesis.speak(u); } catch(e){} }
+/* commandes vocales : chrono, annulation, correction */
+const CHR = [[/^(coup d envoi|debut du match|debut de match|le match commence|c est parti)\b/, 'kick'], [/^(mi temps|fin de la (premiere|1re|1ere) (mi temps|periode))\b/, 'half'],
+  [/^(reprise( du match| du jeu)?$|reprise du match\b|reprise du jeu\b|debut de la (deuxieme|seconde|2e|2eme) (mi temps|periode)\b|(deuxieme|seconde|2e) mi temps\b|c est reparti\b)/, 'p2'], [/^(fin du match|fin de match|coup de sifflet final|match termine)\b/, 'end']];
+const UNDO = /^(annule|annuler|annulez|efface|effacer|supprime|supprimer|oublie|retire)( (ca|tout ca|la phrase|la derniere phrase|le dernier|la derniere|la derniere action|derniere action))?$/;
+const CORR = /^(non|correction|erreur|pardon|plutot|je corrige)\b\s*(.*)$/;
+const FILL = /^(c etait|c est|ce n est pas|ce n etait pas|c est pas|c etait pas|pas|plutot|en fait|je voulais dire|mais|non)\s+/;
+const perNow = () => st.per === 2 || st.per === 'fin' ? 2 : 1;
+function lastIdx(){ for (let i = st.acts.length - 1; i >= 0; i--) if (st.acts[i].k !== 'chr') return i; return -1; }
+function phraseIdx(i){ const h = st.acts[i].heard, out = []; for (let j = i; j >= 0 && st.acts[j].k !== 'chr' && st.acts[j].heard === h; j--) out.push(j); return out; }
+function undo(n){ const i = lastIdx(); if (i < 0) { flash('Rien à annuler.'); return; }
+  const one = / action$/.test(n), idx = one ? [i] : phraseIdx(i), E = engine(), lab = idx.slice().reverse().map(j => (LAB[E.res[j].k] || ['🤔'])[0]).join(' ');
+  idx.forEach(j => st.acts.splice(j, 1)); fixI = -1; bip(); render(); flash(`↩️ Annulé : ${lab} (${idx.length} action${idx.length > 1 ? 's' : ''})`); }
+function correct(rest, text){
+  let r = rest; for (let k = 0; k < 4; k++) r = r.replace(FILL, ''); r = r.trim(); if (!r) return false;
+  const i = lastIdx(); if (i < 0) { flash('Rien à corriger.'); return true; }
+  const last = st.acts[i];
+  if (last.k === '?') { const acts = parse(r); if (!acts.length) return false; st.acts.splice(i, 1, ...acts.map(a => ({ ...a, ms: last.ms, mn: last.mn, per: last.per, heard: text }))); learnFromRetype(last.heard, r); bip(); render(); flash('✏️ Corrigé : ' + acts.length + ' action' + (acts.length > 1 ? 's' : '')); return true; }
+  const tk = tokenize(r), pls = tk.filter(t => t.type === 'pl'), acts = tk.filter(t => t.type === 'act'), adv = tk.some(t => t.type === 'adv'), to = tk.some(t => t.type === 'to');
+  if (!pls.length && !acts.length && !adv) return false;
+  if (pls.length >= 2) { const w = pls[0].id, rt = pls[pls.length - 1].id; let ch = 0; phraseIdx(i).forEach(j => { const a = st.acts[j]; if (a.pid === w) { a.pid = rt; delete a.amb; ch++; } if (a.to === w) { a.to = rt; ch++; } }); if (!ch) { last.pid = rt; last.adv = false; delete last.amb; } }
+  else if (pls.length === 1) { const rt = pls[0].id, E0 = engine(), miss = (!E0.res[i].who || !!last.unk) && !last.adv; if (last.k === 'passe' && to && !acts.length) last.to = rt; else { last.pid = rt; last.adv = false; delete last.amb; delete last.unk; } if (miss) askLearn(last.heard, [rt]); }
+  if (acts.length) last.k = acts[acts.length - 1].k;
+  if (adv && !pls.length) { last.adv = true; last.pid = ''; last.to = ''; delete last.amb; }
+  fixI = -1; bip(); render(); const E = engine(); flash('✏️ Corrigé : ' + txtOf(E.res[i], E)); return true;
+}
+function ingest(text){
+  if (learnAsk) { learnAsk = null; renderLearn(); }
+  let n = norm(text);
+  for (const [re, kind] of CHR) { const m = n.match(re); if (m) { chrono(kind); n = n.slice(m[0].length).trim(); if (!n) return; break; } }
+  if (UNDO.test(n)) { undo(n); return; }
+  if (trySub(n, text)) return;
+  const c = n.match(CORR); if (c && c[2] && correct(c[2], text)) return;
+  let acts = parse(n);
+  if (acts.length && acts.every(x => x.k === 'pos') && unknownWords(text).length) acts = []; // « grosse patate de Sarah » : mot inconnu → à corriger
+  if (!acts.length) { st.acts.push({ k: '?', heard: text, ms: nowMs(), mn: mnLabel(), per: perNow() }); bip(); render(); flash('🤔 Pas compris : ligne en orange, touche-la pour corriger'); return; }
+  const ms = nowMs(), mn = mnLabel(), per = perNow(), unk = unknownWords(text); acts.forEach(a => st.acts.push({ ...a, ms, mn, per, heard: text, ...(unk.length && !a.pid && !a.adv && NEEDP.includes(a.k) ? { unk } : {}) }));
+  bip(); render(); const E = engine(), news = E.res.slice(-acts.length);
+  flash(news.map(a => (LAB[a.k] || ['•'])[0]).join(' ') + ' · ' + acts.length + ' action' + (acts.length > 1 ? 's' : '') + (news.some(a => a.warn) ? ' · ⚠️ à vérifier' : ''));
+  if (st.conf === 'court') sayShort(news); else news.filter(a => PUBLIC.includes(a.k) || $('#allFeed').checked).forEach(a => say(pubTxt(a, E).replace(/^[^A-Za-zÀ-ÿ]+/, '')));
+}
+const SUBW = /\b(entree|entre|rentre|remplace|remplacee|remplacement|changement|sortie|sort|cede sa place|a la place)\b/;
+function trySub(n, text){
+  if (!SUBW.test(n) || /(entre|rentre) dans la surface/.test(n)) return false;
+  const pls = tokenize(n).filter(t => t.type === 'pl'); if (pls.length !== 2) return false;
+  const iOut = n.search(/\b(sortie|sort|remplacee par|cede)\b/), iIn = n.search(/\b(entree|entre|rentre)\b/), outFirst = iOut >= 0 && (iIn < 0 || iOut < iIn);
+  const pin = outFirst ? pls[1].id : pls[0].id, pout = outFirst ? pls[0].id : pls[1].id;
+  st.acts.push({ k: 'sub', pin, pout, ms: nowMs(), mn: mnLabel(), per: perNow(), heard: text });
+  bip(); render(); const E = engine(), a = E.res[E.res.length - 1]; flash(txtOf(a, E) + (a.warn ? ' · ⚠️ ' + a.warn : ''));
+  if (st.conf === 'court') say('Changement, ' + first(pin), true); else if (PUBLIC.includes('sub')) say(pubTxt(a, E).replace(/^[^A-Za-zÀ-ÿ]+/, ''));
+  return true;
+}
+const SHORT_ORDER = ['but', 'butc', 'rouge', 'jaune', 'pen', 'tirc', 'occ', 'arret', 'tir', 'tirx', 'corner', 'hj', 'faute'];
+function sayShort(news){ if (!news.length) return; const imp = news.filter(a => SHORT_ORDER.includes(a.k)).sort((a, b) => SHORT_ORDER.indexOf(a.k) - SHORT_ORDER.indexOf(b.k)), main = imp[0] || news[news.length - 1];
+  const L = LAB[main.k] || ['', main.k], who = main.adv ? ' adverse' + (main.an ? ', numéro ' + main.an : '') : main.who ? ', ' + first(main.who) : '';
+  say((news.length > 1 ? news.length + ' actions. ' : '') + L[1] + who + (news.some(a => a.warn) ? '. À vérifier.' : ''), true); }
+/* micro continu */
+const R = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null, want = false;
+function micStart(){ if (!R) { flash('Dictée indisponible ici : utilise le champ texte et le 🎤 du clavier.'); return; } want = true; rec = new R(); rec.lang = 'fr-FR'; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = ev => { if (speaking || (window.speechSynthesis && speechSynthesis.speaking) || Date.now() < quietUntil) { $('#interim').textContent = ''; return; } let fin = '', inter = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) fin += r[0].transcript + ' '; else inter += r[0].transcript; } $('#interim').textContent = inter ? '… ' + inter : ''; if (fin.trim()) ingest(fin.trim()); };
+  rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { want = false; flash('Micro bloqué : autorise-le, ou utilise le champ texte.'); micUi(); } };
+  rec.onend = () => { if (want) { try { rec.start(); } catch(e){ setTimeout(() => { try { rec.start(); } catch(er){} }, 300); } } else micUi(); };
+  try { rec.start(); } catch(e){} micUi(); }
+function micStop(){ want = false; try { rec && rec.stop(); } catch(e){} micUi(); }
+function micUi(){ const b = $('#mic'); b.classList.toggle('rec', want); b.textContent = want ? '🔴 J\'écoute… (touche pour arrêter)' : '🎙️ Écouter en continu'; if (!want) $('#interim').textContent = ''; }
+$('#mic').onclick = () => want ? micStop() : micStart();
+$('#casque').onclick = () => mvcAudioTest({ onOpen: () => { if (want) { micStop(); flash('Écoute en pause pendant le test du casque.'); } } });
+$('#txtf').onsubmit = ev => { ev.preventDefault(); const v = $('#txt').value.trim(); if (v) ingest(v); $('#txt').value = ''; };
+$('#log').onclick = ev => {
+  const d = ev.target.closest('[data-del]'); if (d) { st.acts.splice(+d.dataset.del, 1); fixI = -1; render(); return; }
+  const fp = ev.target.closest('[data-fixp]'); if (fp) { const a = st.acts[+fp.dataset.i]; if (a) { a.pid = fp.dataset.fixp; a.adv = false; delete a.amb; delete a.unk; if (a.heard) askLearn(a.heard, [a.pid]); } fixI = -1; bip(); render(); flash('✏️ Corrigé'); return; }
+  const fa = ev.target.closest('[data-fixadv]'); if (fa) { const a = st.acts[+fa.dataset.fixadv]; if (a) { a.adv = true; a.pid = ''; a.to = ''; delete a.amb; } fixI = -1; bip(); render(); flash('✏️ Donné à l\'adversaire'); return; }
+  const ft = ev.target.closest('[data-fixtxt]'); if (ft) { fixText(+ft.dataset.fixtxt); return; }
+  if (ev.target.closest('.fix')) return;
+  const it = ev.target.closest('.it.warn'); if (it) { const i = +it.dataset.it; fixI = fixI === i ? -1 : i; render(); const inp = $('#fixT'); if (inp) { inp.focus(); inp.select(); } }
+};
+$('#log').onkeydown = ev => { if (ev.key === 'Enter' && ev.target.id === 'fixT') { ev.preventDefault(); fixText(fixI); } };
+function learnFromRetype(orig, v){ if (!orig) return; const o = tokenize(orig), nt = tokenize(v), had = new Set(o.filter(x => x.type === 'pl').map(x => x.id)), hadK = new Set(o.filter(x => x.type === 'act').map(x => x.k));
+  const pids = [...new Set(nt.filter(x => x.type === 'pl' && !had.has(x.id)).map(x => x.id))].slice(0, 2), kinds = [...new Set(nt.filter(x => x.type === 'act' && !hadK.has(x.k)).map(x => x.k))].slice(0, 2); askLearn(orig, pids, kinds); }
+function fixText(i){ const a = st.acts[i], v = ($('#fixT') || {}).value || ''; if (!a || !v.trim()) return; const acts = parse(v); if (!acts.length) { flash('🤔 Toujours pas compris : essaie avec un mot d\'action (passe, tir, but…)'); return; } st.acts.splice(i, 1, ...acts.map(x => ({ ...x, ms: a.ms, mn: a.mn, per: a.per, heard: v.trim() }))); learnFromRetype(a.heard, v); fixI = -1; bip(); render(); flash('✏️ Corrigé : ' + acts.length + ' action' + (acts.length > 1 ? 's' : '')); }
+
+$('#undo').onclick = () => { st.acts.pop(); render(); };
+$('#reset').onclick = () => { const b = $('#reset'); if (st.acts.length && !b.dataset.arm) { b.dataset.arm = '1'; b.textContent = '⚠️ Touche encore pour tout effacer'; b.style.background = '#d1001f'; b.style.color = '#fff'; clearTimeout(b._t); b._t = setTimeout(() => { delete b.dataset.arm; b.textContent = '🗑️ Tout effacer'; b.style.background = b.style.color = ''; }, 4000); return; }
+  clearTimeout(b._t); delete b.dataset.arm; b.textContent = '🗑️ Tout effacer'; b.style.background = b.style.color = ''; { st.acts = []; st.acc = 0; st.run = false; st.t0 = 0; st.per = 0; st.p2 = 0; fixI = -1; learnAsk = null; render(); renderLearn(); flash('🗑️ Test effacé, chrono remis à zéro'); } };
+$('#chr').onclick = () => chrono({ 0: 'kick', 1: 'half', mi: 'p2', 2: 'end' }[st.per || 0]);
+$('#fin').onclick = () => chrono('end');
+$('#dur').value = st.dur; $('#dur').onchange = () => { const v = Math.max(5, Math.min(60, +$('#dur').value || 45)); st.dur = v; $('#dur').value = v; render(); };
+$('#allFeed').onchange = render;
+$('#saveR').onclick = () => { st.nTit = Math.max(1, Math.min(11, +$('#ntit').value || 11)); st.club = $('#club').value.trim() || 'Notre équipe'; st.adv = $('#adv').value.trim() || 'Adversaire'; st.roster = $('#roster').value; render(); renderLearn(); flash('Équipe enregistrée.'); };
+$('#copy').onclick = () => { const E = engine(), P = players(); const L = [`Test reporting live · ${st.club} ${E.sn} - ${E.se} ${st.adv} · possession ${E.posUs} %`, '', ...E.res.map(a => `${a.mn || a.min ? mnTxt(a) + ' ' : ''}${txtOf(a, E)}${a.warn ? ' [⚠️ ' + a.warn + ']' : ''}${a.heard ? '   [entendu : ' + a.heard + ']' : ''}`), '', 'Stats :', ...P.filter(p => Object.values(E.S[p.id]).some(v => v)).map(p => `${p.nom} : ${Object.entries(E.S[p.id]).filter(([, v]) => v).map(([k, v]) => k + ' ' + v).join(', ')}`)];
+  const txt = L.join('\n'); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => flash('Résumé copié : colle-le dans la conversation avec Claude.'), () => { let ta = $('#copyBox'); if (!ta) { ta = document.createElement('textarea'); ta.id = 'copyBox'; ta.rows = 8; $('#copy').after(ta); } ta.value = txt; ta.focus(); ta.select(); flash('Copie automatique bloquée ici : sélectionne le texte affiché et copie-le.'); }); };
+const EX = ['récupération de Léonie transversale sur Astrid dribble rentre dans la surface but', 'passe de Léa sur Emma frappe cadrée', 'l\'adversaire a le ballon accélération de l\'adversaire tacle de Léonie', 'perte de balle de Léa', 'corner pour nous centre de Zoé tête de Sarah but', 'Inès récupère passe à Chloé passe à Léa dribble frappe à côté', 'but adverse', 'carton jaune Manon', 'arrêt d\'Alice', 'numéro 10 dribble passe sur Lou but', 'la 7 passe à la 10 frappe cadrée', 'récupération de Petit passe à Lambert but', 'dix passe à sept centre de Richard tête de la neuf but', 'coup d\'envoi', 'Lili dribble passe à Titi frappe cadrée', 'carton jaune', 'non la 4', 'annule', 'mi-temps', 'reprise', 'fin du match', 'entrée de la 12 pour la 7', 'la 9 adverse frappe de loin', 'centre raté de Zoé côté droit', 'duel gagné par Manon', 'frappe cadrée de Sarah dans la surface côté gauche', 'hors-jeu de la 10', 'faute de la 6 adverse', 'interception de Chloé dans l\'axe'];
+if (INIT) { const P = players(), f = p => p ? p.nom.split(' ')[0] : '', n = p => p ? (p.num || f(p)) : '', cnt = k => P.reduce((o, p) => (o[k(p)] = (o[k(p)] || 0) + 1, o), {}), cf = cnt(f), cn = cnt(p => p.num || '-'), U = p => cf[f(p)] === 1 && (!p.num || cn[p.num] === 1), T0 = P.slice(0, st.nTit || 11), B0 = P.slice(st.nTit || 11), T1 = T0.filter(U).length >= 5 ? T0.filter(U) : T0, B = B0.filter(U).length ? B0.filter(U) : B0, T = new Proxy(T1, { get: (o, k) => /^\d+$/.test(k) ? o[+k % o.length] : o[k] });
+  EX.length = 0; EX.push('coup d\'envoi', `récupération de ${f(T[3])} passe à ${f(T[5])} dribble frappe cadrée`, `la ${n(T[1])} passe à la ${n(T[4])} but`, `corner pour nous centre de ${f(T[6])} tête de ${f(T[2])} but`, 'l\'adversaire a le ballon la 9 adverse frappe de loin', `carton jaune pour la ${n(T[7])}`, 'carton jaune', `non la ${n(T[8])}`, 'annule', `duel gagné par ${f(T[0])}`, `centre raté de ${f(T[6])} côté droit`, ...(B[0] ? [`entrée de la ${n(B[0])} pour la ${n(T[5])}`] : []), 'mi-temps', 'reprise', 'fin du match'); }
+$('#ex').innerHTML = EX.map(t => `<button type="button">${esc(t)}</button>`).join(''); $('#ex').onclick = ev => { const b = ev.target.closest('button'); if (b) ingest(b.textContent); };
+$('#ntit').value = st.nTit || 11; $('#conf').value = st.conf || 'bip'; $('#conf').onchange = () => { st.conf = $('#conf').value; save(); if (st.conf === 'court') say('Annonce courte activée', true); };
+$('#zbtn').onclick = ev => { const b = ev.target.closest('[data-z]'); if (b) { st.zt = b.dataset.z; render(); } };
+$('#csv').onclick = exportCsv; $('#pdf').onclick = exportPdf;
+$('#club').value = st.club; $('#adv').value = st.adv; $('#roster').value = st.roster;
+setInterval(() => { if (!st.run) return; if (fixI < 0) render(); else chrUi(); }, 15000);
+/* export : tableur CSV et PDF (impression) */
+const STATK_X = [['min', 'Minutes'], ['but', 'Buts'], ['pd', 'Passes décisives'], ['tir', 'Tirs'], ['tirc', 'Tirs cadrés'], ['passe', 'Passes'], ['centre', 'Centres'], ['centrex', 'Centres ratés'], ['dribble', 'Dribbles'], ['prog', 'Progressions'], ['recup', 'Récupérations'], ['inter', 'Interceptions'], ['tacle', 'Tacles'], ['duelg', 'Duels gagnés'], ['duelp', 'Duels perdus'], ['perte', 'Pertes de balle'], ['hj', 'Hors-jeu'], ['jaune', 'Cartons jaunes'], ['rouge', 'Cartons rouges']];
+function perRows(E){ const f = (q, k) => k === 'pos' ? (E.pos(q) == null ? ['', ''] : [E.pos(q) + ' %', (100 - E.pos(q)) + ' %']) : q[k]; return [['Possession', 'pos'], ['Tirs', 'tir'], ['Tirs cadrés', 'tirc'], ['Corners', 'corner'], ['Fautes', 'faute'], ['Buts', 'but']].map(([l, k]) => [l, f(E.PS[1], k), f(E.PS[2], k), f(E.TOT, k)]); }
+async function saveFile(name, txt){
+  try { const dl = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('downloads') : null;
+    if (dl) { try { await dl.save({ filename: name, data: txt }); flash('📊 Tableur enregistré : ' + name); } catch(e){ flash('Enregistrement annulé.'); } return; } } catch(e){}
+  try { const url = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); flash('📊 Tableur téléchargé : ' + name); }
+  catch(e){ (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => flash('Téléchargement bloqué ici : tableau copié, colle-le dans Excel.'), () => flash('Téléchargement impossible ici.')); }
+}
+function exportCsv(){
+  const E = engine(), P = players(), q = v => { v = String(v == null ? '' : v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }, L = [];
+  L.push(['Match', `${st.club} ${E.sn} - ${E.se} ${st.adv}`], ['Date', new Date().toLocaleDateString('fr-FR')], ['Possession', `${E.posUs} % - ${100 - E.posUs} %`], []);
+  L.push(['Numéro', 'Joueuse', ...STATK_X.map(x => x[1])]); P.filter(p => STATK_X.some(([k]) => E.S[p.id][k])).forEach(p => L.push([p.num, p.nom, ...STATK_X.map(([k]) => E.S[p.id][k] || 0)])); L.push([]);
+  L.push(['Bilan', '1re mi-temps (nous)', '1re mi-temps (adv.)', '2e mi-temps (nous)', '2e mi-temps (adv.)', 'Total (nous)', 'Total (adv.)']); perRows(E).forEach(([l, a, b, c]) => L.push([l, a[0], a[1], b[0], b[1], c[0], c[1]])); L.push([]);
+  const AD = Object.entries(E.AD); if (AD.length) { L.push(['Adversaire n°', 'Actions', 'Tirs', 'Buts', 'Fautes', 'Cartons']); AD.forEach(([n, o]) => L.push([n, o.act, o.tir, o.but, o.faute, o.carton])); L.push([]); }
+  L.push(['Minute', 'Action', 'Entendu']); E.res.forEach(a => L.push([a.mn || '', txtOf(a, E).replace(/^[^A-Za-zÀ-ÿ0-9]+/, ''), a.heard || '']));
+  const txt = '﻿' + L.map(r => r.map(q).join(';')).join('\r\n'), name = `match-${norm(st.club).replace(/ /g, '-')}-${new Date().toISOString().slice(0, 10)}.csv`;
+  saveFile(name, txt);
+}
+function exportPdf(){
+  const E = engine(), P = players(), K = STATK_X.filter(([k]) => P.some(p => E.S[p.id][k])), rows = P.filter(p => K.some(([k]) => E.S[p.id][k]));
+  const AD = Object.entries(E.AD);
+  $('#report').innerHTML = `<h1>${esc(st.club)} ${E.sn} - ${E.se} ${esc(st.adv)}</h1><div>${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · possession ${E.posUs} % - ${100 - E.posUs} %</div>
+  <h2>Bilan par mi-temps</h2><table><tr><th></th><th>1re mi-temps</th><th>2e mi-temps</th><th>Total</th></tr>${perRows(E).map(([l, a, b, c]) => `<tr><td>${l}</td><td>${a[0]} - ${a[1]}</td><td>${b[0]} - ${b[1]}</td><td>${c[0]} - ${c[1]}</td></tr>`).join('')}</table>
+  <h2>Stats des joueuses</h2><table><tr><th>Joueuse</th>${K.map(([, l]) => `<th>${l}</th>`).join('')}</tr>${rows.map(p => `<tr><td>${p.num ? p.num + ' · ' : ''}${esc(p.nom)}</td>${K.map(([k]) => `<td>${E.S[p.id][k] || ''}</td>`).join('')}</tr>`).join('')}</table>
+  ${AD.length ? `<h2>Adversaires</h2><div>${AD.map(([n, o]) => `n°${n} : ${o.tir} tir(s), ${o.but} but(s), ${o.faute} faute(s), ${o.carton} carton(s)`).join(' · ')}</div>` : ''}
+  <h2>Fil du match</h2>${E.res.map(a => `<div>${esc(mnTxt(a))} ${esc(txtOf(a, E).replace(/^[^A-Za-zÀ-ÿ0-9]+/, ''))}</div>`).join('')}`;
+  try { window.print(); } catch(e){ flash('Impression impossible ici : ouvre le simulateur sur ton site.'); }
+}
+/* 🧠 apprentissage : mots retenus (dictée mal écrite → joueuse, mots du club → action) */
+const STOP = new Set('de la le les du des d l a au aux et pour sur vers par en un une c est ca il elle elles ils on qui que se sa son ses nous eux y ou puis apres alors bien tres plus fait encore oh ah euh ben bon voila non oui mais donc'.split(' '));
+const KIND_OPTS = Object.keys(LAB).filter(k => !['pos', 'sub', 'butc'].includes(k));
+const pKey = p => norm(p.nom), pByKey = key => players().find(p => pKey(p) === key);
+function unknownWords(text){ const tk = tokenize(text), t = tk.t, used = tk.used, out = []; let i = 0;
+  t.split(' ').forEach(w => { const s0 = t.indexOf(' ' + w + ' ', i - 1) + 1; i = s0 + w.length + 1; if (!w || w.length < 3 || STOP.has(w) || /^\d+$/.test(w)) return; for (let k = s0; k < s0 + w.length; k++) if (used[k]) return; if (!out.includes(w)) out.push(w); });
+  return out; }
+let learnAsk = null;
+function askLearn(heard, pids, kinds){ const cands = unknownWords(heard).slice(-3); if (!cands.length) { learnAsk = null; return; } const P = players(), opts = [];
+  cands.forEach(w => { (pids || []).forEach(id => { const p = P.find(x => x.id === id); if (p) opts.push({ t: 'p', w, v: pKey(p), label: `« ${w} » = ${p.num ? p.num + ' · ' : ''}${p.nom.split(' ')[0]}` }); }); (kinds || []).forEach(k => opts.push({ t: 'k', w, v: k, label: `« ${w} » = ${(LAB[k] || ['', k])[1]}` })); });
+  learnAsk = opts.length ? opts.slice(0, 4) : null; renderLearn(); }
+function learnAdd(t, w, v){ w = norm(w); if (!w || !v) return; st.learn = st.learn || { p: [], k: [] }; st.learn.p = st.learn.p.filter(x => x.w !== w); st.learn.k = st.learn.k.filter(x => x.w !== w); st.learn[t].push(t === 'p' ? { w, key: v } : { w, k: v }); save(); }
+function renderLearn(){ const L = st.learn || { p: [], k: [] }, box = $('#learnAsk');
+  box.innerHTML = learnAsk ? `<b>🧠 Retenir pour la prochaine fois ?</b><div class="chips">${learnAsk.map((o, i) => `<button type="button" data-la="${i}">${esc(o.label)}</button>`).join('')}<button type="button" data-la="no">Non merci</button></div>` : ''; box.hidden = !learnAsk;
+  const items = [...L.p.map(x => { const p = pByKey(x.key); return { t: 'p', w: x.w, lab: p ? (p.num ? p.num + ' · ' : '') + p.nom : x.key + ' (plus dans l\'équipe)' }; }), ...L.k.map(x => ({ t: 'k', w: x.w, lab: (LAB[x.k] || ['', x.k])[0] + ' ' + (LAB[x.k] || ['', x.k])[1] }))];
+  $('#nLearn').textContent = items.length;
+  $('#learnList').innerHTML = items.length ? items.map(x => `<div class="it"><span style="flex:1">« <b>${esc(x.w)}</b> » = ${esc(x.lab)}</span><button class="x" data-ldel="${x.t}|${esc(x.w)}" aria-label="Oublier">✕</button></div>`).join('') : '<p class="muted">Rien d\'appris pour l\'instant. Corrige une ligne orange, ou ajoute un mot ci-dessous.</p>';
+  const P = players(); $('#lTo').innerHTML = `<optgroup label="Actions">${KIND_OPTS.map(k => `<option value="k|${k}">${LAB[k][0]} ${LAB[k][1]}</option>`).join('')}</optgroup><optgroup label="Joueuses">${P.map(p => `<option value="p|${esc(pKey(p))}">${p.num ? p.num + ' · ' : ''}${esc(p.nom)}</option>`).join('')}</optgroup>`; }
+$('#learnAsk').onclick = ev => { const b = ev.target.closest('[data-la]'); if (!b) return; if (b.dataset.la !== 'no') { const o = learnAsk[+b.dataset.la]; learnAdd(o.t, o.w, o.v); flash('🧠 Retenu : ' + o.label); } learnAsk = null; renderLearn(); };
+$('#learnList').onclick = ev => { const b = ev.target.closest('[data-ldel]'); if (!b) return; const [t, w] = b.dataset.ldel.split('|'); st.learn[t] = st.learn[t].filter(x => x.w !== w); save(); renderLearn(); flash('Oublié : « ' + w + ' »'); };
+$('#lAdd').onclick = () => { const w = $('#lW').value.trim(), [t, v] = ($('#lTo').value || '').split('|'); if (!norm(w)) { flash('Écris le mot à retenir.'); return; } learnAdd(t, w, v); $('#lW').value = ''; renderLearn(); flash('🧠 Retenu : « ' + norm(w) + ' »'); };
+/* ===== 🎧 Tester mon casque (micro reconnu, vumètre, enregistrement 5 s, test des écouteurs) ===== */
+function mvcAudioTest(opts){
+  opts = opts || {};
+  if (document.getElementById('mvc-at')) return;
+  try { if (typeof opts.onOpen === 'function') opts.onOpen(); } catch(e){}
+  const o = document.createElement('div'); o.id = 'mvc-at'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Tester mon casque');
+  o.innerHTML = `<div class="at-box"><div class="at-h"><b>🎧 Tester mon casque</b><button type="button" class="at-x" aria-label="Fermer">✕</button></div>
+  <div class="at-st" id="at-st">Branche ou connecte ton casque, puis touche « Démarrer le test ».</div>
+  <button type="button" class="at-btn at-pri" id="at-go">🎙️ Démarrer le test</button>
+  <div id="at-body" hidden>
+    <div class="at-row"><span>🎙️ Micro utilisé</span><b id="at-mic">—</b></div>
+    <small class="at-mut" id="at-list"></small>
+    <div class="at-lab">Parle normalement : la barre doit rester dans le vert.</div>
+    <div class="at-vu"><i id="at-bar"></i><span class="at-z1"></span><span class="at-z2"></span></div>
+    <div class="at-row"><small class="at-mut">Trop faible</small><small class="at-mut">Bon</small><small class="at-mut">Trop fort</small></div>
+    <div class="at-msg" id="at-msg">…</div>
+    <label class="at-chk"><input type="checkbox" id="at-ns" checked> Supprimer le bruit autour (stade, vent)</label>
+    <label class="at-chk"><input type="checkbox" id="at-lim" checked> Limiteur de volume (un cri au moment d'un but ne sature pas)</label>
+    <div class="at-row2"><button type="button" class="at-btn" id="at-rec">⏺️ M'enregistrer 5 secondes</button><button type="button" class="at-btn" id="at-play" disabled>▶️ Réécouter</button></div>
+    <button type="button" class="at-btn" id="at-tts">🔊 Tester les écouteurs (phrase lue à voix haute)</button>
+    <small class="at-mut">La dictée utilise toujours le micro par défaut du téléphone. Sur iPhone, c'est celui du casque dès qu'il est connecté : vérifie juste ci-dessus que son nom apparaît.</small>
+  </div></div>`;
+  document.body.appendChild(o);
+  const $a = id => o.querySelector('#' + id); let stream = null, ctx = null, raf = 0, rec = null, url = '', peakT = 0, lvlAvg = 0;
+  const stop = () => { cancelAnimationFrame(raf); try { stream && stream.getTracks().forEach(t => t.stop()); } catch(e){} try { ctx && ctx.close(); } catch(e){} stream = null; ctx = null; };
+  const close = () => { stop(); try { speechSynthesis.cancel(); } catch(e){} if (url) URL.revokeObjectURL(url); o.remove(); try { typeof opts.onClose === 'function' && opts.onClose(); } catch(e){} };
+  o.querySelector('.at-x').onclick = close; o.addEventListener('click', ev => { if (ev.target === o) close(); });
+  const say = (t, cls) => { const m = $a('at-msg'); m.textContent = t; m.className = 'at-msg ' + (cls || ''); };
+  async function start(){
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $a('at-st').innerHTML = '⚠️ Le micro n\'est pas accessible ici. <b>Dans Claude, il est bloqué</b> : ouvre l\'appli sur ton site, dans Safari (iPhone) ou Chrome (Android).'; return; }
+    stop(); const ns = $a('at-ns').checked;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: ns, noiseSuppression: ns, autoGainControl: true } }); }
+    catch(e){ $a('at-st').innerHTML = e && e.name === 'NotAllowedError' ? '⚠️ Le micro est refusé. Sur iPhone : dans Safari, touche <b>aA</b> → <b>Réglages du site web</b> → <b>Microphone</b> → <b>Autoriser</b>, puis recommence.' : e && e.name === 'NotFoundError' ? '⚠️ Aucun micro trouvé. Vérifie que le casque est bien connecté (Bluetooth activé ou câble branché).' : '⚠️ Le micro ne répond pas (' + esc2(e && e.message || e) + ').'; return; }
+    $a('at-go').textContent = '🔄 Relancer le test'; $a('at-body').hidden = false; $a('at-st').textContent = '✅ Micro actif. Parle comme pendant un match.';
+    const tr = stream.getAudioTracks()[0]; const lab = (tr && tr.label) || ''; $a('at-mic').textContent = lab ? (/iphone|built-in|intégr|default|par défaut|internal/i.test(lab) ? lab + ' (micro du téléphone)' : lab) : 'Micro du téléphone (nom non communiqué)';
+    try { const D = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.label); $a('at-list').textContent = D.length > 1 ? 'Micros disponibles : ' + D.map(d => d.label).join(' · ') : ''; } catch(e){}
+    ctx = new (window.AudioContext || window.webkitAudioContext)(); const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 1024;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.25;
+    const dest = ctx.createMediaStreamDestination(); src.connect(an); ($a('at-lim').checked ? (src.connect(comp), comp.connect(dest)) : src.connect(dest)); o._dest = dest;
+    const buf = new Float32Array(an.fftSize);
+    const loop = () => { an.getFloatTimeDomainData(buf); let s = 0, pk = 0; for (const v of buf) { s += v * v; pk = Math.max(pk, Math.abs(v)); } const rms = Math.sqrt(s / buf.length), db = 20 * Math.log10(rms + 1e-8); const pct = Math.max(0, Math.min(100, (db + 60) * 100 / 60)); lvlAvg = lvlAvg * 0.9 + pct * 0.1;
+      const b = $a('at-bar'); if (b) { b.style.width = pct + '%'; b.style.background = pct > 88 ? '#d1001f' : pct > 35 ? '#1f9d55' : '#e0a100'; }
+      if (pk > 0.98) peakT = Date.now();
+      if (Date.now() - peakT < 1500) say('🔴 Trop fort : ça sature. Éloigne un peu la perche ou parle moins fort.', 'bad'); else if (lvlAvg < 12) say('… J\'attends ta voix. Si la barre ne bouge pas quand tu parles, le micro n\'est pas le bon.', ''); else if (lvlAvg < 32) say('🟡 Un peu faible : rapproche le micro du coin de la bouche.', 'warn'); else say('🟢 Bon niveau, ta voix passe bien.', 'ok');
+      raf = requestAnimationFrame(loop); };
+    loop();
+  }
+  $a('at-go').onclick = start; $a('at-ns').onchange = () => { if (stream) start(); }; $a('at-lim').onchange = () => { if (stream) start(); };
+  $a('at-rec').onclick = () => {
+    if (!o._dest || !window.MediaRecorder) { say('⚠️ L\'enregistrement n\'est pas disponible sur ce navigateur.', 'bad'); return; }
+    const chunks = []; let mime = ''; ['audio/mp4', 'audio/webm', 'audio/ogg'].some(m => { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) { mime = m; return true; } return false; });
+    try { rec = new MediaRecorder(o._dest.stream, mime ? { mimeType: mime } : undefined); } catch(e){ say('⚠️ Enregistrement impossible : ' + esc2(e.message), 'bad'); return; }
+    rec.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
+    rec.onstop = () => { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(new Blob(chunks, { type: mime || 'audio/webm' })); $a('at-play').disabled = false; $a('at-rec').textContent = '⏺️ M\'enregistrer 5 secondes'; $a('at-rec').disabled = false; $a('at-play').click(); };
+    rec.start(); $a('at-rec').disabled = true; let n = 5; $a('at-rec').textContent = '🔴 Enregistrement… 5'; const it = setInterval(() => { n--; if (n > 0) $a('at-rec').textContent = '🔴 Enregistrement… ' + n; else { clearInterval(it); try { rec.stop(); } catch(e){} } }, 1000);
+  };
+  $a('at-play').onclick = () => { if (!url) return; const au = new Audio(url); au.play().catch(() => say('Touche encore ▶️ Réécouter pour lancer la lecture.', 'warn')); };
+  $a('at-tts').onclick = () => { try { const u = new SpeechSynthesisUtterance('Coup d\'envoi du match ! Test du casque : si tu m\'entends dans tes écouteurs, tout est prêt.'); u.lang = 'fr-FR'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch(e){ alert('Lecture à voix haute indisponible.'); } };
+  function esc2(t){ return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+}
+
+window.__simu = { learnAdd, unknownWords,  parse, engine, ingest, chrono, st: () => st, mnLabel };
+render(); renderLearn();
+})();
+</script>
+</body></html>
