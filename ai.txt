@@ -1,0 +1,4 @@
+# Mon Vestiaire Club : utilisation pour l'IA interdite
+User-Agent: *
+Disallow: /
+Disallow-Training: /
