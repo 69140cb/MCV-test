@@ -139,12 +139,14 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e)
 const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 function players(){ return st.roster.split('\n').map(l => l.trim()).filter(Boolean).map((l, i) => { let nick = []; const pn = l.match(/\(([^)]*)\)\s*$/); if (pn) { nick = pn[1].split(/[,;/]/).map(x => x.trim()).filter(Boolean); l = l.slice(0, pn.index).trim(); } const m = l.match(/^(\d+)\s+(.*)$/); return { id: 'p' + i, num: m ? m[1] : '', nom: (m ? m[2] : l).trim(), nick }; }); }
 let PUB = false; // fil public : prénom et nom, sans numéro
-const pName = id => { const p = players().find(x => x.id === id); return p ? (p.num && !PUB ? p.num + ' · ' : '') + p.nom : ''; };
+const pName = id => { const p = players().find(x => x.id === id); return p ? p.nom : ''; };
+const pNameN = id => { const p = players().find(x => x.id === id); return p ? (p.num ? 'n°' + p.num + ' ' : '') + p.nom : ''; };
 const pubTxt = (a, E) => { PUB = true; try { return txtOf(a, E).replace(/\bde ([AEIOUYÉÈÊÂÎÔH])/g, 'd\'$1'); } finally { PUB = false; } };
 const first = id => { const p = players().find(x => x.id === id); return p ? p.nom.split(' ')[0] : ''; };
 
 /* vocabulaire : expressions (texte normalisé) → type d'action */
 const VOC = [
+  ['passe trop molle', 'molle'], ['passe molle', 'molle'], ['trop molle', 'molle'], ['pas assez appuyee', 'molle'], ['passe pas assez appuyee', 'molle'], ['mauvais controle', 'ctrl'], ['controle rate', 'ctrl'], ['rate son controle', 'ctrl'], ['controle manque', 'ctrl'], ['manque son controle', 'ctrl'], ['controle trop long', 'ctrl'],
   ['but adverse', 'butc'], ['but pour eux', 'butc'], ['but contre nous', 'butc'], ['ils marquent', 'butc'], ['elles marquent', 'butc'], ['contre son camp', 'butc'],
   ['tir cadre', 'tirc'], ['frappe cadree', 'tirc'], ['tir non cadre', 'tirx'], ['frappe a cote', 'tirx'], ['tir a cote', 'tirx'], ['au dessus', 'tirx'], ['a cote', 'tirx'],
   ['carton jaune', 'jaune'], ['carton rouge', 'rouge'], ['coup franc', 'cf'], ['hors jeu', 'hj'], ['une deux', 'passe'], ['rentre dans la surface', 'prog'], ['entre dans la surface', 'prog'],
@@ -162,12 +164,12 @@ const VOC = [
   ['goal', 'but'], ['marque', 'but'], ['buts', 'but'], ['but', 'but'], ['occasion', 'occ'], ['poteau', 'occ'], ['barre', 'occ']
 ].sort((a, b) => b[0].length - a[0].length);
 const ADV_W = ['adversaire', 'adverse', 'adverses', 'adversaires', 'eux', 'en face', 'l equipe adverse'];
-const LAB = { passe: ['🔁', 'Passe'], dribble: ['🌀', 'Dribble'], prog: ['➡️', 'Progression'], perte: ['❌', 'Perte de balle'], recup: ['🔄', 'Récupération'], tacle: ['🦵', 'Tacle'], tir: ['🦶', 'Tir'], tirx: ['↗️', 'Tir à côté'], tirc: ['🎯', 'Tir cadré'], but: ['⚽', 'But'], butc: ['🥅', 'But adverse'], arret: ['🧤', 'Arrêt'], corner: ['🚩', 'Corner'], cf: ['🦶', 'Coup franc'], pen: ['⚪', 'Penalty'], hj: ['🚫', 'Hors-jeu'], faute: ['✋', 'Faute'], jaune: ['🟨', 'Carton jaune'], rouge: ['🟥', 'Carton rouge'], occ: ['💥', 'Occasion'], posadv: ['🔀', 'Ballon à l\'adversaire'], pos: ['👟', 'Ballon à'], centre: ['↪️', 'Centre'], centrex: ['↪️', 'Centre raté'], duelg: ['💪', 'Duel gagné'], duelp: ['🤕', 'Duel perdu'], inter: ['✂️', 'Interception'], sub: ['↕️', 'Changement'] };
+const LAB = { passe: ['🔁', 'Passe'], dribble: ['🌀', 'Dribble'], prog: ['➡️', 'Progression'], perte: ['❌', 'Perte de balle'], recup: ['🔄', 'Récupération'], tacle: ['🦵', 'Tacle'], tir: ['🦶', 'Tir'], tirx: ['↗️', 'Tir à côté'], tirc: ['🎯', 'Tir cadré'], but: ['⚽', 'But'], butc: ['🥅', 'But adverse'], arret: ['🧤', 'Arrêt'], corner: ['🚩', 'Corner'], cf: ['🦶', 'Coup franc'], pen: ['⚪', 'Penalty'], hj: ['🚫', 'Hors-jeu'], faute: ['✋', 'Faute'], jaune: ['🟨', 'Carton jaune'], rouge: ['🟥', 'Carton rouge'], occ: ['💥', 'Occasion'], posadv: ['🔀', 'Ballon à l\'adversaire'], pos: ['👟', 'Ballon à'], centre: ['↪️', 'Centre'], centrex: ['↪️', 'Centre raté'], duelg: ['💪', 'Duel gagné'], duelp: ['🤕', 'Duel perdu'], inter: ['✂️', 'Interception'], sub: ['↕️', 'Changement'], ctrl: ['🙈', 'Mauvais contrôle'], molle: ['🪶', 'Passe trop molle'], com: ['📝', 'Commentaire'] };
 const ZONES = [['dans la surface de reparation', 'zd', 'S'], ['dans la petite surface', 'zd', 'S'], ['dans les seize metres', 'zd', 'S'], ['dans les 16 metres', 'zd', 'S'], ['dans les six metres', 'zd', 'S'], ['dans les 6 metres', 'zd', 'S'], ['aux six metres', 'zd', 'S'], ['dans les 16', 'zd', 'S'], ['dans la surface', 'zd', 'S'],
   ['de tres loin', 'zd', 'L'], ['de loin', 'zd', 'L'], ['lointaine', 'zd', 'L'], ['hors de la surface', 'zd', 'L'], ['a l entree de la surface', 'zd', 'L'], ['des 20 metres', 'zd', 'L'], ['des 25 metres', 'zd', 'L'], ['des 30 metres', 'zd', 'L'], ['de 20 metres', 'zd', 'L'], ['de 25 metres', 'zd', 'L'], ['de 30 metres', 'zd', 'L'], ['a 20 metres', 'zd', 'L'], ['a 25 metres', 'zd', 'L'],
   ['sur le cote gauche', 'zs', 'G'], ['cote gauche', 'zs', 'G'], ['sur la gauche', 'zs', 'G'], ['a gauche', 'zs', 'G'], ['couloir gauche', 'zs', 'G'], ['aile gauche', 'zs', 'G'], ['sur le cote droit', 'zs', 'D'], ['cote droit', 'zs', 'D'], ['sur la droite', 'zs', 'D'], ['a droite', 'zs', 'D'], ['couloir droit', 'zs', 'D'], ['aile droite', 'zs', 'D'],
   ['dans l axe', 'zs', 'A'], ['plein axe', 'zs', 'A'], ['dans le couloir central', 'zs', 'A']].sort((a, b) => b[0].length - a[0].length);
-const NEEDP = ['passe', 'centre', 'centrex', 'dribble', 'prog', 'perte', 'recup', 'inter', 'tacle', 'duelg', 'duelp', 'tir', 'tirx', 'tirc', 'but', 'jaune', 'rouge'];
+const NEEDP = ['ctrl', 'molle', 'passe', 'centre', 'centrex', 'dribble', 'prog', 'perte', 'recup', 'inter', 'tacle', 'duelg', 'duelp', 'tir', 'tirx', 'tirc', 'but', 'jaune', 'rouge'];
 const PUBLIC = ['chr', 'com', 'sub', 'but', 'butc', 'tirc', 'occ', 'arret', 'jaune', 'rouge', 'corner', 'pen'];
 
 const NUMW = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, 'dix sept': 17, 'dix huit': 18, 'dix neuf': 19, vingt: 20, 'vingt et un': 21, 'vingt deux': 22, 'vingt trois': 23, 'vingt quatre': 24, 'vingt cinq': 25, 'vingt six': 26, 'vingt sept': 27, 'vingt huit': 28, 'vingt neuf': 29, trente: 30 };
@@ -212,7 +214,7 @@ function tokenize(text){
   const out = tok.sort((a, b) => a.pos - b.pos); out.t = t; out.used = used; return out;
 }
 /* jetons → actions, en suivant le ballon */
-const isPass = k => k === 'passe' || k === 'centre';
+const isPass = k => k === 'passe' || k === 'centre' || k === 'molle';
 function parse(text){
   const tok = tokenize(text), out = []; let cur = null, pendingTo = false, pz = null;
   const push = () => { if (cur) out.push(cur); cur = null; pendingTo = false; };
@@ -239,10 +241,10 @@ function parse(text){
 }
 
 /* moteur de stats : rejoue toutes les actions */
-const BALLK = ['passe', 'centre', 'centrex', 'dribble', 'prog', 'perte', 'tir', 'tirx', 'tirc', 'but', 'occ', 'hj', 'duelp'];
+const BALLK = ['ctrl', 'molle', 'passe', 'centre', 'centrex', 'dribble', 'prog', 'perte', 'tir', 'tirx', 'tirc', 'but', 'occ', 'hj', 'duelp'];
 const SHOTK = ['tir', 'tirx', 'tirc', 'but', 'butc'];
 function engine(){
-  const P = players(), S = {}; P.forEach(p => S[p.id] = { min: 0, but: 0, pd: 0, tir: 0, tirc: 0, passe: 0, centre: 0, centrex: 0, dribble: 0, prog: 0, recup: 0, inter: 0, tacle: 0, duelg: 0, duelp: 0, perte: 0, hj: 0, jaune: 0, rouge: 0 });
+  const P = players(), S = {}; P.forEach(p => S[p.id] = { min: 0, but: 0, pd: 0, tir: 0, tirc: 0, passe: 0, centre: 0, centrex: 0, dribble: 0, prog: 0, recup: 0, inter: 0, tacle: 0, duelg: 0, duelp: 0, perte: 0, hj: 0, jaune: 0, rouge: 0, ctrl: 0, molle: 0 });
   const NT = Math.min(P.length, +st.nTit || 11), bench = P.length > NT, on = new Set(P.slice(0, NT).map(p => p.id)), since = {}, played = {}; on.forEach(id => since[id] = 0);
   const leave = (id, at) => { if (!on.has(id)) return false; played[id] = (played[id] || 0) + Math.max(0, at - since[id]); on.delete(id); return true; };
   const mkP = () => ({ tUs: 0, tAdv: 0, cUs: 0, cAdv: 0, tir: [0, 0], tirc: [0, 0], corner: [0, 0], faute: [0, 0], but: [0, 0] });
@@ -273,6 +275,8 @@ function engine(){
       case 'dribble': case 'prog': if (a.adv) { T.advProg++; setBall('adv', '', at); Q.cAdv++; } else { add(a.k, who); touch(who); Q.cUs++; } break;
       case 'perte': if (a.adv) setBall('us', '', at); else { add('perte', who); setBall('adv', '', at); } break;
       case 'recup': case 'tacle': case 'inter': if (a.adv) { T.advRecup++; setBall('adv', '', at); Q.cAdv++; } else { add(a.k, who); if (a.k !== 'recup') add('recup', who); lastPass = null; setBall('us', who, at); Q.cUs++; } break;
+      case 'ctrl': if (!a.adv) { add('ctrl', who); touch(who); } break;
+      case 'molle': if (a.adv) { setBall('adv', '', at); break; } touch(who); add('passe', who); add('molle', who); lastPass = { from: who, to: a.to || '' }; setBall('us', a.to || '', at); Q.cUs++; break;
       case 'duelg': if (a.adv) { setBall('adv', '', at); Q.cAdv++; } else { add('duelg', who); lastPass = null; setBall('us', who, at); Q.cUs++; } break;
       case 'duelp': if (a.adv) setBall('us', '', at); else { add('duelp', who); setBall('adv', '', at); } break;
       case 'hj': if (a.adv) setBall('us', '', at); else { add('hj', who); setBall('adv', '', at); } break;
@@ -333,7 +337,7 @@ function txtOf(a, E){ const L = LAB[a.k] || ['•', a.k], n = pName(a.who || a.p
   if (a.k === 'chr') return `⏱️ ${a.txt}`;
   if (a.k === '?') return `🤔 « ${a.heard} »`;
   if (a.k === 'com') return `📝 ${a.txt}`;
-  if (a.k === 'sub') return `↕️ Changement : entrée de ${pName(a.pin) || '?'} pour ${pName(a.pout) || '?'}`;
+  if (a.k === 'sub') return `↕️ Changement : ${pNameN(a.pin) || '?'} entre, ${pNameN(a.pout) || '?'} sort`;
   if (a.k === 'pos') return `${L[0]} Ballon à ${n}`;
   if (a.k === 'posadv') return `${L[0]} Ballon à ${advN(a)}`;
   if (isPass(a.k)) return a.adv ? `${L[0]} ${L[1]} de ${advN(a)}${z}` : `${L[0]} ${L[1]}${n ? ' de ' + n : ''}${to ? ' vers ' + to : a.toAdv ? ' interceptée' : ''}${z}`;
@@ -351,8 +355,8 @@ function render(){
     const first = (a.amb || []).map(id => P0.find(p => p.id === id)).filter(Boolean), rest = P0.filter(p => !first.includes(p));
     return `<div class="fix">${[...first, ...rest].map(p => `<button data-fixp="${p.id}" data-i="${i}"${first.includes(p) ? ' style="border-color:#e08a00;font-weight:700"' : ''}>${p.num ? p.num + ' · ' : ''}${esc(p.nom.split(' ')[0])}</button>`).join('')}<button data-fixadv="${i}" style="color:var(--adv)">Adverse</button></div>`; };
   $('#log').innerHTML = E.res.length ? E.res.slice().reverse().map((a, ri) => { const i = E.res.length - 1 - ri; return `<div class="it${a.warn ? ' warn' : ''}" data-it="${i}"><span class="t">${mnTxt(a)}</span><span class="${a.adv || a.k === 'butc' || a.k === 'posadv' ? 'adv' : a.k === 'but' ? 'goal' : ''}" style="flex:1">${esc(txtOf(a, E))}${a.warn ? `<span class="why">⚠️ ${esc(a.warn)}${i === fixI ? '' : ' · touche pour corriger'}</span>` : ''}${a.heard && a.k !== '?' && (i === E.res.length - 1 || E.res[i + 1].heard !== a.heard) ? `<small>🎙️ « ${esc(a.heard)} »</small>` : ''}${fixBox(a, i)}</span><button class="x" data-del="${i}" aria-label="Supprimer">✕</button></div>`; }).join('') : '<p class="muted">Rien pour l\'instant.</p>';
-  const STK = [['min', 'Min', 'Minutes jouées'], ['but', '⚽', 'Buts'], ['pd', 'PD', 'Passes décisives'], ['tir', 'Tirs', 'Tirs'], ['tirc', 'Cadrés', 'Tirs cadrés'], ['passe', 'Passes', 'Passes'], ['centre', 'Centres', 'Centres'], ['centrex', 'C. ratés', 'Centres ratés'], ['dribble', 'Dribbles', 'Dribbles'], ['prog', 'Progr.', 'Progressions'], ['recup', 'Récup.', 'Récupérations'], ['inter', 'Interc.', 'Interceptions'], ['tacle', 'Tacles', 'Tacles'], ['duelg', 'Duels +', 'Duels gagnés'], ['duelp', 'Duels −', 'Duels perdus'], ['perte', 'Pertes', 'Pertes de balle'], ['hj', 'HJ', 'Hors-jeu'], ['jaune', '🟨', 'Cartons jaunes'], ['rouge', '🟥', 'Cartons rouges']];
-  const P = players(), K = STK.filter(([k]) => ['min', 'but', 'pd', 'tir', 'passe'].includes(k) || P.some(p => E.S[p.id][k]));
+  const STK = [['min', 'Min', 'Minutes jouées'], ['but', '⚽', 'Buts'], ['pd', 'PD', 'Passes décisives'], ['tir', 'Tirs', 'Tirs'], ['tirc', 'Cadrés', 'Tirs cadrés'], ['passe', 'Passes', 'Passes'], ['centre', 'Centres', 'Centres'], ['centrex', 'C. ratés', 'Centres ratés'], ['dribble', 'Dribbles', 'Dribbles'], ['prog', 'Progr.', 'Progressions'], ['recup', 'Récup.', 'Récupérations'], ['inter', 'Interc.', 'Interceptions'], ['tacle', 'Tacles', 'Tacles'], ['duelg', 'Duels +', 'Duels gagnés'], ['duelp', 'Duels −', 'Duels perdus'], ['ctrl', 'Contr. −', 'Mauvais contrôles'], ['molle', 'Molles', 'Passes trop molles'], ['perte', 'Pertes', 'Pertes de balle'], ['hj', 'HJ', 'Hors-jeu'], ['jaune', '🟨', 'Cartons jaunes'], ['rouge', '🟥', 'Cartons rouges']];
+  const P = players(), K = STK.filter(([k]) => STAT10.includes(k));
   const rows = P.filter(p => K.some(([k]) => E.S[p.id][k]));
   $('#stats').innerHTML = `<tr><th>Joueuse</th>${K.map(([, l]) => `<th>${l}</th>`).join('')}</tr>` + (rows.length ? rows.map(p => `<tr><td>${st.per && E.bench ? (E.on.has(p.id) ? '🟢 ' : '⚪ ') : ''}${p.num ? '<b>' + esc(p.num) + '</b> ' : ''}${esc(p.nom.split(' ')[0])}</td>${K.map(([k]) => `<td>${E.S[p.id][k] || ''}${k === 'min' && E.S[p.id][k] ? '′' : ''}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${K.length + 1}" class="muted">Les stats s'afficheront ici.</td></tr>`);
   const onTxt = P.filter(p => E.on.has(p.id)).map(p => p.num || p.nom.split(' ')[0]).join(' · '), benchTxt = P.filter(p => !E.on.has(p.id)).map(p => p.num || p.nom.split(' ')[0]).join(' · ');
@@ -484,7 +488,9 @@ $('#csv').onclick = exportCsv; $('#pdf').onclick = exportPdf;
 $('#club').value = st.club; $('#adv').value = st.adv; $('#roster').value = st.roster;
 setInterval(() => { if (!st.run) return; if (fixI < 0) render(); else chrUi(); }, 15000);
 /* export : tableur CSV et PDF (impression) */
-const STATK_X = [['min', 'Minutes'], ['but', 'Buts'], ['pd', 'Passes décisives'], ['tir', 'Tirs'], ['tirc', 'Tirs cadrés'], ['passe', 'Passes'], ['centre', 'Centres'], ['centrex', 'Centres ratés'], ['dribble', 'Dribbles'], ['prog', 'Progressions'], ['recup', 'Récupérations'], ['inter', 'Interceptions'], ['tacle', 'Tacles'], ['duelg', 'Duels gagnés'], ['duelp', 'Duels perdus'], ['perte', 'Pertes de balle'], ['hj', 'Hors-jeu'], ['jaune', 'Cartons jaunes'], ['rouge', 'Cartons rouges']];
+const STAT10 = ['min', 'but', 'pd', 'tirc', 'passe', 'centre', 'dribble', 'duelg', 'duelp', 'ctrl', 'molle'];
+const STATK_X0 = [['min', 'Minutes'], ['but', 'Buts'], ['pd', 'Passes décisives'], ['tir', 'Tirs'], ['tirc', 'Tirs cadrés'], ['passe', 'Passes'], ['centre', 'Centres'], ['centrex', 'Centres ratés'], ['dribble', 'Dribbles'], ['prog', 'Progressions'], ['recup', 'Récupérations'], ['inter', 'Interceptions'], ['tacle', 'Tacles'], ['duelg', 'Duels gagnés'], ['duelp', 'Duels perdus'], ['ctrl', 'Mauvais contrôles'], ['molle', 'Passes trop molles'], ['perte', 'Pertes de balle'], ['hj', 'Hors-jeu'], ['jaune', 'Cartons jaunes'], ['rouge', 'Cartons rouges']];
+const STATK_X = STATK_X0.filter(([k]) => STAT10.includes(k));
 function perRows(E){ const f = (q, k) => k === 'pos' ? (E.pos(q) == null ? ['', ''] : [E.pos(q) + ' %', (100 - E.pos(q)) + ' %']) : q[k]; return [['Possession', 'pos'], ['Tirs', 'tir'], ['Tirs cadrés', 'tirc'], ['Corners', 'corner'], ['Fautes', 'faute'], ['Buts', 'but']].map(([l, k]) => [l, f(E.PS[1], k), f(E.PS[2], k), f(E.TOT, k)]); }
 async function saveFile(name, txt){
   try { const dl = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('downloads') : null;
