@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noai, noimageai">
+<title>Événements du club · module MVC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f4f6fa; --surface:#fff; --ink:#0f2547; --muted:#55627a; --line:#d7dce6;
+  --navy:#0a2a6e; --gold:#d4af37; --accent:#b8901f; --accent-soft:#f7f0dc;
+  --good:#13874a; --good-soft:#dcf1e3; --bad:#c9362f; --bad-soft:#f8e0de; --maybe:#a8740a; --maybe-soft:#f6ecd2;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--body);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display);line-height:1.05;margin:0}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{max-width:680px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+/* en-tête */
+.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;border-bottom:3px solid var(--gold);padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;display:flex;align-items:center;gap:10px}
+.top .back{background:none;border:0;color:#fff;font-size:1.4rem;padding:0 6px 0 0;line-height:1}
+.top h1{font-size:1.35rem;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top small{display:block;font:500 .78rem var(--body);opacity:.8}
+.who{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:5px 10px;font-size:.8rem}
+.who option{color:#000}
+main{flex:1;padding:14px 14px 40px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.eyebrow{font:700 .78rem var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+.banner{background:var(--accent-soft);border-radius:10px;padding:10px 12px;font-size:.9rem;display:flex;gap:8px;align-items:flex-start}
+.banner.info{background:#e7eefc}
+.btn{border:1.5px solid var(--ink);background:var(--surface);border-radius:999px;padding:9px 16px;font-weight:600;font-size:.95rem;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.sm{padding:5px 12px;font-size:.86rem}
+.btn.ghost{border-color:var(--line)}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-block;font:700 .72rem var(--display);letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:4px;background:var(--accent-soft);color:var(--accent)}
+.pill.ok{background:var(--good-soft);color:var(--good)}
+.pill.need{background:var(--maybe-soft);color:var(--maybe)}
+.pill.draft{background:#e8e8ee;color:#555}
+.pill.mod{background:#e7eefc;color:var(--navy)}
+/* accueil */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.htile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 8px;border-radius:16px;border:0;background:#fff;box-shadow:0 0 0 1.5px var(--navy) inset,0 2px 8px rgba(11,31,75,.08);color:var(--navy);position:relative}
+.htile b{font:600 .8rem var(--body);line-height:1.1;text-align:center}
+.htile .ic{font-size:1.3rem;line-height:1}
+.htile .n{font-size:.68rem;color:var(--muted);text-align:center;line-height:1.1}
+.htile.off{opacity:.38;pointer-events:none;box-shadow:0 0 0 1.5px var(--line) inset}
+.htile.new{box-shadow:0 0 0 2.5px var(--gold) inset,0 2px 10px rgba(212,175,55,.35)}
+.htile .tag{position:absolute;top:-7px;right:-4px;background:var(--gold);color:var(--ink);font:800 .6rem var(--display);letter-spacing:.05em;padding:1px 5px;border-radius:4px;text-transform:uppercase}
+/* liste */
+.seg{display:flex;background:#e6e9f0;border-radius:999px;padding:3px;gap:2px}
+.seg button{flex:1;border:0;background:none;border-radius:999px;padding:7px 4px;font-weight:600;font-size:.88rem;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.evc{display:flex;gap:12px;align-items:stretch;text-align:left;width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:12px}
+.evc .dt{flex:none;width:52px;border-radius:10px;background:var(--navy);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--display);line-height:1}
+.evc .dt b{font-size:1.5rem}
+.evc .dt span{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--gold)}
+.evc .bd{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.evc .bd strong{font-size:1rem;line-height:1.2}
+.evc .bd small{color:var(--muted);font-size:.84rem}
+.evc.past .dt{background:#8a93a6}
+/* fiche événement */
+.hero{background:var(--navy);color:#fff;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;border:14px solid rgba(212,175,55,.25)}
+.hero h2{font-size:1.7rem}
+.hero .meta{font-size:.92rem;opacity:.92;display:flex;flex-direction:column;gap:2px}
+.hero .pill{background:rgba(255,255,255,.14);color:#fff}
+.hero .pill.gold{background:var(--gold);color:var(--ink)}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px;position:sticky;top:58px;z-index:10;background:var(--bg);padding-block:8px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-weight:600;font-size:.9rem;color:var(--muted);white-space:nowrap}
+.tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.tabs button.opt{border-style:dashed}
+.tabs button.opt.on{border-style:solid}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.95rem}
+.dl dt{color:var(--muted);font-size:.85rem;padding-top:1px}
+.dl dd{margin:0;white-space:pre-wrap}
+.slot{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.slot:last-child{border-bottom:0}
+.slot .ic{font-size:1.3rem;flex:none;width:30px;text-align:center}
+.slot .tx{flex:1;min-width:0}
+.slot .tx b{display:block;font-size:.95rem}
+.slot .tx small{color:var(--muted);font-size:.82rem}
+.bar{height:6px;border-radius:3px;background:#e6e9f0;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--good)}
+.bar i.low{background:var(--maybe)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.kpi b{display:block;font:800 1.6rem var(--display);line-height:1}
+.kpi small{color:var(--muted);font-size:.78rem}
+.money{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.money:last-child{border-bottom:0}
+.money .v{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.money .v.in{color:var(--good)} .money .v.out{color:var(--bad)}
+.x{background:none;border:0;color:var(--muted);font-size:1rem;padding:0 4px}
+.soon{border:1.5px dashed var(--navy);background:#f3f6fd}
+.soon ul{margin:0;padding-left:18px;font-size:.92rem}
+/* feuilles */
+.ov{position:fixed;inset:0;background:rgba(10,20,45,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:680px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:10px 16px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.sheet-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sheet-h h3{font-size:1.4rem}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.86rem;color:var(--muted);font-weight:600}
+label.f input,label.f select,label.f textarea{border:1.5px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink);font-size:16px;font-weight:400;width:100%}
+label.f textarea{min-height:80px;resize:vertical}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.grid3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+label.f{min-width:0}
+.opt-card{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:#fff;cursor:pointer}
+.opt-card input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--navy)}
+.opt-card b{display:block}
+.opt-card small{color:var(--muted);font-size:.83rem}
+.opt-card:has(input:checked){border-color:var(--navy);background:#f3f6fd}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:.92rem;z-index:80;max-width:92%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.foot{text-align:center;font-size:.78rem;color:var(--muted);padding:6px 0 20px}
+@media (max-width:380px){.tiles{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div id="sheet-root"></div>
+<div id="toast-root"></div>
+
+<script>
+/* =====================================================================
+   Module « Événements du club » — Mon Vestiaire Club (MVC)
+   Page autonome (comme le simulateur du live). Elle remplacera les
+   événements de la tuile 🎉 Vie du club au branchement dans MVC.
+   Données : mêmes chemins que MVC → clubev/{id} et clubins/{ev_cr_uid}.
+   Tout ce qui touche à l'appli passe par l'objet CTX (voir en bas) :
+   au branchement, MVC fournit son propre CTX (Supabase, membres, droits).
+   ===================================================================== */
+(function(){
+'use strict';
+const VERSION = 'evts-01';
+
+/* ---------- listes (reprises de MVC, complétées) ---------- */
+const KINDS = [
+  ['vente','🛒','Vente du club'], ['tournoi','🏆','Tournoi du club'], ['loto','🎟️','Loto'],
+  ['fete','🎉','Fête du club'], ['repas','🍽️','Repas / soirée'], ['ag','🏛️','Assemblée générale'],
+  ['reunion','🗣️','Réunion'], ['stage','⚽','Stage'], ['autre','📌','Autre']
+];
+const POSTES = [
+  ['buvette','🥤','Buvette'], ['accueil','🙋','Accueil / bénévoles'], ['install','🧱','Installation / rangement'],
+  ['caisse','💶','Caisse / entrées'], ['arbitre','🟨','Arbitrage / table de marque'], ['secu','🦺','Sécurité / parking'],
+  ['prepa','📦','Préparation des commandes'], ['livraison','🚚','Livraison'], ['autre','📌','Autre']
+];
+/* onglets à activer par événement */
+const OPT_TABS = [
+  ['vente','🛒','Vente','Articles, boutique avec ou sans compte, commandes, paiement'],
+  ['livraison','🚚','Livraison','Véhicules, équipages, tournées automatiques, GPS, signature']
+];
+const KIND_DEF_TABS = { vente:['vente','livraison'], repas:['vente'], loto:['vente'] };
+const lbl = (L,k) => L.find(x => x[0] === k) || L[L.length - 1];
+
+/* ---------- outils ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const pad = n => String(n).padStart(2,'0');
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); };
+const MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const JOURS = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const pd = s => { const [y,m,d] = String(s||'').split('-').map(Number); return new Date(y, (m||1)-1, d||1, 12); };
+const fmtLong = s => { if (!s) return '—'; const d = pd(s); return JOURS[d.getDay()] + ' ' + d.getDate() + ' ' + MOIS[d.getMonth()].replace('.','') + ' ' + d.getFullYear(); };
+const fmtShort = s => { if (!s) return ''; const d = pd(s); return d.getDate() + ' ' + MOIS[d.getMonth()] + ' ' + d.getFullYear(); };
+const eur = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('fr-FR', { style:'currency', currency:'EUR' });
+const hm = s => { const [h,m] = String(s||'').split(':').map(Number); return isNaN(h) ? null : h*60 + (m||0); };
+
+/* ---------- format d'un événement (compatible avec l'ancien clubev de MVC) ---------- */
+function migrate(e){
+  const x = Object.assign({}, e || {});
+  x.titre = x.titre || ''; x.kind = x.kind || 'autre';
+  x.date = x.date || ''; x.heure = x.heure || ''; x.fin = x.fin || '';
+  x.dateFin = x.dateFin || '';             /* nouveau : événement sur plusieurs jours */
+  x.lieu = x.lieu || ''; x.desc = x.desc || '';
+  x.infos = x.infos || '';                 /* nouveau : infos pratiques */
+  x.statut = x.statut || 'publie';         /* nouveau : 'brouillon' | 'publie' (anciens = publiés) */
+  x.tabs = Array.isArray(x.tabs) ? x.tabs.filter(t => OPT_TABS.some(o => o[0] === t)) : []; /* nouveau : onglets activés */
+  x.depart = x.depart || { lieu:'', heure:'' };  /* nouveau : départ des livraisons */
+  x.creneaux = Array.isArray(x.creneaux) ? x.creneaux : [];
+  x.bilan = x.bilan || { lignes:[], notes:'' };  /* nouveau : recettes / dépenses, retour d'expérience */
+  x.v = 2;
+  return x;
+}
+
+/* =====================================================================
+   CTX de démonstration (stockage sur l'appareil, données fictives).
+   Au branchement : remplacer par le CTX de MVC.
+   ===================================================================== */
+const STORE_KEY = 'mvc-evts-demo-v1';
+let MEM = null;
+function load(){ if (MEM) return MEM; try { const r = localStorage.getItem(STORE_KEY); if (r) MEM = JSON.parse(r); } catch(e){} if (!MEM) MEM = seed(); return MEM; }
+function persist(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(MEM)); } catch(e){} }
+const DEMO_MEMBERS = [
+  { uid:'u-resp', nom:'Claire Martin', role:'Pôle bénévoles' },
+  { uid:'u-memb', nom:'Julien Robert', role:'Parent' },
+  { uid:'u-m2', nom:'Sophie Bernard' }, { uid:'u-m3', nom:'Karim Haddad' }, { uid:'u-m4', nom:'Lucie Moreau' },
+  { uid:'u-m5', nom:'Thomas Petit' }, { uid:'u-m6', nom:'Nadia Lefèvre' }, { uid:'u-m7', nom:'Paul Garnier' }
+];
+function seed(){
+  const y = new Date().getFullYear(), ny = y + 1;
+  const ev = {}, ins = {};
+  const add = (id, o) => { ev[id] = migrate(Object.assign({ by:'u-resp', byName:'Claire Martin', at:Date.now() }, o)); };
+  const cr = (poste, de, a, besoin, lib) => ({ id:uid(), poste, de, a, besoin, lib: lib || '' });
+  add('sapins', { titre:'Vente de sapins ' + ny, kind:'vente', date: ny + '-12-04', heure:'08:30', fin:'13:00',
+    lieu:'GAEC des Prés (à côté du stade)', desc:'Grande vente de sapins de Noël au profit des équipes jeunes. Commande en ligne jusqu\'au 28 novembre, livraison à domicile le samedi matin ou retrait au club.',
+    infos:'Sapins Nordmann 1,50 m et 2 m, pieds bois en option.\nPrévoir des gants et une voiture avec banquette rabattable pour les livreurs.\nCafé et croissants offerts aux bénévoles à 8 h.',
+    tabs:['vente','livraison'], depart:{ lieu:'GAEC des Prés', heure:'08:30' },
+    creneaux:[cr('prepa','08:00','09:00',4,'Chargement des voitures'), cr('livraison','08:30','12:30',8,'Équipages de livraison'), cr('accueil','09:00','12:00',2,'Retrait au club')] });
+  add('loto', { titre:'Loto du club', kind:'loto', date: ny + '-01-24', heure:'19:00', fin:'23:30', lieu:'Salle des fêtes',
+    desc:'Le loto annuel du club : carton plein, bons d\'achat et lots des partenaires.', infos:'Ouverture des portes à 18 h. Buvette et crêpes sur place.',
+    tabs:['vente'], creneaux:[cr('install','16:00','18:00',6), cr('buvette','18:00','21:00',3), cr('caisse','18:00','20:00',2), cr('install','23:00','23:59',5,'Rangement')] });
+  add('brioches', { titre:'Vente de brioches', kind:'vente', date: ny + '-03-20', heure:'09:00', fin:'12:00', lieu:'Stade municipal',
+    desc:'Opération brioches : commande auprès des familles, retrait au club.', tabs:['vente'], statut:'brouillon',
+    creneaux:[cr('caisse','09:00','12:00',2,'Remise des brioches')] });
+  add('tournoi', { titre:'Tournoi U11 de printemps', kind:'tournoi', date: ny + '-05-15', heure:'09:00', fin:'18:00', lieu:'Stade municipal',
+    desc:'16 équipes U11 de la région, matchs de 12 minutes, remise des coupes à 17 h 30.', infos:'Parking des visiteurs sur le terrain annexe.',
+    creneaux:[cr('arbitre','09:00','13:00',4), cr('arbitre','13:00','17:30',4), cr('buvette','09:00','13:00',3), cr('buvette','13:00','18:00',3), cr('secu','08:30','10:30',2)] });
+  add('ag', { titre:'Assemblée générale', kind:'ag', date: y + '-06-20', heure:'18:30', fin:'21:00', lieu:'Club-house',
+    desc:'Bilan de la saison, élection du bureau, verre de l\'amitié.', creneaux:[cr('install','17:30','18:30',3)],
+    bilan:{ lignes:[{ id:uid(), lib:'Apéritif', mt:-120 }, { id:uid(), lib:'Cotisations encaissées', mt:860 }], notes:'Prévoir plus de chaises (75 présents).' } });
+  /* inscriptions fictives */
+  const put = (evId, idx, u) => { const c = ev[evId].creneaux[idx]; const m = DEMO_MEMBERS.find(x => x.uid === u); const k = evId + '_' + c.id + '_' + u; ins[k] = { id:k, ev:evId, cr:c.id, uid:u, nom:m.nom, at:Date.now() }; };
+  put('sapins',0,'u-m2'); put('sapins',0,'u-m3'); put('sapins',1,'u-m4'); put('sapins',1,'u-m5'); put('sapins',1,'u-m6'); put('sapins',1,'u-resp');
+  put('loto',0,'u-m2'); put('loto',0,'u-m7'); put('loto',1,'u-m4'); put('loto',1,'u-m5'); put('loto',1,'u-m6'); put('loto',2,'u-m3');
+  put('tournoi',0,'u-m3'); put('tournoi',0,'u-m7'); put('tournoi',2,'u-m2');
+  put('ag',0,'u-m5'); put('ag',0,'u-m6'); put('ag',0,'u-resp');
+  return { clubev: ev, clubins: ins };
+}
+const DEMO_CTX = {
+  club: { nom:'FC Démo' },
+  me: { uid:'u-resp', nom:'Claire Martin' },
+  canEdit: true,                         /* droit MVC « clubev » ou propriétaire */
+  list(col){ const d = load()[col] || {}; return Object.keys(d).map(id => Object.assign({ id }, d[id])); },
+  get(col, id){ const d = load()[col] || {}; return d[id] ? Object.assign({ id }, d[id]) : null; },
+  async set(path, doc){ const [col, id] = path.split('/'); load(); MEM[col] = MEM[col] || {}; MEM[col][id] = JSON.parse(JSON.stringify(doc)); persist(); },
+  async del(path){ const [col, id] = path.split('/'); load(); if (MEM[col]) delete MEM[col][id]; persist(); },
+  notify(msg){ /* MVC : frNotify(membres, msg) */ },
+  reset(){ MEM = seed(); persist(); }
+};
+function setRole(r){
+  const m = r === 'resp' ? DEMO_MEMBERS[0] : DEMO_MEMBERS[1];
+  CTX.me = { uid:m.uid, nom:m.nom }; CTX.canEdit = r === 'resp';
+  try { sessionStorage.setItem('mvc-evts-role', r); } catch(e){}
+}
+
+/* =====================================================================
+   Application
+   ===================================================================== */
+let CTX = DEMO_CTX;
+const V = { view:'home', id:null, tab:'pres', filter:'up', sheet:null, sheetArg:null, delAsk:false };
+
+const evAll = () => CTX.list('clubev').map(e => Object.assign(migrate(e), { id:e.id })).filter(e => e.date);
+const evGet = id => { const e = CTX.get('clubev', id); return e ? Object.assign(migrate(e), { id }) : null; };
+const insOf = (ev, cr) => CTX.list('clubins').filter(x => x.ev === ev && (cr == null || x.cr === cr));
+const visible = e => e.statut !== 'brouillon' || CTX.canEdit;
+const endDate = e => e.dateFin || e.date;
+const evUp = () => { const t = todayStr(); return evAll().filter(e => visible(e) && endDate(e) >= t && e.statut !== 'brouillon').sort((a,b) => (a.date + a.heure).localeCompare(b.date + b.heure)); };
+const evPast = () => { const t = todayStr(); return evAll().filter(e => visible(e) && endDate(e) < t && e.statut !== 'brouillon').sort((a,b) => b.date.localeCompare(a.date)); };
+const evDraft = () => evAll().filter(e => e.statut === 'brouillon' && CTX.canEdit).sort((a,b) => a.date.localeCompare(b.date));
+const need = e => e.creneaux.reduce((s,c) => s + Math.max(0, (+c.besoin||0) - insOf(e.id, c.id).length), 0);
+const total = e => e.creneaux.reduce((s,c) => s + (+c.besoin||0), 0);
+const tabsOf = e => [['pres','Présentation'], ['infos','Infos'], ['benev','Bénévoles']]
+  .concat(OPT_TABS.filter(o => e.tabs.includes(o[0])).map(o => [o[0], o[1] + ' ' + o[2], true]))
+  .concat([['bilan','Bilan']]);
+
+function toast(msg){ $('#toast-root').innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`; clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast-root').innerHTML = ''; }, 2600); }
+async function save(path, doc, msg){ try { await CTX.set(path, doc); if (msg) toast(msg); } catch(e){ toast('Pas enregistré. Vérifie ta connexion et réessaie.'); } render(); }
+async function remove(path, msg){ try { await CTX.del(path); if (msg) toast(msg); } catch(e){ toast('Pas supprimé. Réessaie.'); } render(); }
+
+/* ---------- rendu ---------- */
+function render(){
+  const app = $('#app');
+  let title, sub = '', back = false, body;
+  if (V.view === 'event' && evGet(V.id)){ const e = evGet(V.id); title = e.titre || lbl(KINDS, e.kind)[2]; sub = 'Événements du club'; back = true; body = viewEvent(e); }
+  else if (V.view === 'list'){ title = 'Événements'; sub = CTX.club.nom; back = true; body = viewList(); }
+  else { V.view = 'home'; title = 'Mon Vestiaire Club'; sub = CTX.club.nom + ' · accueil (aperçu)'; body = viewHome(); }
+  const role = CTX.canEdit ? 'resp' : 'memb';
+  app.innerHTML = `<header class="top">${back ? '<button class="back" data-a="back" aria-label="Retour">‹</button>' : ''}<h1>${esc(title)}<small>${esc(sub)}</small></h1>
+    ${CTX === DEMO_CTX ? `<select class="who" data-a="role" aria-label="Voir comme"><option value="resp" ${role==='resp'?'selected':''}>👤 Responsable</option><option value="memb" ${role==='memb'?'selected':''}>👤 Membre</option></select>` : ''}</header>
+    <main>${body}</main>`;
+  renderSheet();
+}
+
+function viewHome(){
+  const up = evUp(), n = up.reduce((s,e) => s + need(e), 0);
+  const t = (ic, l, sub, cls) => `<div class="htile ${cls||''}"><span class="ic">${ic}</span><b>${l}</b><span class="n">${sub}</span></div>`;
+  return `<div class="banner info">🧪 <span><b>Module en construction.</b> Dans MVC, la tuile <b>📅 Événements</b> ne sera visible que du super-admin et des clubs cochés « en test ». Elle remplacera les événements de 🎉 Vie du club.</span></div>
+  <section class="card"><span class="eyebrow">Accueil · tuiles du club</span>
+    <div class="tiles">
+      ${t('📅','Agenda','','off')}${t('💬','Messages','','off')}${t('👥','Équipe','','off')}
+      <button type="button" class="htile new" data-a="openlist"><span class="tag">test</span><span class="ic">📅</span><b>Événements</b><span class="n">${up.length ? up.length + ' à venir' + (n ? ' · ' + n + ' bénévole' + (n>1?'s':'') : '') : 'aucun'}</span></button>
+      ${t('🛠️','Signalements','','off')}${t('🛒','Achats','','off')}${t('🩹','Pharmacie','','off')}${t('⚙️','Réglages','','off')}
+    </div>
+    <p class="muted small">Les autres tuiles sont grisées : seule la nouvelle tuile fonctionne dans cette page.</p>
+  </section>
+  ${up[0] ? `<section class="card"><span class="eyebrow">Prochain événement du club</span>${evCard(up[0])}</section>` : ''}
+  <p class="foot">Module Événements · ${VERSION} · données fictives gardées sur cet appareil
+  ${CTX === DEMO_CTX ? ' · <button class="x" data-a="reset" style="text-decoration:underline">↺ revenir aux données de départ</button>' : ''}</p>`;
+}
+
+function evCard(e){
+  const k = lbl(KINDS, e.kind), d = pd(e.date), t = total(e), n = need(e), past = endDate(e) < todayStr();
+  const mods = e.tabs.map(x => { const o = lbl(OPT_TABS, x); return `<span class="pill mod">${o[1]} ${o[2]}</span>`; }).join(' ');
+  return `<button type="button" class="evc ${past ? 'past' : ''}" data-a="open" data-id="${e.id}">
+    <span class="dt"><b>${d.getDate()}</b><span>${MOIS[d.getMonth()].replace('.','')}</span></span>
+    <span class="bd"><strong>${k[1]} ${esc(e.titre || k[2])}</strong>
+      <small>${esc(fmtLong(e.date))}${e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtShort(e.dateFin)) : ''}${e.heure ? ' · ' + esc(e.heure) : ''}${e.lieu ? ' · ' + esc(e.lieu) : ''}</small>
+      <span class="row" style="gap:5px">${e.statut === 'brouillon' ? '<span class="pill draft">Brouillon</span>' : ''}${t ? `<span class="pill ${n ? 'need' : 'ok'}">🙋 ${t - n}/${t}</span>` : ''}${mods}</span>
+    </span></button>`;
+}
+
+function viewList(){
+  const L = V.filter === 'past' ? evPast() : V.filter === 'draft' ? evDraft() : evUp();
+  const segs = [['up','À venir'], ['past','Passés']].concat(CTX.canEdit ? [['draft','Brouillons · ' + evDraft().length]] : []);
+  return `${CTX.canEdit ? '<button type="button" class="btn pri" data-a="new">＋ Nouvel événement</button>' : ''}
+    <div class="seg">${segs.map(([k,l]) => `<button type="button" class="${V.filter === k ? 'on' : ''}" data-a="filter" data-f="${k}">${l}</button>`).join('')}</div>
+    ${V.filter === 'draft' ? '<p class="muted small">Un brouillon n\'est visible que des responsables. Les membres ne sont prévenus qu\'à la publication.</p>' : ''}
+    ${L.length ? L.map(evCard).join('') : `<div class="card" style="text-align:center"><p class="muted">${V.filter === 'past' ? 'Aucun événement passé.' : V.filter === 'draft' ? 'Aucun brouillon.' : 'Aucun événement à venir.'}</p></div>`}`;
+}
+
+function viewEvent(e){
+  const k = lbl(KINDS, e.kind), tabs = tabsOf(e);
+  if (!tabs.some(t => t[0] === V.tab)) V.tab = 'pres';
+  let b = `<section class="hero"><span class="row" style="gap:6px"><span class="pill gold">${k[1]} ${esc(k[2])}</span>${e.statut === 'brouillon' ? '<span class="pill">Brouillon</span>' : ''}</span>
+    <h2>${esc(e.titre || k[2])}</h2>
+    <div class="meta"><span>📅 ${esc(fmtLong(e.date))}${e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtLong(e.dateFin)) : ''}</span>${e.heure ? `<span>🕘 ${esc(e.heure)}${e.fin ? ' → ' + esc(e.fin) : ''}</span>` : ''}${e.lieu ? `<span>📍 ${esc(e.lieu)}</span>` : ''}</div>
+    ${CTX.canEdit ? `<div class="row"><button type="button" class="btn sm" style="background:#fff" data-a="edit" data-id="${e.id}">✏️ Modifier</button>${e.statut === 'brouillon' ? `<button type="button" class="btn sm pri" data-a="publish" data-id="${e.id}">📣 Publier</button>` : ''}</div>` : ''}
+  </section>
+  <nav class="tabs">${tabs.map(([key, l, opt]) => `<button type="button" class="${V.tab === key ? 'on' : ''} ${opt ? 'opt' : ''}" data-a="tab" data-t="${key}">${l}</button>`).join('')}</nav>`;
+  b += ({ pres:tabPres, infos:tabInfos, benev:tabBenev, vente:tabVente, livraison:tabLivraison, bilan:tabBilan }[V.tab] || tabPres)(e);
+  return b;
+}
+
+const mapsQ = q => encodeURIComponent(q);
+function tabPres(e){
+  const t = total(e), n = need(e);
+  let b = `<section class="card"><span class="eyebrow">L'événement</span><p style="white-space:pre-wrap">${e.desc ? esc(e.desc) : '<span class="muted">Pas encore de description.</span>'}</p></section>`;
+  b += `<section class="card"><span class="eyebrow">Quand et où</span><dl class="dl">
+    <dt>Date</dt><dd>${esc(fmtLong(e.date))}${e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtLong(e.dateFin)) : ''}</dd>
+    <dt>Horaires</dt><dd>${e.heure ? esc(e.heure) + (e.fin ? ' → ' + esc(e.fin) : '') : '—'}</dd>
+    <dt>Lieu</dt><dd>${esc(e.lieu || '—')}</dd></dl>
+    <div class="row">${e.lieu ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${mapsQ(e.lieu)}">🗺️ Google Maps</a><a class="btn sm ghost" target="_blank" rel="noopener" href="https://waze.com/ul?q=${mapsQ(e.lieu)}&navigate=yes">🚗 Waze</a>` : ''}
+    <button type="button" class="btn sm ghost" data-a="ics" data-id="${e.id}">📅 Ajouter à mon agenda</button>
+    <button type="button" class="btn sm ghost" data-a="share" data-id="${e.id}">📤 Partager</button></div></section>`;
+  if (t) b += `<section class="card"><span class="eyebrow">Bénévoles</span><p>${n ? `<b>Il manque ${n} bénévole${n>1?'s':''}</b> sur ${t} places.` : `✅ Toutes les places sont prises (${t}).`}</p>
+    <div class="bar"><i class="${n ? 'low' : ''}" style="width:${Math.round((t-n)/t*100)}%"></i></div>
+    <button type="button" class="btn sm ${n ? 'pri' : 'ghost'}" style="align-self:flex-start" data-a="tab" data-t="benev">🙋 Voir les créneaux</button></section>`;
+  return b;
+}
+function tabInfos(e){
+  let b = `<section class="card"><span class="eyebrow">Infos pratiques</span><p style="white-space:pre-wrap">${e.infos ? esc(e.infos) : '<span class="muted">Pas encore d\'infos pratiques.</span>'}</p></section>`;
+  if (e.tabs.includes('livraison')) b += `<section class="card"><span class="eyebrow">🚚 Départ des livraisons</span><dl class="dl"><dt>Lieu</dt><dd>${esc(e.depart.lieu || '—')}</dd><dt>Heure</dt><dd>${esc(e.depart.heure || '—')}</dd></dl>
+    ${e.depart.lieu ? `<div class="row"><a class="btn sm ghost" target="_blank" rel="noopener" href="https://waze.com/ul?q=${mapsQ(e.depart.lieu)}&navigate=yes">🚗 Y aller avec Waze</a></div>` : ''}</section>`;
+  b += `<section class="card"><span class="eyebrow">Contact</span><p>Organisé par <b>${esc(e.byName || 'le club')}</b>. Pour toute question, écris-lui dans 💬 Messages.</p></section>`;
+  return b;
+}
+function tabBenev(e){
+  const cr = e.creneaux.slice().sort((a,b) => (a.de||'').localeCompare(b.de||'') || a.poste.localeCompare(b.poste));
+  const t = total(e), n = need(e);
+  let b = '';
+  if (t) b += `<section class="card"><div class="row" style="justify-content:space-between"><span class="eyebrow">Planning des bénévoles</span><span class="pill ${n ? 'need' : 'ok'}">${t-n}/${t}</span></div>
+    <div class="bar"><i class="${n ? 'low' : ''}" style="width:${Math.round((t-n)/t*100)}%"></i></div>`;
+  else b += `<section class="card"><span class="eyebrow">Planning des bénévoles</span>`;
+  if (!cr.length) b += `<p class="muted">${CTX.canEdit ? 'Ajoute les créneaux à pourvoir.' : 'Pas encore de créneau ouvert.'}</p>`;
+  cr.forEach(c => {
+    const p = lbl(POSTES, c.poste), ins = insOf(e.id, c.id), me = ins.find(x => x.uid === CTX.me.uid), full = ins.length >= (+c.besoin||0);
+    b += `<div class="slot"><span class="ic">${p[1]}</span><span class="tx"><b>${esc(c.lib || p[2])}</b><small>${esc(c.de||'')}${c.a ? '–' + esc(c.a) : ''} · ${ins.length}/${+c.besoin||0} · ${ins.length ? esc(ins.map(x => x.nom).join(', ')) : 'personne pour l\'instant'}</small></span>
+      ${me ? `<button type="button" class="btn sm ghost" data-a="out" data-cr="${c.id}">Me retirer</button>` : full ? '<span class="pill ok">Complet</span>' : `<button type="button" class="btn sm pri" data-a="in" data-cr="${c.id}">Je m'inscris</button>`}
+      ${CTX.canEdit ? `<button type="button" class="x" title="Supprimer le créneau" data-a="crdel" data-cr="${c.id}">✕</button>` : ''}</div>`;
+  });
+  b += `</section>`;
+  if (CTX.canEdit) b += `<form class="card" id="f-cr"><span class="eyebrow">＋ Ajouter un créneau</span>
+    <div class="grid2"><label class="f">Poste<select name="poste">${POSTES.map(p => `<option value="${p[0]}">${p[1]} ${p[2]}</option>`).join('')}</select></label>
+    <label class="f">Intitulé (facultatif)<input name="lib" maxlength="40" placeholder="ex. Rangement"></label></div>
+    <div class="grid3"><label class="f">De<input type="time" name="de" required></label><label class="f">À<input type="time" name="a"></label><label class="f">Personnes<input type="number" name="besoin" min="1" max="50" value="2"></label></div>
+    <button class="btn navy" style="align-self:flex-start">Ajouter le créneau</button></form>
+    ${cr.length ? `<button type="button" class="btn sm ghost" style="align-self:flex-start" data-a="csv" data-id="${e.id}">📋 Copier la liste des inscrits</button>` : ''}`;
+  return b;
+}
+function tabVente(e){
+  return `<section class="card soon"><span class="eyebrow">🛒 Vente · prochaine étape (bloc 2)</span>
+    <p>Cet onglet est activé pour l'événement. Il contiendra :</p>
+    <ul><li>les articles, leurs tailles ou variantes, les prix et le stock ;</li>
+    <li>la boutique : commande avec compte (coordonnées pré-remplies) ou sans compte, par lien ou QR code ;</li>
+    <li>les coordonnées complètes du client, le consentement RGPD et le paiement (factice dans la démo, HelloAsso plus tard) ;</li>
+    <li>la liste des commandes, l'export Excel et l'import d'une feuille ou d'un export HelloAsso.</li></ul></section>`;
+}
+function tabLivraison(e){
+  return `<section class="card soon"><span class="eyebrow">🚚 Livraison · étape suivante (bloc 3)</span>
+    <p>Départ prévu : <b>${esc(e.depart.lieu || 'à renseigner')}</b>${e.depart.heure ? ' à <b>' + esc(e.depart.heure) + '</b>' : ''}.</p>
+    <ul><li>les véhicules (type et nombre d'articles chargés) et les équipages de bénévoles ;</li>
+    <li>le calcul automatique des tournées, sans allers-retours, avec la carte ;</li>
+    <li>un bouton GPS par équipage (Waze, Google Maps, Plans) ;</li>
+    <li>la fiche de livraison avec nom, prénom et signature au doigt.</li></ul></section>`;
+}
+function tabBilan(e){
+  const ins = insOf(e.id), people = new Set(ins.map(x => x.uid)).size;
+  const mins = ins.reduce((s,x) => { const c = e.creneaux.find(y => y.id === x.cr); if (!c) return s; const a = hm(c.de), z = hm(c.a); return s + (a != null && z != null && z > a ? z - a : 0); }, 0);
+  const t = total(e), n = need(e), L = e.bilan.lignes || [], rec = L.filter(l => l.mt > 0).reduce((s,l) => s + l.mt, 0), dep = L.filter(l => l.mt < 0).reduce((s,l) => s - l.mt, 0);
+  let b = `<div class="kpis"><div class="kpi"><b>${people}</b><small>bénévoles</small></div><div class="kpi"><b>${Math.round(mins/60*10)/10}</b><small>heures données</small></div><div class="kpi"><b>${t ? Math.round((t-n)/t*100) : 0}%</b><small>places prises</small></div></div>`;
+  b += `<section class="card"><span class="eyebrow">Recettes et dépenses</span>`;
+  if (!L.length) b += `<p class="muted small">${CTX.canEdit ? 'Ajoute les recettes (buvette, entrées…) et les dépenses. Les ventes en ligne s\'ajouteront ici automatiquement avec l\'onglet 🛒 Vente.' : 'Pas encore de chiffres.'}</p>`;
+  L.forEach(l => { b += `<div class="money"><span>${esc(l.lib)}</span><span class="row" style="gap:4px"><span class="v ${l.mt >= 0 ? 'in' : 'out'}">${l.mt >= 0 ? '+' : '−'}${eur(Math.abs(l.mt))}</span>${CTX.canEdit ? `<button class="x" data-a="ldel" data-l="${l.id}" title="Supprimer">✕</button>` : ''}</span></div>`; });
+  if (L.length) b += `<div class="money" style="border-top:2px solid var(--ink)"><b>Solde</b><span class="v ${rec - dep >= 0 ? 'in' : 'out'}">${eur(rec - dep)}</span></div>`;
+  if (CTX.canEdit) b += `<form id="f-line" class="grid3" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;align-items:end"><label class="f">Libellé<input name="lib" maxlength="50" required placeholder="ex. Buvette"></label><label class="f">Montant €<input name="mt" type="number" step="0.01" required placeholder="ex. -45"></label><button class="btn navy sm" style="height:44px">＋</button></form>`;
+  b += `</section>`;
+  b += `<section class="card"><span class="eyebrow">Retour d'expérience pour l'an prochain</span>`;
+  b += CTX.canEdit ? `<form id="f-notes" style="display:flex;flex-direction:column;gap:8px"><label class="f"><textarea name="notes" maxlength="1500" placeholder="Ce qui a marché, ce qu'il faudra changer…">${esc(e.bilan.notes)}</textarea></label><button class="btn sm ghost" style="align-self:flex-start">Enregistrer les notes</button></form>`
+    : `<p style="white-space:pre-wrap">${e.bilan.notes ? esc(e.bilan.notes) : '<span class="muted">Rien pour l\'instant.</span>'}</p>`;
+  b += `</section>`;
+  if (CTX.canEdit) b += `<section class="card"><span class="eyebrow">Gérer</span><div class="row">
+    <button type="button" class="btn sm ghost" data-a="dup" data-id="${e.id}">📋 Dupliquer pour l'an prochain</button>
+    ${V.delAsk ? `<span class="small"><b>Supprimer l'événement et ses inscriptions ?</b></span><button type="button" class="btn sm danger" data-a="delok" data-id="${e.id}">Oui, supprimer</button><button type="button" class="btn sm ghost" data-a="delno">Non</button>`
+      : `<button type="button" class="btn sm danger" data-a="del">🗑️ Supprimer</button>`}</div></section>`;
+  return b;
+}
+
+/* ---------- feuille : créer / modifier ---------- */
+function renderSheet(){
+  const root = $('#sheet-root');
+  if (V.sheet !== 'form'){ root.innerHTML = ''; return; }
+  const e = V.sheetArg ? evGet(V.sheetArg) : migrate({ kind:'vente', statut:'brouillon', tabs:KIND_DEF_TABS.vente.slice() });
+  root.innerHTML = `<div class="ov" data-a="closesheet"><form class="sheet" id="f-ev" data-id="${esc(V.sheetArg || '')}">
+    <div class="grab"></div><div class="sheet-h"><h3>${V.sheetArg ? 'Modifier l\'événement' : 'Nouvel événement'}</h3><button type="button" class="x" style="font-size:1.4rem" data-a="closesheet">✕</button></div>
+    <label class="f">Nom de l'événement<input name="titre" maxlength="80" required value="${esc(e.titre)}" placeholder="ex. Vente de sapins 2027"></label>
+    <label class="f">Type<select name="kind" data-a="kind">${KINDS.map(k => `<option value="${k[0]}" ${k[0] === e.kind ? 'selected' : ''}>${k[1]} ${k[2]}</option>`).join('')}</select></label>
+    <div class="grid2"><label class="f">Date<input type="date" name="date" required value="${esc(e.date)}"></label><label class="f">Jusqu'au (facultatif)<input type="date" name="dateFin" value="${esc(e.dateFin)}"></label></div>
+    <div class="grid2"><label class="f">Début<input type="time" name="heure" value="${esc(e.heure)}"></label><label class="f">Fin<input type="time" name="fin" value="${esc(e.fin)}"></label></div>
+    <label class="f">Lieu<input name="lieu" maxlength="80" value="${esc(e.lieu)}" placeholder="ex. Stade municipal"></label>
+    <label class="f">Description<textarea name="desc" maxlength="600" placeholder="Ce que les familles doivent savoir">${esc(e.desc)}</textarea></label>
+    <label class="f">Infos pratiques<textarea name="infos" maxlength="1000" placeholder="Horaires d'ouverture, parking, matériel à prévoir…">${esc(e.infos)}</textarea></label>
+    <span class="eyebrow" style="margin-top:4px">Onglets à activer</span>
+    ${OPT_TABS.map(o => `<label class="opt-card"><input type="checkbox" name="tab_${o[0]}" ${e.tabs.includes(o[0]) ? 'checked' : ''} data-a="opt"><span><b>${o[1]} ${o[2]}</b><small>${o[3]}</small></span></label>`).join('')}
+    <div id="dep" class="grid2" ${e.tabs.includes('livraison') ? '' : 'hidden'}><label class="f">Lieu de départ des livraisons<input name="depLieu" maxlength="80" value="${esc(e.depart.lieu)}" placeholder="ex. GAEC des Prés"></label><label class="f">Heure de départ<input type="time" name="depHeure" value="${esc(e.depart.heure)}"></label></div>
+    <span class="eyebrow" style="margin-top:4px">Publication</span>
+    <label class="opt-card"><input type="radio" name="statut" value="brouillon" ${e.statut === 'brouillon' ? 'checked' : ''}><span><b>Brouillon</b><small>Visible des responsables seulement</small></span></label>
+    <label class="opt-card"><input type="radio" name="statut" value="publie" ${e.statut !== 'brouillon' ? 'checked' : ''}><span><b>Publié</b><small>Visible de tout le club, les membres sont prévenus</small></span></label>
+    <button class="btn pri">${V.sheetArg ? 'Enregistrer' : 'Créer l\'événement'}</button>
+  </form></div>`;
+}
+
+/* ---------- actions ---------- */
+function icsFor(e){
+  const d = e.date.replace(/-/g,''), d2 = (e.dateFin || e.date).replace(/-/g,''), t = s => (s || '').replace(':','') + '00';
+  const s = e.heure ? `DTSTART:${d}T${t(e.heure)}` : `DTSTART;VALUE=DATE:${d}`;
+  const f = e.heure ? `DTEND:${d2}T${t(e.fin || e.heure)}` : `DTEND;VALUE=DATE:${d2}`;
+  const q = x => String(x || '').replace(/([,;\\])/g,'\\$1').replace(/\n/g,'\\n');
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MVC//Evenements//FR','BEGIN:VEVENT','UID:' + e.id + '@mvc', s, f, 'SUMMARY:' + q(e.titre), 'LOCATION:' + q(e.lieu), 'DESCRIPTION:' + q(e.desc), 'END:VEVENT','END:VCALENDAR'].join('\r\n');
+}
+async function copy(txt, ok){ try { await navigator.clipboard.writeText(txt); toast(ok); } catch(e){ toast('Copie refusée par le navigateur.'); } }
+
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest('[data-a]'); if (!t) return;
+  const a = t.dataset.a;
+  if (a === 'closesheet'){ if (ev.target !== t) return; V.sheet = null; renderSheet(); return; }
+  if (['role','kind','opt'].includes(a)) return;
+  if (a === 'back'){ V.delAsk = false; V.view = V.view === 'event' ? 'list' : 'home'; render(); scrollTo(0,0); return; }
+  if (a === 'openlist'){ V.view = 'list'; V.filter = 'up'; render(); return; }
+  if (a === 'filter'){ V.filter = t.dataset.f; render(); return; }
+  if (a === 'open'){ V.view = 'event'; V.id = t.dataset.id; V.tab = 'pres'; V.delAsk = false; render(); scrollTo(0,0); return; }
+  if (a === 'tab'){ V.tab = t.dataset.t; V.delAsk = false; render(); return; }
+  if (a === 'reset'){ CTX.reset(); V.view = 'home'; render(); toast('Données de départ rechargées.'); return; }
+  const e = V.id ? evGet(V.id) : null;
+  if (a === 'new' && CTX.canEdit){ V.sheet = 'form'; V.sheetArg = null; renderSheet(); return; }
+  if (a === 'edit' && CTX.canEdit){ V.sheet = 'form'; V.sheetArg = t.dataset.id; renderSheet(); return; }
+  if (a === 'publish' && CTX.canEdit && e){ const d = Object.assign({}, e, { statut:'publie' }); delete d.id; await save('clubev/' + e.id, d, '📣 Publié : le club est prévenu.'); CTX.notify(`🎉 Nouvel événement du club : ${e.titre} le ${fmtShort(e.date)}.`); return; }
+  if (a === 'in' && e){ const c = e.creneaux.find(y => y.id === t.dataset.cr); if (!c) return; if (insOf(e.id, c.id).length >= (+c.besoin||0)){ toast('Ce créneau est complet.'); return; }
+    const k = e.id + '_' + c.id + '_' + CTX.me.uid; await save('clubins/' + k, { ev:e.id, cr:c.id, uid:CTX.me.uid, nom:CTX.me.nom, at:Date.now() }, '🙋 Merci ! Tu es inscrit(e) sur ce créneau.'); return; }
+  if (a === 'out' && e){ await remove('clubins/' + e.id + '_' + t.dataset.cr + '_' + CTX.me.uid, 'Tu es retiré(e) du créneau.'); return; }
+  if (a === 'crdel' && CTX.canEdit && e){ for (const x of insOf(e.id, t.dataset.cr)) { try { await CTX.del('clubins/' + x.id); } catch(er){} }
+    const d = Object.assign({}, e, { creneaux: e.creneaux.filter(y => y.id !== t.dataset.cr) }); delete d.id; await save('clubev/' + e.id, d, 'Créneau supprimé.'); return; }
+  if (a === 'csv' && e){ const lines = ['Créneau;Horaire;Bénévole']; e.creneaux.forEach(c => { const p = lbl(POSTES, c.poste); const ins = insOf(e.id, c.id); (ins.length ? ins : [{ nom:'(à pourvoir)' }]).forEach(x => lines.push([c.lib || p[2], (c.de||'') + (c.a ? '-' + c.a : ''), x.nom].join(';'))); }); await copy(lines.join('\n'), 'Liste copiée : colle-la dans Excel ou un message.'); return; }
+  const inFrame = (() => { try { return window.top !== window; } catch(er){ return true; } })();
+  if (a === 'ics' && e && inFrame){ toast('Dans l\'aperçu Claude, le fichier agenda est bloqué : il se télécharge depuis l\'appli en ligne.'); return; }
+  if (a === 'ics' && e){ const blob = new Blob([icsFor(e)], { type:'text/calendar' }); const url = URL.createObjectURL(blob); const l = document.createElement('a'); l.href = url; l.download = (e.titre || 'evenement').replace(/[^\wÀ-ÿ -]/g,'') + '.ics'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); toast('Fichier agenda créé.'); return; }
+  if (a === 'share' && e){ const txt = `${lbl(KINDS, e.kind)[1]} ${e.titre}\n📅 ${fmtLong(e.date)}${e.heure ? ' à ' + e.heure : ''}\n📍 ${e.lieu || ''}\n${e.desc || ''}`.trim();
+    if (navigator.share && !inFrame){ try { await navigator.share({ title:e.titre, text:txt }); } catch(er){} } else await copy(txt, 'Texte copié : colle-le dans WhatsApp.'); return; }
+  if (a === 'ldel' && CTX.canEdit && e){ const d = Object.assign({}, e, { bilan: Object.assign({}, e.bilan, { lignes: e.bilan.lignes.filter(l => l.id !== t.dataset.l) }) }); delete d.id; await save('clubev/' + e.id, d); return; }
+  if (a === 'dup' && CTX.canEdit && e){ const sh = s => { if (!s) return ''; const d = pd(s); d.setFullYear(d.getFullYear() + 1); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); };
+    const id = uid(), d = Object.assign({}, e, { titre: e.titre.replace(/\b(20\d\d)\b/, m => String(+m + 1)), date: sh(e.date), dateFin: sh(e.dateFin), statut:'brouillon', creneaux: e.creneaux.map(c => Object.assign({}, c, { id: uid() })), bilan:{ lignes:[], notes:'' }, by:CTX.me.uid, byName:CTX.me.nom, at:Date.now() });
+    delete d.id; await CTX.set('clubev/' + id, d); V.id = id; V.tab = 'pres'; render(); toast('Copie créée en brouillon pour l\'an prochain (sans les inscriptions).'); scrollTo(0,0); return; }
+  if (a === 'del'){ V.delAsk = true; render(); return; }
+  if (a === 'delno'){ V.delAsk = false; render(); return; }
+  if (a === 'delok' && CTX.canEdit && e){ for (const x of insOf(e.id)) { try { await CTX.del('clubins/' + x.id); } catch(er){} } V.delAsk = false; V.view = 'list'; await remove('clubev/' + e.id, 'Événement supprimé.'); return; }
+});
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.dataset.a === 'role'){ setRole(t.value); if (V.filter === 'draft' && !CTX.canEdit) V.filter = 'up'; if (V.view === 'event' && !visible(evGet(V.id) || {})) V.view = 'list'; render(); return; }
+  if (t.dataset.a === 'kind' && !V.sheetArg){ const def = KIND_DEF_TABS[t.value] || []; OPT_TABS.forEach(o => { const c = document.querySelector(`[name="tab_${o[0]}"]`); if (c) c.checked = def.includes(o[0]); }); }
+  if (t.dataset.a === 'kind' || t.dataset.a === 'opt'){ const l = document.querySelector('[name="tab_livraison"]'), v = document.querySelector('[name="tab_vente"]');
+    if (t.name === 'tab_livraison' && t.checked && v) v.checked = true;   /* la livraison suppose une vente */
+    if (t.name === 'tab_vente' && !t.checked && l) l.checked = false;
+    const dep = $('#dep'); if (dep && l) dep.hidden = !l.checked; }
+});
+document.addEventListener('submit', async ev => {
+  const f = ev.target; ev.preventDefault();
+  const fd = new FormData(f), g = k => String(fd.get(k) || '').trim();
+  const e = V.id ? evGet(V.id) : null;
+  if (f.id === 'f-ev' && CTX.canEdit){
+    const id = f.dataset.id || uid(), old = f.dataset.id ? evGet(f.dataset.id) : null;
+    const doc = migrate(Object.assign({}, old || {}, {
+      titre: g('titre').slice(0,80), kind: g('kind') || 'autre', date: g('date'), dateFin: g('dateFin') > g('date') ? g('dateFin') : '',
+      heure: g('heure'), fin: g('fin'), lieu: g('lieu').slice(0,80), desc: g('desc').slice(0,600), infos: g('infos').slice(0,1000),
+      tabs: OPT_TABS.map(o => o[0]).filter(k => fd.get('tab_' + k)), depart: { lieu: g('depLieu').slice(0,80), heure: g('depHeure') },
+      statut: g('statut') === 'publie' ? 'publie' : 'brouillon',
+      by: (old && old.by) || CTX.me.uid, byName: (old && old.byName) || CTX.me.nom, at: (old && old.at) || Date.now()
+    }));
+    delete doc.id; if (!doc.date || !doc.titre) return;
+    const wasPub = old && old.statut === 'publie';
+    await CTX.set('clubev/' + id, doc);
+    V.sheet = null; V.view = 'event'; V.id = id; V.tab = old ? V.tab : 'benev';
+    if (doc.statut === 'publie' && !wasPub) CTX.notify(`🎉 Nouvel événement du club : ${doc.titre} le ${fmtShort(doc.date)}.`);
+    render(); toast(old ? 'Événement modifié.' : doc.statut === 'publie' ? '🎉 Événement publié : ajoute les créneaux de bénévoles.' : '📝 Brouillon créé : ajoute les créneaux, puis publie.');
+    return;
+  }
+  if (f.id === 'f-cr' && CTX.canEdit && e){ const c = { id: uid(), poste: g('poste') || 'autre', lib: g('lib').slice(0,40), de: g('de'), a: g('a'), besoin: Math.max(1, Math.min(50, +g('besoin') || 1)) };
+    const d = Object.assign({}, e, { creneaux: e.creneaux.concat([c]) }); delete d.id; await save('clubev/' + e.id, d, 'Créneau ajouté.'); return; }
+  if (f.id === 'f-line' && CTX.canEdit && e){ const mt = Math.round(parseFloat(g('mt').replace(',','.')) * 100) / 100; if (!g('lib') || isNaN(mt) || !mt) return;
+    const d = Object.assign({}, e, { bilan: Object.assign({}, e.bilan, { lignes: (e.bilan.lignes || []).concat([{ id: uid(), lib: g('lib').slice(0,50), mt }]) }) }); delete d.id; await save('clubev/' + e.id, d, 'Ligne ajoutée.'); return; }
+  if (f.id === 'f-notes' && CTX.canEdit && e){ const d = Object.assign({}, e, { bilan: Object.assign({}, e.bilan, { notes: g('notes').slice(0,1500) }) }); delete d.id; await save('clubev/' + e.id, d, 'Notes enregistrées.'); return; }
+});
+
+/* ---------- interface de branchement pour MVC ---------- */
+window.MVCEvents = {
+  VERSION, KINDS, POSTES, OPT_TABS, migrate,
+  /* MVC appelle mount(ctx) avec : club{nom}, me{uid,nom}, canEdit, list(col), get(col,id), set(path,doc), del(path), notify(msg) */
+  mount(ctx){ CTX = Object.assign({ reset(){} }, ctx); V.view = 'list'; render(); },
+  open(id){ V.view = 'event'; V.id = id; V.tab = 'pres'; render(); }
+};
+
+/* démarrage (démo) */
+let r0 = 'resp'; try { r0 = sessionStorage.getItem('mvc-evts-role') || 'resp'; } catch(e){}
+setRole(r0);
+render();
+})();
+</script>
+</body>
+</html>

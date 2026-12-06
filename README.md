@@ -1,3 +1,3 @@
-# Site de test de Mon Vestiaire Club
+# Mon Vestiaire Club
 
-Copie de mvs-133.zip en mode démo (données inventées). Appli : index.html · Simulateur : simulateur-live.html
+mvs-134.zip — vraie appli : index.html?club=<club> · démo : demo/ · simulateur : simulateur-live.html
