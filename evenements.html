@@ -217,7 +217,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-17';
+const VERSION = 'evts-17b';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -1009,7 +1009,7 @@ function tabLivraison(e){
     const freeIns = ins.filter(x => !used.has(x.nom));
     b += V.lvCrewForm ? crewForm(e, L, V.lvCrewForm === 'new' ? null : crews.find(c => c.id === V.lvCrewForm)) : `<div class="row" style="gap:6px">
       ${driversFor(e, L._slot).length ? `<button type="button" class="btn sm" data-a="lvcauto">👥 ${crews.some(c => c.driver) ? 'Mettre à jour' : 'Créer'} les équipages (${driversFor(e, L._slot).length} conducteur${driversFor(e, L._slot).length > 1 ? 's' : ''}${L._slot ? ' dispo ' + esc(dShort((livSlots(e).find(x => x.id === L._slot) || {}).d || e.date)) : ''})</button>` : (L._slot && drivers(e).length ? '<p class="small">Aucun conducteur disponible sur ce créneau.</p>' : '')}
-      <button type="button" class="btn sm ghost" data-a="lvcnew">＋ Équipage</button></div>
+      <button type="button" class="btn sm ghost" data-a="lvcnew">＋ Équipage</button>${CTX === DEMO_CTX ? `<button type="button" class="btn sm ghost" data-a="lvc3">🧪 Démo : 3 équipages${L._slot ? ' (' + esc(dShort((livSlots(e).find(x => x.id === L._slot) || {}).d || e.date)) + ')' : ''}</button>` : ''}</div>
       <p class="muted small">Capacité = nombre de ${esc(U)} que le conducteur peut charger (il le déclare lui-même à l'inscription). Un équipage ne prend jamais plus que sa capacité : si tu la changes, les tournées se recalculent.</p>`;
   }
   b += `</section>`;
@@ -1159,6 +1159,12 @@ async function livrClick(a, t, e){
     L.crews = L.crews.filter(c => !c.driver || D.some(d => d.uid === c.driver));
     if (L.calc && L.stops.length && await solve(e, L)) { LV.busy = ''; await livrSave(e, L, '👥 Équipages mis à jour et tournées recalculées.'); return true; }
     LV.busy = ''; await livrSave(e, L, `👥 ${D.length} équipage${D.length > 1 ? 's' : ''} créé${D.length > 1 ? 's' : ''} à partir des conducteurs.`); return true; }
+  if (a === 'lvc3' && CTX === DEMO_CTX) {
+    const T = [['u-m4', 'Lucie Moreau', ['Paul Garnier'], 'berline', 8], ['u-m6', 'Nadia Lefèvre', ['Thomas Petit'], 'suv', 10], ['u-resp', 'Claire Martin', [], 'utilitaire', 15]];
+    L.crews = T.map(([u, n, P, vt, cap], i) => ({ id: uid(), driver: u, nom: 'Équipage ' + n.split(' ')[0], membres: [n].concat(P), veh: vt, vtype: vt, cap, color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }));
+    L.calc = null; L.left = [];
+    if (L.stops.length && L.depot.lat != null && L.stops.some(s => s.lat != null)) { LV.busy = '🧮 Calcul des tournées…'; render(); const ok = await solve(e, L); LV.busy = ''; await livrSave(e, L, '🧪 3 équipages de test créés (Lucie 8, Nadia 10, Claire 15)' + (ok ? ' et tournées calculées.' : '.')); return true; }
+    await livrSave(e, L, '🧪 3 équipages de test créés : Lucie (berline, 8), Nadia (SUV, 10), Claire (utilitaire, 15). ' + (L.stops.length ? 'Indique le point de départ puis « Calculer ».' : 'Envoie les commandes vers Livraison, puis « Calculer ».')); return true; }
   if (a === 'lvgpsuse') { try { localStorage.setItem('mvc-gps', t.dataset.k); } catch(er){} setTimeout(render, 300); return false; }
   if (a === 'lvgps') { try { localStorage.setItem('mvc-gps', t.dataset.k); } catch(er){} render(); return true; }
   if (a === 'lvgo') { V.view = 'drive'; V.lvCrew = t.dataset.c; V.lvAfter = null; render(); scrollTo(0, 0); return true; }
