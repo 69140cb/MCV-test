@@ -217,7 +217,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-18b';
+const VERSION = 'evts-19';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -2093,9 +2093,22 @@ document.addEventListener('click', async ev => {
   if (a === 'share' && e){ const txt = `${lbl(KINDS, e.kind)[1]} ${e.titre}\n📅 ${fmtLong(e.date)}${e.heure ? ' à ' + e.heure : ''}\n📍 ${e.lieu || ''}\n${e.desc || ''}`.trim();
     if (navigator.share && !inFrame){ try { await navigator.share({ title:e.titre, text:txt }); } catch(er){} } else await copy(txt, 'Texte copié : colle-le dans WhatsApp.'); return; }
   if (a === 'ldel' && CTX.canEdit && e){ const d = Object.assign({}, e, { bilan: Object.assign({}, e.bilan, { lignes: e.bilan.lignes.filter(l => l.id !== t.dataset.l) }) }); delete d.id; await save('clubev/' + e.id, d); return; }
-  if (a === 'dup' && CTX.canEdit && e){ const sh = s => { if (!s) return ''; const d = pd(s); d.setFullYear(d.getFullYear() + 1); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); };
+  if (a === 'dup' && CTX.canEdit && e){
+    /* même jour de la semaine, au plus près de la même date l'an prochain (sam. 4 déc. 2027 → sam. 2 déc. 2028) */
+    const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const sh = s => { if (!s) return ''; const d0 = pd(s), t = new Date(d0); t.setFullYear(t.getFullYear() + 1); const r = new Date(d0); r.setDate(r.getDate() + 364); while ((t - r) / 864e5 > 3.5) r.setDate(r.getDate() + 7); return iso(r); };
     const id = uid(), d = Object.assign({}, e, { titre: e.titre.replace(/\b(20\d\d)\b/, m => String(+m + 1)), date: sh(e.date), dateFin: sh(e.dateFin), statut:'brouillon', creneaux: e.creneaux.map(c => Object.assign({}, c, { id: uid() })), bilan:{ lignes:[], notes:'' }, by:CTX.me.uid, byName:CTX.me.nom, at:Date.now() });
-    delete d.id; await CTX.set('clubev/' + id, d); V.id = id; V.tab = 'pres'; render(); toast('Copie créée en brouillon pour l\'an prochain (sans les inscriptions).'); scrollTo(0,0); return; }
+    if (e.liv) d.liv = Object.assign({}, e.liv, { du: sh(e.liv.du), au: sh(e.liv.au) });
+    delete d.id; await CTX.set('clubev/' + id, d);
+    const got = ['dates (même jour de la semaine)', 'créneaux de bénévoles'];
+    const v = CTX.get('clubvente', e.id);
+    if (v) { const nv = { articles: (v.articles || []).map(x => Object.assign({}, x)), modes: v.modes, prepay: !!v.prepay, slots: (v.slots || []).map(x => Object.assign({}, x, { id: uid(), d: sh(x.d) })), orders: [] };
+      if (v.ouv && e.kind !== 'vente') nv.ouv = sh(v.ouv); if (v.fin && e.kind !== 'vente') nv.fin = sh(v.fin);
+      await CTX.set('clubvente/' + id, nv); if (nv.articles.length) got.push(nv.articles.length + ' article(s) et prix'); if (nv.slots.length) got.push(nv.slots.length + ' créneau(x) de livraison'); if (nv.prepay) got.push('paiement à la commande'); }
+    const pm = CTX.get('clubpromo', e.id);
+    if (pm) { await CTX.set('clubpromo/' + id, { tpl: pm.tpl, kicker: pm.kicker, btn: pm.btn, freq: pm.freq, on: false, views: 0, clicks: 0 }); got.push('modèle d\'affiche (photo à reprendre)'); }
+    V.id = id; V.tab = 'pres'; render(); scrollTo(0,0);
+    toast('📋 Copie en brouillon pour l\'an prochain. Repris : ' + got.join(', ') + '. À vérifier : prix, dates, puis publier. Sans les inscrits, les commandes ni le bilan.'); return; }
   if (a === 'del'){ V.delAsk = true; render(); return; }
   if (a === 'delno'){ V.delAsk = false; render(); return; }
   if (a === 'drdel'){ V.delDrafts = true; render(); return; }
