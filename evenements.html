@@ -217,7 +217,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-16b';
+const VERSION = 'evts-17';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -279,6 +279,7 @@ let MEM = null;
 function load(){ if (MEM) return MEM; try { const r = localStorage.getItem(STORE_KEY); if (r) MEM = JSON.parse(r); } catch(e){} if (!MEM) MEM = seed();
   /* evts-08 : la démo existante reçoit les dates de commande et les 3 créneaux */
   try { const v = MEM.clubvente && MEM.clubvente.sapins, e = MEM.clubev && MEM.clubev.sapins; if (v && e && !v.slots) { v.ouv = v.ouv || todayStr(); v.slots = demoSlots(migrate(e)); persist(); }
+    if (v && e && v.prepay === undefined) { v.prepay = true; (v.orders || []).forEach(o => { o.paid = true; }); persist(); }
     if (e && e.kind === 'vente' && !e.liv) { const ny = +String(e.date).slice(0, 4); e.liv = { du: ny + '-12-03', au: ny + '-12-05', de: '09:00', a: '13:00' }; e.dateFin = (v && v.fin) || ny + '-11-28'; e.date = (v && v.ouv) || todayStr(); e.heure = '09:00'; e.fin = '20:00'; persist(); } } catch(er){}
   return MEM; }
 function persist(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(MEM)); } catch(e){} }
@@ -319,7 +320,7 @@ function seed(){
   put('loto',0,'u-m2'); put('loto',0,'u-m7'); put('loto',1,'u-m4'); put('loto',1,'u-m5'); put('loto',1,'u-m6'); put('loto',2,'u-m3');
   put('tournoi',0,'u-m3'); put('tournoi',0,'u-m7'); put('tournoi',2,'u-m2');
   put('ag',0,'u-m5'); put('ag',0,'u-m6'); put('ag',0,'u-resp');
-  const vente = { sapins: { articles: [{ id:'a1', nom:'Sapin Nordmann 1 m', prix:20, stock:80 }, { id:'a2', nom:'Sapin Nordmann 1,20 m', prix:30, stock:80 }, { id:'a3', nom:'Sapin Nordmann 1,50 m', prix:35, stock:120 }, { id:'a4', nom:'Sapin Nordmann 2 m', prix:45, stock:60 }, { id:'a5', nom:'Pied en bois', prix:6, stock:0, place:false }], modes:{ liv:true, ret:true }, ouv: todayStr(), fin: ny + '-11-28', slots: demoSlots(ev.sapins), orders: [] } };
+  const vente = { sapins: { articles: [{ id:'a1', nom:'Sapin Nordmann 1 m', prix:20, stock:80 }, { id:'a2', nom:'Sapin Nordmann 1,20 m', prix:30, stock:80 }, { id:'a3', nom:'Sapin Nordmann 1,50 m', prix:35, stock:120 }, { id:'a4', nom:'Sapin Nordmann 2 m', prix:45, stock:60 }, { id:'a5', nom:'Pied en bois', prix:6, stock:0, place:false }], modes:{ liv:true, ret:true }, ouv: todayStr(), fin: ny + '-11-28', slots: demoSlots(ev.sapins), orders: [], prepay: true } };
   return { clubev: ev, clubins: ins, clubvente: vente };
 }
 const DEMO_CTX = {
@@ -537,8 +538,8 @@ const venteRaw = e => CTX.get('clubvente', e.id) || {};
 const modesOf = (e, d) => { const l = livOn(e); return { liv: l, ret: !l }; };
 const shopMode = S => S.modes.liv ? 'liv' : 'ret';
 const venteGet = e => { const d = venteRaw(e), sale = e.kind === 'vente'; return { articles: d.articles || [], modes: modesOf(e, d), _livMod: (e.tabs || []).includes('livraison'), _sale: sale,
-    ouv: sale ? e.date : d.ouv || '', fin: sale ? (e.dateFin || e.date) : d.fin || '', ouvH: sale ? e.heure || '' : '', finH: sale ? e.fin || '' : '', slots: (d.slots || []).slice().sort((a, b) => (a.d + a.h1).localeCompare(b.d + b.h1)), orders: d.orders || [] }; };
-async function venteSave(e, S, msg){ await save('clubvente/' + e.id, { articles: S.articles, modes: S.modes, ouv: S.ouv, fin: S.fin, slots: S.slots, orders: S.orders }, msg); }
+    prepay: !!d.prepay, ouv: sale ? e.date : d.ouv || '', fin: sale ? (e.dateFin || e.date) : d.fin || '', ouvH: sale ? e.heure || '' : '', finH: sale ? e.fin || '' : '', slots: (d.slots || []).slice().sort((a, b) => (a.d + a.h1).localeCompare(b.d + b.h1)), orders: d.orders || [] }; };
+async function venteSave(e, S, msg){ await save('clubvente/' + e.id, { articles: S.articles, modes: S.modes, ouv: S.ouv, fin: S.fin, slots: S.slots, orders: S.orders, prepay: !!S.prepay }, msg); }
 /* ---------- dates de commande et créneaux (evts-08) ---------- */
 const hTxt = h => { if (!h) return ''; const [H, M] = h.split(':'); return +H + ' h' + (+M ? ' ' + M : ''); };
 const dShort = d => { const x = pd(d); return JOURS[x.getDay()].slice(0, 3) + '. ' + x.getDate() + ' ' + MOIS[x.getMonth()]; };
@@ -595,6 +596,7 @@ function tabVente(e){
   let b = `<div class="kpis"><div class="kpi"><b>${O.length}</b><small>commandes</small></div><div class="kpi"><b>${q}</b><small>articles</small></div><div class="kpi"><b>${eur(tot)}</b><small>dont ${eur(paid)} payés</small></div><div class="kpi"><b>${liv}</b><small>à livrer · ${O.length - liv} au retrait</small></div></div>`;
   /* boutique */
   b += `<section class="card"><span class="eyebrow">🛍️ Boutique</span><p class="small">Les familles et les clients extérieurs commandent <b>sans compte</b>, depuis un lien ou un QR code. ${periodTxt(S) ? 'Commandes <b>' + esc(periodTxt(S)) + '</b>.' : ''}</p>
+    ${ed ? `<label class="opt-card"><input type="checkbox" data-a="vtprepay" ${S.prepay ? 'checked' : ''}><span><b>💳 Paiement obligatoire à la commande</b><small>Le client paie en commandant : pas de « je paierai à la livraison », toutes les commandes sont payées d'avance, rien à encaisser pendant les tournées.</small></span></label>` : S.prepay ? '<p class="small">💳 Paiement à la commande.</p>' : ''}
     <div class="row" style="gap:6px"><button type="button" class="btn sm pri" data-a="vtshop">🛍️ Ouvrir la boutique</button>${ed ? '<button type="button" class="btn sm ghost" data-a="vtlink">📤 Lien et QR code</button>' : ''}</div>
     ${VT.link ? `<div class="sharebox"><div id="vt-qr" class="qr"></div><span class="small">${esc(VT.link)}</span><div class="row" style="gap:6px"><button type="button" class="btn sm ghost" data-a="vtcp">Copier</button><a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('🛒 ' + e.titre + ' : commandez ici ' + VT.link)}">WhatsApp</a><button class="x" data-a="vtlinkx">✕</button></div>
       <span class="small muted">Dans cette démo, les commandes restent sur le téléphone qui les passe. Une fois le module branché dans l'appli, elles arrivent ici pour tout le monde.</span></div>` : ''}</section>`;
@@ -629,13 +631,13 @@ function tabVente(e){
 function viewShop(e){
   const S = venteGet(e), cart = VT.cart, n = Object.values(cart).reduce((a, b) => a + b, 0), tot = Object.entries(cart).reduce((t, [id, q]) => t + (+artOf(S, id).prix || 0) * q, 0);
   const stt = shopState(S), closed = stt === 'clos', SL = slotsFor(S, 'liv'), SR = slotsFor(S, 'ret');
-  let b = `<section class="hero"><span class="pill gold">🛒 ${esc(CTX.club.nom)}</span><h2>${esc(e.titre)}</h2><div class="meta">${periodTxt(S) ? `<span>🛒 Commandes ${esc(periodTxt(S))}</span>` : ''}${S.modes.liv ? `<span>🚚 Livré chez vous ${esc(daysTxt(S, 'liv', e, ' ou '))}</span>` : `<span>🏠 Retrait ${esc(daysTxt(S, 'ret', e, ' ou '))}${e.lieu ? ' · ' + esc(e.lieu) : ''}</span>`}</div>${e.desc ? `<p class="small" style="margin:0">${esc(e.desc)}</p>` : ''}</section>`;
+  let b = `<section class="hero"><span class="pill gold">🛒 ${esc(CTX.club.nom)}</span><h2>${esc(e.titre)}</h2><div class="meta">${periodTxt(S) ? `<span>🛒 Commandes ${esc(periodTxt(S))}</span>` : ''}${S.modes.liv ? `<span>🚚 Livré chez vous ${esc(daysTxt(S, 'liv', e, ' ou '))}</span>` : `<span>🏠 Retrait ${esc(daysTxt(S, 'ret', e, ' ou '))}${e.lieu ? ' · ' + esc(e.lieu) : ''}</span>`}${S.prepay ? '<span>💳 Paiement à la commande</span>' : ''}</div>${e.desc ? `<p class="small" style="margin:0">${esc(e.desc)}</p>` : ''}</section>`;
   if (VT.step === 'done' && VT.last) { const o = S.orders.find(x => x.id === VT.last);
     return b + `<section class="card" style="text-align:center"><h2 style="margin:0">✅ Merci ${esc(o ? o.prenom : '')} !</h2><p>Commande <b>n° ${o ? o.num : ''}</b> enregistrée${o && o.paid ? ' et payée' : ''}.</p><p class="small">${o ? esc(ordTxt(S, o)) + ' · ' + eur(ordTotal(S, o)) : ''}<br>${o ? (() => { const sl = slotOf(S, o.slot), when = sl ? slotLong(sl) : 'le ' + fmtLong(e.date); return o.mode === 'liv' ? (sl || S.slots.length < 2 ? '🚚 <b>Livraison ' + esc(when) + '</b>' : '🚚 <b>Livraison à domicile ' + esc(daysTxt(S, 'liv', e, ' ou ')) + '</b><br>Le club vous enverra votre créneau exact.') + '<br>au ' + esc(o.adr) : '🏠 <b>Retrait ' + esc(when) + '</b>' + (e.lieu ? '<br>' + esc(e.lieu) : ''); })() : ''}</p>
       ${o && o.mode === 'liv' ? `<button type="button" class="btn pri" data-a="trkopen" data-id="${o.id}">📍 Suivre ma livraison</button><p class="small muted">Gardez ce lien : le jour J, il indique combien de livraisons passent avant vous et l'heure d'arrivée.</p>` : ''}
       <button type="button" class="btn ghost" data-a="vtnew">Passer une autre commande</button>${CTX.canEdit ? '<button type="button" class="btn ghost" data-a="vtquit">Retour à l\'événement</button>' : ''}</section>`; }
   if (VT.step === 'pay') return b + `<section class="card"><span class="eyebrow">Paiement · démo</span><p>Total à payer : <b style="font-size:1.4rem">${eur(tot)}</b></p><div class="paydemo"><span>💳 Paiement simulé</span><small>Dans l'appli, ce sera le paiement du club (HelloAsso). Ici, rien n'est débité.</small></div>
-    <button type="button" class="btn pri big" data-a="vtpay" data-p="factice">Payer ${eur(tot)} (démo)</button><button type="button" class="btn" data-a="vtpay" data-p="place">Je paierai ${VT.form && VT.form.mode === 'liv' ? 'à la livraison' : 'au retrait'}</button><button type="button" class="btn ghost" data-a="vtback">← Modifier</button></section>`;
+    <button type="button" class="btn pri big" data-a="vtpay" data-p="factice">Payer ${eur(tot)} (démo)</button>${S.prepay ? '<p class="small muted" style="margin:0">💳 Paiement à la commande : votre commande est réglée maintenant.</p>' : `<button type="button" class="btn" data-a="vtpay" data-p="place">Je paierai ${VT.form && VT.form.mode === 'liv' ? 'à la livraison' : 'au retrait'}</button>`}<button type="button" class="btn ghost" data-a="vtback">← Modifier</button></section>`;
   if (stt === 'avant') return b + `<section class="card" style="text-align:center"><h3 style="margin:0">⏳ Bientôt !</h3><p>Ouverture des commandes le <b>${esc(fmtLong(S.ouv))}</b>.</p>${CTX.canEdit ? '<button type="button" class="btn ghost" data-a="vtquit">Retour</button>' : ''}</section>`;
   if (closed) return b + `<section class="card"><p>Les commandes sont terminées. Merci !</p>${CTX.canEdit ? '<button type="button" class="btn ghost" data-a="vtquit">Retour</button>' : ''}</section>`;
   if (!S.articles.length) return b + `<section class="card"><p class="muted">La boutique n'a pas encore d'article.</p>${CTX.canEdit ? '<button type="button" class="btn ghost" data-a="vtquit">Retour</button>' : ''}</section>`;
@@ -674,7 +676,7 @@ async function venteClick(a, t, e){
   if (a === 'vtadel' && CTX.canEdit) { S.articles = S.articles.filter(x => x.id !== t.dataset.id); await venteSave(e, S, 'Article supprimé.'); return true; }
   if (a === 'vtpaid' && CTX.canEdit) { const o = S.orders.find(x => x.id === t.dataset.id); o.paid = !o.paid; if (o.paid && o.pay === 'place') o.pay = 'place'; await venteSave(e, S); return true; }
   if (a === 'vtpay') { const F = VT.form; if (!F) return true; const num = (S.orders.reduce((m, o) => Math.max(m, o.num || 0), 0) || 0) + 1;
-    const o = { id: uid(), num, nom: F.nom, prenom: F.prenom, adr: F.mode === 'liv' ? F.adr : '', tel: F.tel, email: F.email, lignes: Object.entries(VT.cart).filter(([, q]) => q > 0).map(([a, q]) => ({ a, q })), mode: F.mode, slot: F.slot || '', note: F.note || '', news: !!F.news, rgpd: true, pay: t.dataset.p, paid: t.dataset.p === 'factice', at: Date.now(), src: 'boutique' };
+    const o = { id: uid(), num, nom: F.nom, prenom: F.prenom, adr: F.mode === 'liv' ? F.adr : '', tel: F.tel, email: F.email, lignes: Object.entries(VT.cart).filter(([, q]) => q > 0).map(([a, q]) => ({ a, q })), mode: F.mode, slot: F.slot || '', note: F.note || '', news: !!F.news, rgpd: true, pay: t.dataset.p, paid: S.prepay || (t.dataset.p === 'factice'), at: Date.now(), src: 'boutique' };
     S.orders.push(o); VT.last = o.id; VT.step = 'done'; VT.cart = {}; VT.form = null; await venteSave(e, S); scrollTo(0, 0); return true; }
   if (a === 'vtxls' && CTX.canEdit) { const rows = [['N°', 'Nom', 'Prénom', 'Adresse', 'Téléphone', 'E-mail', 'Articles', 'Quantité', 'Total', 'Mode', 'Créneau', 'Payé', 'Consigne', 'Prévenir']].concat(S.orders.map(o => [o.num, o.nom, o.prenom, o.adr, o.tel, o.email, ordTxt(S, o), ordQty(o), String(ordTotal(S, o)).replace('.', ','), o.mode === 'liv' ? 'Livraison' : 'Retrait', slotTxt(slotOf(S, o.slot)), o.paid ? 'oui' : 'non', o.note, o.news ? 'oui' : '']));
     await copy(rows.map(r => r.map(x => String(x == null ? '' : x).replace(/\t|\n/g, ' ')).join('\t')).join('\n'), '📋 Commandes copiées : colle dans Excel.'); return true; }
@@ -715,7 +717,7 @@ async function venteClick(a, t, e){
     let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }, pk = A => A[Math.floor(rnd() * A.length)];
     const n0 = S.orders.reduce((m, o) => Math.max(m, o.num || 0), 0); for (let i = 0; i < 40; i++) { const r0 = rnd(), liv = S.modes.liv ? r0 < 0.9 : false, big = S.articles.filter(a => a.place !== false), l = [{ a: big[Math.floor(rnd() * big.length)].id, q: rnd() < 0.9 ? 1 : 2 }]; { const pied = S.articles.find(a => a.place === false); if (pied && rnd() < 0.3) l.push({ a: pied.id, q: 1 }); }
       const cand = slotsFor(S, 'ret');
-      S.orders.push({ id: uid(), num: n0 + i + 1, slot: !S.modes.liv && cand.length ? cand[Math.floor(rnd() * cand.length)].id : '', prenom: pk(PRENOMS), nom: pk(NOMS), adr: liv ? (1 + Math.floor(rnd() * 80)) + ' ' + pk(RUES) + ', ' + pk(VILLES) : '', tel: '06 ' + [0, 0, 0, 0].map(() => pad(Math.floor(rnd() * 100))).join(' '), email: '', lignes: l, mode: liv ? 'liv' : 'ret', note: rnd() < 0.12 ? 'Code portail 1' + Math.floor(rnd() * 900 + 100) : '', news: rnd() < 0.4, rgpd: true, pay: rnd() < 0.8 ? 'factice' : 'place', paid: rnd() < 0.8, at: Date.now() - Math.floor(rnd() * 9e8), src: 'boutique' }); }
+      S.orders.push({ id: uid(), num: n0 + i + 1, slot: !S.modes.liv && cand.length ? cand[Math.floor(rnd() * cand.length)].id : '', prenom: pk(PRENOMS), nom: pk(NOMS), adr: liv ? (1 + Math.floor(rnd() * 80)) + ' ' + pk(RUES) + ', ' + pk(VILLES) : '', tel: '06 ' + [0, 0, 0, 0].map(() => pad(Math.floor(rnd() * 100))).join(' '), email: '', lignes: l, mode: liv ? 'liv' : 'ret', note: rnd() < 0.12 ? 'Code portail 1' + Math.floor(rnd() * 900 + 100) : '', news: rnd() < 0.4, rgpd: true, pay: rnd() < 0.8 ? 'factice' : 'place', paid: S.prepay || rnd() < 0.8, at: Date.now() - Math.floor(rnd() * 9e8), src: 'boutique' }); }
     if (livOn(e)) [['Lucie', 'Moreau', '06 55 66 77 88'], ['Nadia', 'Lefèvre', '06 77 88 99 00']].forEach(([pr, no, tl], k) => { const o = S.orders[S.orders.length - 3 - k]; if (o) Object.assign(o, { prenom: pr, nom: no, tel: tl, mode: 'liv', adr: o.adr || '5 rue du Stade, Genay' }); });
     await venteSave(e, S, '🧪 3 articles et 40 commandes fictives créés' + (livOn(e) ? ', dont 2 de bénévoles (Lucie, Nadia)' : '') + '.'); return true; }
   return false;
@@ -729,6 +731,8 @@ async function venteChange(t, e){
   if (t.dataset.a === 'vtfin') { S.fin = t.value; await venteSave(e, S, 'Fin des commandes enregistrée.'); return true; }
   if (t.dataset.a === 'vtouv') { S.ouv = t.value; await venteSave(e, S, 'Ouverture des commandes enregistrée.'); return true; }
   if (t.dataset.a === 'vtslotf') { VT.slotF = t.value; render(); return true; }
+  if (t.dataset.a === 'vtprepay' && CTX.canEdit) { S.prepay = t.checked; let n = 0; if (S.prepay) S.orders.forEach(o => { if (!o.paid) { o.paid = true; if (o.pay === 'place') o.pay = 'factice'; n++; } });
+    await venteSave(e, S, S.prepay ? '💳 Paiement obligatoire à la commande' + (n ? ' : ' + n + ' commande(s) passée(s) en « payé »' : '') + '. Pensez à renvoyer vers Livraison pour retirer « à encaisser » des tournées.' : 'Paiement à la livraison de nouveau possible.'); return true; }
   if (t.dataset.a === 'vtbenset' && CTX.canEdit && t.value) { const o = S.orders.find(x => x.id === t.dataset.id); if (o) { o.ben = t.value; o.benOff = false; o.slot = ''; o.slotPin = false; } VT.benPick = null; await venteSave(e, S, '🎒 Commande du bénévole : récupérée au départ. Renvoie vers Livraison pour la retirer des tournées.'); return true; }
   if (t.dataset.a === 'vtslot') { const x = slotOf(S, t.dataset.id); if (!x) return true; const k = t.dataset.k; x[k] = (k === 'liv' || k === 'ret') ? t.checked : t.value;
     if (k === 'h1' && x.h2 && x.h2 <= x.h1) x.h2 = HOURS[Math.min(HOURS.length - 1, HOURS.indexOf(x.h1) + 4)]; await venteSave(e, S); return true; }
@@ -743,7 +747,7 @@ async function venteSubmit(f, e){
     if (F.mode === 'ret' && slotsFor(S, 'ret').length && !F.slot) { toast('Choisis ton créneau de retrait.'); return true; }
     VT.form = F; VT.step = 'pay'; render(); scrollTo(0, 0); return true; }
   if (f.id === 'f-vimp' && CTX.canEdit) { const rows = parseSheet(g('t')); if (!rows.length) { toast('Aucune ligne reconnue.'); return true; } let num = S.orders.reduce((m, o) => Math.max(m, o.num || 0), 0);
-    rows.forEach(r => S.orders.push({ id: uid(), num: ++num, nom: r.nom, prenom: r.prenom, adr: r.adr, tel: r.tel, email: '', lignes: [], qtyImp: r.qty, detailImp: r.detail || (r.qty + ' article(s)'), mode: r.adr ? 'liv' : 'ret', note: r.note, news: false, rgpd: true, pay: 'import', paid: !!fd.get('paid'), at: Date.now(), src: 'import' }));
+    rows.forEach(r => S.orders.push({ id: uid(), num: ++num, nom: r.nom, prenom: r.prenom, adr: r.adr, tel: r.tel, email: '', lignes: [], qtyImp: r.qty, detailImp: r.detail || (r.qty + ' article(s)'), mode: r.adr ? 'liv' : 'ret', note: r.note, news: false, rgpd: true, pay: 'import', paid: S.prepay || !!fd.get('paid'), at: Date.now(), src: 'import' }));
     await venteSave(e, S, `📥 ${rows.length} commandes importées.`); return true; }
   return false;
 }
@@ -2040,7 +2044,7 @@ document.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-a]'); if (!t) return;
   const a = t.dataset.a;
   if (a === 'closesheet'){ if (ev.target !== t) return; V.sheet = null; renderSheet(); return; }
-  if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin','vtouv','vtslot','vtslotf','vtremise','vtoslot','vtbenset','suvhrs','crtp','prveh','prforce','pmphoto','pmkick','pmon','pmfrom','pmto','pmfreq','pmbtn'].includes(a)) return;
+  if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin','vtouv','vtslot','vtslotf','vtremise','vtoslot','vtbenset','suvhrs','crtp','vtprepay','prveh','prforce','pmphoto','pmkick','pmon','pmfrom','pmto','pmfreq','pmbtn'].includes(a)) return;
   if (a === 'back'){ V.delAsk = false; if (V.view === 'drive') { navStop(); V.view = 'event'; V.tab = 'livraison'; render(); return; } if (V.view === 'shop') { V.view = 'event'; V.tab = 'vente'; render(); return; } V.view = V.view === 'event' ? 'list' : 'home'; render(); scrollTo(0,0); return; }
   if (a === 'pmclose' && t.classList.contains('pm-ov') && ev.target !== t) return;
   if (a.startsWith('pm') && await promoClick(a, t, V.id ? evGet(V.id) : null)) return;
