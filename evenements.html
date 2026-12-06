@@ -165,6 +165,8 @@ body:has(.nv-wrap) .drive-top{padding:8px 12px;gap:2px}body:has(.nv-wrap) .drive
 #f-ev:has([name=tab_livraison]:checked):has([name=kind] option[value=vente]:checked) .f-lieu{display:none}
 #f-ev:not(:has([name=kind] option[value=vente]:checked)) .sale-help{display:none}
 .linkbtn{background:none;border:0;padding:0;color:var(--navy,#0a2a6e);text-decoration:underline;font:inherit;cursor:pointer}
+.consent{display:flex;gap:10px;align-items:flex-start;background:#fff4e0;border:2px solid #f0a020;border-radius:12px;padding:10px 12px;cursor:pointer}.consent input{width:22px;height:22px;flex:0 0 22px;margin-top:2px;accent-color:#0b7a3e}.consent b{display:block;color:#8a4b00}.consent small{display:block;font-size:.84rem;line-height:1.35;color:#4a3a1a;margin-top:3px}.consent.on{background:#e8f6ec;border-color:#2e8540}.consent.on b{color:#1d5e2e}
+.shake{animation:shk .5s}@keyframes shk{0%,100%{transform:none}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .drive-card{gap:10px}.drive-card h2{margin:0;font-size:1.6rem}.drive-card .addr{font-size:1.15rem;font-weight:600;margin:0}
 .btn.big{padding:14px 16px;font-size:1.1rem;justify-content:center;text-align:center}
 
@@ -217,7 +219,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-19';
+const VERSION = 'evts-20';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -1115,7 +1117,7 @@ function viewDrive(e){
     const tr = c.trips[st.k].map(id => L.stops.find(x => x.id === id)).filter(Boolean);
     b += `<section class="card drive-card"><h2>📦 Chargement${c.trips.length > 1 ? ' · tour ' + (st.k + 1) : ''}</h2><p>${tr.length} adresses · <b>${tr.reduce((a, x) => a + (+x.qty || 1), 0)} ${esc(unitOf(e))}</b></p><p class="small">${esc(loadTxt(tr))}</p>
       ${st.k === 0 ? benOrdersFor(e, c).map(o => { const S0 = venteGet(e), x = benOf(e, o); return `<div class="banner info">🎄 <span><b>+ la commande de ${esc(x.nom)}</b> (n° ${o.num}) : ${esc(ordTxt(S0, o))}. À charger aussi : elle reste dans la voiture.${o.paid ? '' : ' À encaisser ' + eur(ordTotal(S0, o)) + '.'}</span></div>`; }).join('') : ''}
-      ${gpsChoice()}<button type="button" class="btn pri big" data-a="lvstart" data-c="${c.id}" data-k="${st.k}">🚀 Départ vers la 1ʳᵉ adresse${gpsPref() === 'app' ? '' : ' avec ' + gpsName()}</button></section>`;
+      ${gpsChoice()}${(() => { const ok = (c.gpsOk || {})[CTX.me.uid] || V.lvGpsOk === c.id; return `<label class="consent ${ok ? 'on' : ''}"><input type="checkbox" data-a="lvgpsok" data-c="${c.id}" ${ok ? 'checked' : ''}><span><b>⚠️ Suivi de ma position pendant la tournée</b><small>J'accepte que la position de mon téléphone soit partagée avec le responsable de l'événement et, quand je m'approche, avec le client que je livre, <b>uniquement pendant la tournée</b> : du « Départ » jusqu'à la dernière livraison. Le suivi s'arrête ensuite, et les positions sont effacées après l'événement.</small></span></label>`; })()}<button type="button" class="btn pri big" data-a="lvstart" data-c="${c.id}" data-k="${st.k}" ${((c.gpsOk || {})[CTX.me.uid] || V.lvGpsOk === c.id) ? '' : 'aria-disabled="true" style="opacity:.55"'}>🚀 Départ vers la 1ʳᵉ adresse${gpsPref() === 'app' ? '' : ' avec ' + gpsName()}</button></section>`;
     return b;
   }
   const nm = (s.prenom ? s.prenom + ' ' : '') + s.nom, tel = (s.tel || '').replace(/[^\d+]/g, ''), smsBody = encodeURIComponent('Bonjour, ici le club ' + (CTX.club.nom || '') + ' : je suis devant chez vous avec votre commande.');
@@ -1176,6 +1178,7 @@ async function livrClick(a, t, e){
   if (a === 'lvquit') { navStop(); V.view = 'event'; V.tab = 'livraison'; render(); return true; }
   if (a === 'lvnext') { V.lvAfter = null; const c = L.crews.find(x => x.id === V.lvCrew), nx = c ? driveState(L, c) : null; if (nx && nx.stop && gpsAuto()) openGps(nx.stop); render(); scrollTo(0, 0); return true; }
   if (a === 'lvundo') { const s = L.stops.find(x => x.id === t.dataset.s); if (s) { s.st = 'todo'; delete s.at; delete s.recu; delete s.sig; } V.lvAfter = null; await livrSave(e, L, '↩︎ Annulé : l\'adresse est de nouveau à livrer.'); return true; }
+  if (a === 'lvstart' && !(((L.crews.find(x => x.id === t.dataset.c) || {}).gpsOk || {})[CTX.me.uid] || V.lvGpsOk === t.dataset.c)) { toast('⚠️ Coche d\'abord l\'accord pour le suivi de ta position pendant la tournée.'); const el = document.querySelector('.consent'); if (el) { el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 600); } return true; }
   if (a === 'lvstart') { const c = L.crews.find(x => x.id === t.dataset.c); c.started = Object.assign({}, c.started, { [t.dataset.k]: Date.now() }); const s = driveState(L, c).stop; openGps(s); await livrSave(e, L); return true; }
   if (a === 'lvreload') { const c = L.crews.find(x => x.id === t.dataset.c); c.tripOk = (c.tripOk || 0) + 1; await livrSave(e, L, 'Tour suivant.'); return true; }
   if (a === 'lvsig') { V.lvSig = t.dataset.s; render(); return true; }
@@ -1878,7 +1881,8 @@ function trackInit(){
 /* position du livreur, envoyée pendant la tournée (sans réafficher l'écran) */
 async function crewPosSave(p){
   if (!NAV.e || !V.lvCrew || Date.now() - (NAV.posAt || 0) < 30000) return; NAV.posAt = Date.now();
-  const L = livrGet(NAV.e), c = L.crews.find(x => x.id === V.lvCrew); if (!c) return; c.pos = { lat: Math.round(p.lat * 1e5) / 1e5, lon: Math.round(p.lon * 1e5) / 1e5, at: Date.now() };
+  const L = livrGet(NAV.e), c = L.crews.find(x => x.id === V.lvCrew); if (!c || !((c.gpsOk || {})[CTX.me.uid] || V.lvGpsOk === c.id)) return;   /* jamais sans l'accord du livreur */
+  if (driveState(L, c).end) return;   /* tournée terminée : plus de suivi */ c.pos = { lat: Math.round(p.lat * 1e5) / 1e5, lon: Math.round(p.lon * 1e5) / 1e5, at: Date.now() };
   try { await CTX.set('clublivr/' + L._k, livrDoc(L)); } catch(e){}
 }
 /* carte en direct du responsable (onglet Suivi) */
@@ -2055,7 +2059,7 @@ document.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-a]'); if (!t) return;
   const a = t.dataset.a;
   if (a === 'closesheet'){ if (ev.target !== t) return; V.sheet = null; renderSheet(); return; }
-  if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin','vtouv','vtslot','vtslotf','vtremise','vtoslot','vtbenset','suvhrs','crtp','vtprepay','prveh','prforce','pmphoto','pmkick','pmon','pmfrom','pmto','pmfreq','pmbtn'].includes(a)) return;
+  if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin','vtouv','vtslot','vtslotf','vtremise','vtoslot','vtbenset','suvhrs','crtp','vtprepay','lvgpsok','prveh','prforce','pmphoto','pmkick','pmon','pmfrom','pmto','pmfreq','pmbtn'].includes(a)) return;
   if (a === 'back'){ V.delAsk = false; if (V.view === 'drive') { navStop(); V.view = 'event'; V.tab = 'livraison'; render(); return; } if (V.view === 'shop') { V.view = 'event'; V.tab = 'vente'; render(); return; } V.view = V.view === 'event' ? 'list' : 'home'; render(); scrollTo(0,0); return; }
   if (a === 'pmclose' && t.classList.contains('pm-ov') && ev.target !== t) return;
   if (a.startsWith('pm') && await promoClick(a, t, V.id ? evGet(V.id) : null)) return;
@@ -2130,6 +2134,9 @@ document.addEventListener('change', async ev => {
   if (t.dataset.a && t.dataset.a.startsWith('vt') && await venteChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a && t.dataset.a.startsWith('pr') && await pairChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a === 'suvhrs' && await volChange(t, V.id ? evGet(V.id) : null)) return;
+  if (t.dataset.a === 'lvgpsok'){ const e = evGet(V.id); if (!e) return; const L = livrGet(e), c = L.crews.find(x => x.id === t.dataset.c); if (!c) return;
+    c.gpsOk = Object.assign({}, c.gpsOk); if (t.checked) { c.gpsOk[CTX.me.uid] = Date.now(); V.lvGpsOk = c.id; } else { delete c.gpsOk[CTX.me.uid]; V.lvGpsOk = null; }
+    await livrSave(e, L, t.checked ? '✅ Accord enregistré : position partagée seulement pendant la tournée.' : 'Accord retiré : la tournée ne peut pas démarrer avec le suivi.'); return; }
   if (t.dataset.a === 'crtp' && CTX.canEdit){ const e = evGet(V.id); if (!e) return; const d = Object.assign({}, e, { creneaux: e.creneaux.map(c => { if (c.id !== t.dataset.cr) return c; const n = Object.assign({}, c); n[t.name] = +t.value || 0; if (!n.tp1 && !n.tp2) { delete n.tp1; delete n.tp2; } else { const lo = Math.min(n.tp1 || n.tp2, n.tp2 || n.tp1), hi = Math.max(n.tp1 || 0, n.tp2 || 0); n.tp1 = lo; n.tp2 = hi; } return n; }) }); delete d.id; await save('clubev/' + e.id, d, '⏱️ Temps à prévoir enregistré.'); return; }
   if (t.dataset.a && t.dataset.a.startsWith('pm') && await promoChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a === 'role'){ setRole(t.value); if (V.filter === 'draft' && !CTX.canEdit) V.filter = 'up'; if (V.view === 'event' && !visible(evGet(V.id) || {})) V.view = 'list'; render(); return; }
