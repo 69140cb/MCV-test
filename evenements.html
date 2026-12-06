@@ -256,7 +256,7 @@ h1,h2,h3{letter-spacing:-.015em;font-weight:700}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-25';
+const VERSION = 'evts-26';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -2344,14 +2344,14 @@ function applyPalette(){ const P = clubPalette(); let p = P.p, a = P.s;
    Discussion façon WhatsApp : un document par message, clubmsg/{ev}__c__{id} = { ev, chat:true, uid, nom, txt, at, org }
    ===================================================================== */
 const PA = { edit: false, draft: null, form: null };
-const partCfg = e => Object.assign({ maxInv: 3, partiel: false, formules: [], questions: [] }, e.part || {});
+const partCfg = e => Object.assign({ maxInv: 3, partiel: false, gratuit: false, formules: [], questions: [] }, e.part || {});   /* gratuit : soirée sans paiement → aucun prix ni total */
 const partId = (e, u) => e.id + '__p__' + u;
 const partAll = e => CTX.list('clubins').filter(x => x.ev === e.id && x.part);
 const partMine = e => CTX.get('clubins', partId(e, CTX.me.uid));
 const chatAll = e => CTX.list('clubmsg').filter(x => x.ev === e.id && x.chat).sort((a, b) => (a.at || 0) - (b.at || 0));
 const eur2 = n => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + ' €';
 const paHm = ms => { const d = new Date(ms), t = pad(d.getHours()) + ':' + pad(d.getMinutes()); return d.toDateString() === new Date().toDateString() ? t : pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + t; };
-function partPrice(e, r){ const P = partCfg(e); let t = 0;
+function partPrice(e, r){ const P = partCfg(e); let t = 0; if (P.gratuit) return 0;
   P.questions.forEach(q => { const c = (r.ch || {})[q.id] || {}; q.opts.forEach(o => { if (c[o.id] && +o.prix) t += c[o.id] * +o.prix; }); });
   return t; }
 function partStats(e){ const P = partCfg(e), R = partAll(e), S = { oui: 0, peut: 0, non: 0, pers: 0, inv: 0, persPeut: 0, form: {}, q: {}, lib: {}, eur: 0 };
@@ -2376,7 +2376,7 @@ function tabPart(e){
   b += partForm(e, P, mine);
   /* résultats des questions */
   if (P.questions.length) b += `<section class="card"><span class="eyebrow">Résultats des questions</span>${P.questions.map(q => { const T = S.q[q.id] || {}, max = Math.max(1, ...q.opts.map(o => (T[o.id] || {}).qte || 0));
-      return `<div class="pa-res"><b>${esc(q.titre)}</b>${q.opts.map(o => { const x = T[o.id] || { qte: 0, pers: 0 }; return `<div class="pa-bar"><span>${esc(o.nom)}${+o.prix ? ' · ' + eur2(+o.prix) : ''}</span><i style="width:${Math.round(x.qte / max * 100)}%"></i><em>${x.qte}${x.pers ? ` <small>(${x.pers} pers.)</small>` : ''}</em></div>`; }).join('')}
+      return `<div class="pa-res"><b>${esc(q.titre)}</b>${q.opts.map(o => { const x = T[o.id] || { qte: 0, pers: 0 }; return `<div class="pa-bar"><span>${esc(o.nom)}${+o.prix && !P.gratuit ? ' · ' + eur2(+o.prix) : ''}</span><i style="width:${Math.round(x.qte / max * 100)}%"></i><em>${x.qte}${x.pers ? ` <small>(${x.pers} pers.)</small>` : ''}</em></div>`; }).join('')}
         ${(S.lib[q.id] || []).length ? `<p class="small muted" style="margin:6px 0 0">✍️ Autres : ${S.lib[q.id].map(l => esc(l.t) + ' × ' + l.q + (CTX.canEdit ? ' <small>(' + esc(l.nom) + ')</small>' : '')).join(' · ')}</p>` : ''}</div>`; }).join('')}</section>`;
   /* liste (organisateur) */
   if (CTX.canEdit) { const R = partAll(e).sort((a, c) => ({ oui: 0, peut: 1, non: 2 }[a.rep] - { oui: 0, peut: 1, non: 2 }[c.rep]) || String(a.nom).localeCompare(c.nom));
@@ -2392,13 +2392,13 @@ function partForm(e, P, mine){
   const r = PA.form && PA.form.ev === e.id && PA.form._u === CTX.me.uid ? PA.form : Object.assign({ _u: CTX.me.uid, ev: e.id, rep: '', n: 1, formule: 'complete', ch: {}, lib: {}, note: '' }, JSON.parse(JSON.stringify(mine || {})), { _u: CTX.me.uid, ev: e.id });
   PA.form = r; const on = r.rep === 'oui' || r.rep === 'peut', maxN = 1 + (+P.maxInv || 0);
   let b = `<section class="card" id="pa-form"><span class="eyebrow">${mine ? 'Ma réponse · modifiable' : 'Je réponds'}</span>
-    <div class="pa-seg">${[['oui', '✅ Je viens'], ['peut', '🤔 Peut-être'], ['non', '❌ Je ne viens pas']].map(([k, l]) => `<button type="button" class="${r.rep === k ? 'on' : ''}" data-a="parep" data-v="${k}">${l}</button>`).join('')}</div>`;
+    ${P.gratuit ? '<p class="small" style="margin:0 0 8px"><span class="pill gold">🎁 Soirée sans paiement</span></p>' : ''}<div class="pa-seg">${[['oui', '✅ Je viens'], ['peut', '🤔 Peut-être'], ['non', '❌ Je ne viens pas']].map(([k, l]) => `<button type="button" class="${r.rep === k ? 'on' : ''}" data-a="parep" data-v="${k}">${l}</button>`).join('')}</div>`;
   if (on) {
     b += `<div class="pa-row"><span>Nombre de personnes <small class="muted">(vous compris${P.maxInv ? ', ' + P.maxInv + ' invité' + (P.maxInv > 1 ? 's' : '') + ' max' : ''})</small></span><span class="pa-step"><button type="button" data-a="pan" data-d="-1" ${r.n <= 1 ? 'disabled' : ''}>−</button><b>${r.n}</b><button type="button" data-a="pan" data-d="1" ${r.n >= maxN ? 'disabled' : ''}>+</button></span></div>
       ${r.n > 1 ? `<p class="small muted" style="margin:-4px 0 8px">Vous + ${r.n - 1} invité${r.n > 2 ? 's' : ''}</p>` : ''}`;
     if (P.partiel) b += `<div class="pa-q"><b>Je viens pour</b>${['complete'].concat(P.formules.map(f => f.id)).map(id => `<label class="pa-opt"><input type="radio" name="pa-form" data-pach="form" value="${id}" ${(r.formule || 'complete') === id ? 'checked' : ''}><span>${esc(formNom(P, id))}</span></label>`).join('')}</div>`;
     P.questions.forEach(q => { const c = r.ch[q.id] || {}, L = (r.lib[q.id] && r.lib[q.id].length ? r.lib[q.id] : [{ t: '', q: 1 }]);
-      b += `<div class="pa-q"><b>${esc(q.titre)}</b>${q.opts.map(o => `<label class="pa-opt"><input type="checkbox" data-pach="opt" data-q="${q.id}" data-o="${o.id}" ${c[o.id] ? 'checked' : ''}><span>${esc(o.nom)}${+o.prix ? ` <small class="muted">${eur2(+o.prix)}</small>` : ''}</span><input type="number" min="1" max="99" inputmode="numeric" class="pa-qte" data-pach="qte" data-q="${q.id}" data-o="${o.id}" value="${c[o.id] || 1}" aria-label="Quantité"></label>`).join('')}
+      b += `<div class="pa-q"><b>${esc(q.titre)}</b>${q.opts.map(o => `<label class="pa-opt"><input type="checkbox" data-pach="opt" data-q="${q.id}" data-o="${o.id}" ${c[o.id] ? 'checked' : ''}><span>${esc(o.nom)}${+o.prix && !P.gratuit ? ` <small class="muted">${eur2(+o.prix)}</small>` : ''}</span><input type="number" min="1" max="99" inputmode="numeric" class="pa-qte" data-pach="qte" data-q="${q.id}" data-o="${o.id}" value="${c[o.id] || 1}" aria-label="Quantité"></label>`).join('')}
         ${q.libre ? L.map((l, i) => `<div class="pa-opt pa-lib"><input type="text" maxlength="60" placeholder="Autre (à écrire)" data-pach="libt" data-q="${q.id}" data-i="${i}" value="${esc(l.t)}"><input type="number" min="1" max="99" inputmode="numeric" class="pa-qte" data-pach="libq" data-q="${q.id}" data-i="${i}" value="${l.q || 1}" aria-label="Quantité"></div>`).join('') + `<button type="button" class="btn sm ghost" data-a="palib" data-q="${q.id}">＋ Ajouter une autre ligne</button>` : ''}</div>`; });
     const px = partPrice(e, r); if (px) b += `<p class="pa-tot">Total à régler sur place : <b id="pa-px">${eur2(px)}</b></p>`;
   }
@@ -2416,11 +2416,12 @@ function partEditor(e, P){
   const D = PA.draft || (PA.draft = JSON.parse(JSON.stringify(P)));
   return `<section class="card"><span class="eyebrow">⚙️ Réglages de la participation</span>
     <div class="pa-row"><span>Invités max par personne</span><input type="number" min="0" max="20" class="pa-qte" data-pach="dmax" value="${D.maxInv}"></div>
+    <label class="pa-opt"><input type="checkbox" data-pach="dgrat" ${D.gratuit ? 'checked' : ''}><span>🎁 <b>Soirée sans paiement</b> <small class="muted">(gratuite : aucun prix ni total affiché, même si des prix sont écrits)</small></span></label>
     <label class="pa-opt"><input type="checkbox" data-pach="dpart" ${D.partiel ? 'checked' : ''}><span>Proposer <b>soirée complète ou partielle</b></span></label>
     ${D.partiel ? `<label class="lbl">Formules partielles <small class="muted">(une par ligne, ex. « Apéro seul », « Repas seul »)</small></label><textarea rows="3" data-pach="dform">${esc(D.formules.map(f => f.nom).join('\n'))}</textarea>` : ''}</section>
     ${D.questions.map((q, i) => `<section class="card"><span class="eyebrow">Question ${i + 1}</span>
       <input type="text" maxlength="80" placeholder="Ex. : Quel menu ?" data-pach="dqt" data-i="${i}" value="${esc(q.titre)}">
-      <label class="lbl">Choix proposés <small class="muted">(un par ligne ; prix facultatif après « ; », ex. « Menu adulte ; 15 »)</small></label>
+      <label class="lbl">Choix proposés <small class="muted">(un par ligne${D.gratuit ? '' : ' ; prix facultatif après « ; », ex. « Menu adulte ; 15 »'})</small></label>
       <textarea rows="4" data-pach="dqo" data-i="${i}">${esc(q.opts.map(o => o.nom + (+o.prix ? ' ; ' + o.prix : '')).join('\n'))}</textarea>
       <label class="pa-opt"><input type="checkbox" data-pach="dql" data-i="${i}" ${q.libre ? 'checked' : ''}><span>Ajouter une <b>case à remplir + quantité</b> (« Autre »)</span></label>
       <button type="button" class="btn sm ghost" data-a="paqdel" data-i="${i}">🗑️ Supprimer la question</button></section>`).join('')}
@@ -2443,7 +2444,8 @@ function partInput(t, chg){
   if ((k === 'libt' || k === 'libq') && r) { const q = t.dataset.q, i = +t.dataset.i; r.lib[q] = r.lib[q] && r.lib[q].length ? r.lib[q] : [{ t: '', q: 1 }]; r.lib[q][i] = r.lib[q][i] || { t: '', q: 1 };
     if (k === 'libt') r.lib[q][i].t = t.value.slice(0, 60); else r.lib[q][i].q = Math.max(1, Math.min(99, parseInt(t.value, 10) || 1)); }
   if (r) { const px = document.getElementById('pa-px'); if (px) px.textContent = eur2(partPrice(e, r)); else if (chg && partPrice(e, r) && k !== 'note') { const y = scrollY; render(); scrollTo(0, y); } }
-  if (D) { if (k === 'dmax') D.maxInv = Math.max(0, Math.min(20, parseInt(t.value, 10) || 0));
+  if (D) { if (k === 'dgrat' && chg) { D.gratuit = t.checked; const y = scrollY; render(); scrollTo(0, y); }
+    if (k === 'dmax') D.maxInv = Math.max(0, Math.min(20, parseInt(t.value, 10) || 0));
     if (k === 'dpart' && chg) { D.partiel = t.checked; const y = scrollY; render(); scrollTo(0, y); }
     if (k === 'dform') D.formules = linesToOpts(t.value, D.formules).map(o => ({ id: o.id, nom: o.nom }));
     if (k === 'dqt') D.questions[+t.dataset.i].titre = t.value.slice(0, 80);
@@ -2472,12 +2474,12 @@ async function partClick(a, t, e){
   if (a === 'paqadd') { PA.draft.questions.push({ id: 'q' + uid(), titre: '', opts: [], libre: true }); stay(); return true; }
   if (a === 'paqdel') { PA.draft.questions.splice(+t.dataset.i, 1); stay(); return true; }
   if (a === 'pacfg') { const D = PA.draft; D.questions = D.questions.filter(q => q.titre.trim() && (q.opts.length || q.libre)).map(q => Object.assign(q, { titre: q.titre.trim() }));
-    const doc = Object.assign({}, e, { part: { maxInv: D.maxInv, partiel: D.partiel && D.formules.length > 0, formules: D.formules, questions: D.questions } }); delete doc.id;
+    const doc = Object.assign({}, e, { part: { maxInv: D.maxInv, gratuit: !!D.gratuit, partiel: D.partiel && D.formules.length > 0, formules: D.formules, questions: D.questions } }); delete doc.id;
     PA.edit = false; PA.draft = null; PA.form = null; await save('clubev/' + e.id, doc, '✅ Réglages de la participation enregistrés.'); scrollTo(0, 0); return true; }
-  if (a === 'paxls') { const L = partAll(e), head = ['Nom', 'Réponse', 'Personnes', 'Invités'].concat(P.partiel ? ['Formule'] : []).concat(P.questions.map(q => q.titre)).concat(['Montant', 'Remarque']);
+  if (a === 'paxls') { const L = partAll(e), head = ['Nom', 'Réponse', 'Personnes', 'Invités'].concat(P.partiel ? ['Formule'] : []).concat(P.questions.map(q => q.titre)).concat(P.gratuit ? ['Remarque'] : ['Montant', 'Remarque']);
     const rows = [head].concat(L.map(r => [r.nom, { oui: 'Oui', peut: 'Peut-être', non: 'Non' }[r.rep], r.rep === 'non' ? 0 : +r.n || 1, r.rep === 'non' ? 0 : Math.max(0, (+r.n || 1) - 1)].concat(P.partiel ? [formNom(P, r.formule)] : [])
       .concat(P.questions.map(q => { const c = (r.ch || {})[q.id] || {}; return q.opts.filter(o => c[o.id]).map(o => o.nom + ' x' + c[o.id]).concat(((r.lib || {})[q.id] || []).map(l => l.t + ' x' + (l.q || 1))).join(', '); }))
-      .concat([String(partPrice(e, r)).replace('.', ','), r.note || ''])));
+      .concat(P.gratuit ? [r.note || ''] : [String(partPrice(e, r)).replace('.', ','), r.note || ''])));
     await copy(rows.map(x => x.map(v => String(v == null ? '' : v).replace(/\t|\n/g, ' ')).join('\t')).join('\n'), '📋 Liste copiée : colle-la dans Excel.'); return true; }
   if (a === 'parelance') { const R = partAll(e), sans = (CTX.members ? CTX.members() : []).filter(m => !R.some(r => r.uid === m.uid));
     sans.forEach(m => { try { CTX.notifyTo && CTX.notifyTo(m.uid, '🙋 ' + (e.titre || 'Événement') + ' : viens-tu ? Réponds dans l\'appli (onglet Participation).'); } catch(er){} });
