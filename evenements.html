@@ -212,7 +212,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-11';
+const VERSION = 'evts-12';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -1879,7 +1879,7 @@ function renderSheet(){
     <label class="f">Infos pratiques<textarea name="infos" maxlength="1000" placeholder="Horaires d'ouverture, parking, matériel à prévoir…">${esc(e.infos)}</textarea></label>
     <span class="eyebrow" style="margin-top:4px">Onglets à activer</span>
     ${OPT_TABS.map(o => `<label class="opt-card"><input type="checkbox" name="tab_${o[0]}" ${e.tabs.includes(o[0]) ? 'checked' : ''} data-a="opt"><span><b>${o[1]} ${o[2]}</b><small>${o[3]}</small></span></label>`).join('')}
-    <label class="f" id="unit" ${e.tabs.length ? '' : 'hidden'}>On compte en… (unité des produits)<input name="unite" maxlength="20" value="${esc(e.unite)}" placeholder="ex. sapins, brioches, colis"></label>
+    <label class="f" id="unit" ${e.tabs.length ? '' : 'hidden'}>On compte en… (unité des produits)<input name="unite" maxlength="20" value="${esc(e.unite)}" placeholder="ex. sapins, brioches, colis"><small class="muted">Rempli tout seul d'après le nom quand c'est possible ; vide = « produits ».</small></label>
     <div id="dep" class="grid2" ${e.tabs.includes('livraison') ? '' : 'hidden'}><label class="f">Lieu de départ des livraisons<input name="depLieu" maxlength="80" value="${esc(e.depart.lieu)}" placeholder="ex. GAEC des Prés"></label><label class="f">Heure de départ<input type="time" name="depHeure" value="${esc(e.depart.heure)}"></label></div>
     <span class="eyebrow" style="margin-top:4px">Publication</span>
     <label class="opt-card"><input type="radio" name="statut" value="brouillon" ${e.statut === 'brouillon' ? 'checked' : ''}><span><b>Brouillon</b><small>Visible des responsables seulement</small></span></label>
@@ -1943,6 +1943,13 @@ document.addEventListener('click', async ev => {
   if (a === 'delno'){ V.delAsk = false; render(); return; }
   if (a === 'delok' && CTX.canEdit && e){ for (const x of insOf(e.id)) { try { await CTX.del('clubins/' + x.id); } catch(er){} } V.delAsk = false; V.view = 'list'; await remove('clubev/' + e.id, 'Événement supprimé.'); return; }
 });
+/* evts-12 : unité suggérée d'après le nom de l'événement (modifiable ; vide = « produits ») */
+const UNIT_GUESS = [[/sapin/, 'sapins'], [/brioche/, 'brioches'], [/chocolat/, 'boîtes de chocolats'], [/calendrier/, 'calendriers'], [/galette/, 'galettes'], [/cr[eê]pe/, 'crêpes'], [/g[aâ]teau/, 'gâteaux'], [/pizza/, 'pizzas'],
+  [/fromage/, 'fromages'], [/hu[iî]tre/, 'bourriches'], [/\bvins?\b|bouteille|champagne/, 'bouteilles'], [/plant|fleur|g[eé]ranium/, 'plants'], [/maillot|tee-?shirt|t-shirt|sweat/, 'maillots'], [/colis/, 'colis'], [/panier/, 'paniers'], [/miel/, 'pots de miel'], [/bougie/, 'bougies'], [/saucisson/, 'saucissons'], [/bûche|buche/, 'bûches']];
+const unitGuess = t => { const x = String(t || '').toLowerCase(); const m = UNIT_GUESS.find(([r]) => r.test(x)); return m ? m[1] : ''; };
+document.addEventListener('input', ev => { const t = ev.target; if (t.name !== 'titre' || !t.form || t.form.id !== 'f-ev') return; const u = t.form.querySelector('[name=unite]'); if (!u || (u.value && !u.dataset.auto)) return;
+  const g = unitGuess(t.value); u.value = g; u.dataset.auto = g ? '1' : ''; });
+document.addEventListener('input', ev => { const t = ev.target; if (t.name === 'unite' && t.form && t.form.id === 'f-ev') t.dataset.auto = ''; }, true);
 document.addEventListener('change', async ev => {
   const t = ev.target;
   if (t.dataset.a && t.dataset.a.startsWith('lv') && await livrChange(t, V.id ? evGet(V.id) : null)) return;
