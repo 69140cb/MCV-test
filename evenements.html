@@ -150,10 +150,10 @@ ol.stops li.ok span{opacity:.45;text-decoration:line-through}ol.stops li.abs spa
 select.mini{width:auto;font-size:.8rem;padding:2px 4px}
 .drive-top{background:var(--cc);color:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
 .drive-top span{opacity:.85;font-size:.9rem}.drive-top .prog{height:8px;background:rgba(255,255,255,.3);border-radius:4px;overflow:hidden}.drive-top .prog i{display:block;height:100%;background:#fff}
-.nv-wrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line)}.nv-map{height:34vh;min-height:220px;background:#e8ecf2}
+.nv-wrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line)}.nv-map{height:31vh;min-height:200px;background:#e8ecf2}
 body:has(.nv-wrap) .drive-top{padding:8px 12px;gap:2px}body:has(.nv-wrap) .drive-top span{display:none}body:has(.nv-wrap) .drive-card h2{font-size:1.35rem}body:has(.nv-wrap) .drive-card .addr{font-size:1rem}body:has(.nv-wrap) .drive-card{gap:7px;padding-top:10px;padding-bottom:10px}body:has(.nv-wrap) main{gap:8px}
-.nv-ban{position:absolute;left:8px;right:8px;top:8px;z-index:500;display:flex;gap:10px;align-items:center;background:#0b6b3a;color:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 4px 14px rgba(0,0,0,.25)}.nv-ban:empty{display:none}
-.nv-ban.arr{background:var(--gold,#d4af37);color:#1b2333}.nv-ban b{display:block;font-size:1.05rem;line-height:1.25}.nv-ban small{display:block;opacity:.9;font-size:.82rem;margin-top:2px}.nv-ar{font-size:2.2rem!important;line-height:1;min-width:38px;text-align:center}
+.nv-ban{position:relative;z-index:500;display:flex;gap:10px;align-items:center;background:#dcecff;color:#0b2e59;border-bottom:1px solid #b9d6fb;padding:9px 12px}.nv-ban:empty{display:none}
+.nv-ban.arr{background:var(--gold,#d4af37);color:#1b2333}.nv-ban b{display:block;font-size:1.05rem;line-height:1.25}.nv-ban small{display:block;opacity:.85;font-size:.82rem;margin-top:2px}.nv-ar{font-size:2.2rem!important;line-height:1;min-width:38px;text-align:center}
 .nv-tools{position:absolute;right:8px;bottom:22px;z-index:500;display:flex;flex-direction:column;gap:6px}.nv-tools button{width:42px;height:42px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:1.15rem}.nv-tools button.on{background:#1a73e8;color:#fff}
 .nv-me{width:26px;height:26px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.25);position:relative}.nv-me:after{content:'';position:absolute;left:50%;top:-9px;margin-left:-6px;border:6px solid transparent;border-bottom:9px solid #1a73e8}
 .nv-dest{font-size:26px;line-height:30px;text-align:center}.nv-ext summary{cursor:pointer;color:var(--muted,#667)}.nv-ext[open]{position:absolute;right:14px;background:#fff;z-index:600;padding:8px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
@@ -217,7 +217,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-18';
+const VERSION = 'evts-18b';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -1800,7 +1800,7 @@ function navSimulate(){
     navPos({ lat: A.lat + (B.lat - A.lat) * Math.min(f, 1), lon: A.lon + (B.lon - A.lon) * Math.min(f, 1) }); if (NAV.route && NAV.route.tgt !== (NAV.tgt || {}).id) { i = 0; f = 0; } }, 700);
   render();
 }
-function navBar(e){ return `<div class="nv-wrap"><div id="nv-map" class="nv-map"></div><div id="nv-ban" class="nv-ban"></div>
+function navBar(e){ return `<div class="nv-wrap"><div id="nv-ban" class="nv-ban"></div><div id="nv-map" class="nv-map"></div>
   <div class="nv-tools"><button type="button" data-a="nvvoice" aria-label="Voix">${navVoice() ? '🔊' : '🔇'}</button><button type="button" data-a="nvcenter" class="${NAV.follow ? '' : 'on'}" aria-label="Recentrer">◎</button>${CTX === DEMO_CTX || e.remote ? `<button type="button" data-a="nvsim" aria-label="Simuler">${NAV.sim ? '⏸' : '▶️'}</button>` : ''}</div></div>`; }
 async function navClick(a, t, e){
   if (a === 'nvvoice') { try { localStorage.setItem('mvc-voice', navVoice() ? '0' : '1'); } catch(er){} if (navVoice()) navSay('Guidage vocal activé'); else try { speechSynthesis.cancel(); } catch(er){} t.textContent = navVoice() ? '🔊' : '🔇'; return true; }
