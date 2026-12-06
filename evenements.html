@@ -177,6 +177,10 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:6px 0;width:100%}
 .pm-box{position:relative;width:min(440px,100%);max-height:94vh;overflow:auto;background:#fff;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
 .pm-box img{width:100%;border-radius:12px;display:block}.pm-x{position:absolute;top:18px;right:18px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:1.1rem;cursor:pointer}
 .pm-hide{align-self:center;font-size:.85rem;text-decoration:underline;color:var(--muted)}
+
+.trk{border-left:5px solid var(--cc);border-radius:10px;background:var(--bg);padding:8px 10px;display:flex;flex-direction:column;gap:5px;margin:6px 0}.trk.late{background:#fdf0d5}
+.minibar{width:90px;height:8px;border-radius:4px;background:var(--line);overflow:hidden;align-self:center}.minibar i{display:block;height:100%;background:var(--gold)}
+details.card summary{cursor:pointer;list-style:none}
 </style>
 </head>
 <body>
@@ -195,7 +199,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:6px 0;width:100%}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-06';
+const VERSION = 'evts-07';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -331,6 +335,7 @@ const need = e => e.creneaux.reduce((s,c) => s + Math.max(0, (+c.besoin||0) - in
 const total = e => e.creneaux.reduce((s,c) => s + (+c.besoin||0), 0);
 const tabsOf = e => [['pres','Présentation'], ['infos','Infos'], ['benev','Bénévoles']]
   .concat(OPT_TABS.filter(o => e.tabs.includes(o[0])).map(o => [o[0], o[1] + ' ' + o[2], true]))
+  .concat(CTX.canEdit && e.tabs.length ? [['suivi','📊 Suivi']] : [])
   .concat([['bilan','Bilan']]);
 
 function toast(msg){ $('#toast-root').innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`; clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast-root').innerHTML = ''; }, 2600); }
@@ -402,7 +407,7 @@ function viewEvent(e){
     ${CTX.canEdit ? `<div class="row"><button type="button" class="btn sm" style="background:#fff" data-a="edit" data-id="${e.id}">✏️ Modifier</button>${e.statut === 'brouillon' ? `<button type="button" class="btn sm pri" data-a="publish" data-id="${e.id}">📣 Publier</button>` : ''}</div>` : ''}
   </section>
   <nav class="tabs">${tabs.map(([key, l, opt]) => `<button type="button" class="${V.tab === key ? 'on' : ''} ${opt ? 'opt' : ''}" data-a="tab" data-t="${key}">${l}</button>`).join('')}</nav>`;
-  b += ({ pres:tabPres, infos:tabInfos, benev:tabBenev, vente:tabVente, livraison:tabLivraison, bilan:tabBilan }[V.tab] || tabPres)(e);
+  b += ({ pres:tabPres, infos:tabInfos, benev:tabBenev, vente:tabVente, livraison:tabLivraison, suivi:tabSuivi, bilan:tabBilan }[V.tab] || tabPres)(e);
   return b;
 }
 
@@ -1313,6 +1318,106 @@ async function promoChange(t, e){
   return false;
 }
 
+/* =====================================================================
+   📊 Onglet Suivi du responsable (evts-07)
+   Lit clubvente, clublivr, clubins : rien de nouveau n'est stocké, sauf les changements de statut.
+   ===================================================================== */
+function suiviData(e){
+  const S = venteGet(e), L = livrGet(e), O = S.orders, st = L.stops;
+  const tot = O.reduce((t, o) => t + ordTotal(S, o), 0), paid = O.filter(o => o.paid).reduce((t, o) => t + ordTotal(S, o), 0);
+  const ok = st.filter(s => s.st === 'ok'), abs = st.filter(s => s.st === 'abs'), todo = st.filter(s => s.st === 'todo');
+  const ins = e.tabs.includes('livraison') ? livIns(e) : [], drv = ins.filter(x => x.veh === 'auto'), walk = ins.filter(x => x.veh === 'none'), free = walk.filter(x => !x.with);
+  const people = new Set(insOf(e.id).map(x => x.uid)).size;
+  const remMax = L.crews.reduce((m, c) => Math.max(m, c.min || 0), 0);
+  return { S, L, O, st, tot, paid, ok, abs, todo, ins, drv, walk, free, people, remMax };
+}
+function tabSuivi(e){
+  const D = suiviData(e), U = unitOf(e), now = Date.now();
+  const pct = D.st.length ? Math.round((D.ok.length + D.abs.length) / D.st.length * 100) : 0;
+  let b = `<div class="kpis">
+    <div class="kpi"><b>${D.O.length}</b><small>commandes · ${eur(D.tot)}</small></div>
+    <div class="kpi"><b>${eur(D.tot - D.paid)}</b><small>à encaisser · ${eur(D.paid)} payés</small></div>
+    <div class="kpi"><b>${D.ok.length}/${D.st.length}</b><small>livrées${D.abs.length ? ' · ' + D.abs.length + ' absent' + (D.abs.length > 1 ? 's' : '') : ''} · ${pct} %</small></div>
+    <div class="kpi"><b>${D.people}</b><small>bénévoles · ${D.drv.length} conducteur${D.drv.length > 1 ? 's' : ''}${D.free.length ? ' · <span style="color:var(--bad)">' + D.free.length + ' à placer</span>' : ''}</small></div>
+  </div>`;
+  if (e.depart.heure && D.remMax) b += `<p class="small">⏱️ Départ à <b>${esc(e.depart.heure)}</b> · dernière livraison estimée vers <b>${addMin(e.depart.heure, D.remMax)}</b>.</p>`;
+  /* suivi en direct par équipage */
+  if (D.L.crews.length) {
+    b += `<section class="card"><span class="eyebrow">🚚 Avancement des équipages</span>`;
+    D.L.crews.forEach(c => { const mine = D.st.filter(s => s.crew === c.id), done = mine.filter(s => s.st !== 'todo'), last = done.reduce((m, s) => Math.max(m, s.at || 0), 0), started = c.started && Object.keys(c.started).length, stale = started && done.length < mine.length && now - (last || Math.min(...Object.values(c.started))) > 30 * 60000;
+      const drvIns = D.ins.find(x => x.uid === c.driver), tel = drvIns ? memTel(drvIns) : '';
+      b += `<div class="trk ${stale ? 'late' : ''}" style="--cc:${c.color}"><div class="row" style="justify-content:space-between;gap:6px"><b><span class="dot"></span> ${esc(c.nom)}</b><small>${done.length}/${mine.length}${mine.filter(s => s.st === 'abs').length ? ' · ' + mine.filter(s => s.st === 'abs').length + ' absent(s)' : ''}</small></div>
+        <div class="bar"><i style="width:${mine.length ? Math.round(done.length / mine.length * 100) : 0}%;background:${c.color}"></i></div>
+        <small class="muted">${!started ? 'Pas encore parti' : last ? 'Dernière livraison à ' + new Date(last).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'Parti, aucune livraison pour l\'instant'}${done.length === mine.length && mine.length ? ' · 🏁 terminé' : ''}${stale ? ' · ⚠️ rien depuis plus de 30 min' : ''}</small>
+        ${tel || c.driver ? `<div class="row" style="gap:6px">${tel ? `<a class="btn sm ghost" href="${esc(telLink(tel))}">📞 Appeler</a><a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(waLink(tel, 'Bonjour, où en est la tournée ?'))}">WhatsApp</a>` : ''}${c.driver ? `<button type="button" class="btn sm ghost" data-a="sugochat" data-u="${c.driver}">💬 Fil de l'équipage</button>` : ''}</div>` : ''}</div>`; });
+    b += `<p class="small muted">Dans la démo, l'avancement vient des « Livré » faits sur ce téléphone. Une fois branché dans l'appli, il se met à jour en direct à chaque livraison des bénévoles.</p></section>`;
+  }
+  /* absents à recontacter */
+  if (D.abs.length) {
+    b += `<section class="card"><span class="eyebrow">🚪 Absents à recontacter (${D.abs.length})</span>`;
+    D.abs.forEach(s => { const c = D.L.crews.find(x => x.id === s.crew); b += `<div class="ord"><div><b>${esc(s.prenom + ' ' + s.nom)}</b>${s.tel ? ` · <a href="${esc(telLink(s.tel))}">${esc(s.tel)}</a>` : ''}<br><small>${esc(s.adr)} · ${esc(s.detail || s.qty + ' ' + U)}${c ? ' · ' + esc(c.nom) : ''}${s.at ? ' · passé à ' + new Date(s.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}</small></div>
+      <div class="row" style="gap:4px;flex-wrap:nowrap"><button type="button" class="btn sm ghost" data-a="suok" data-s="${s.id}" title="Finalement livré">✅</button><button type="button" class="btn sm ghost" data-a="suagain" data-s="${s.id}" title="À relivrer">↩︎</button></div></div>`; });
+    b += `<p class="small muted">✅ = livré finalement (ou retiré au club) · ↩︎ = à relivrer : l'adresse retourne dans les tournées à recalculer.</p></section>`;
+  }
+  /* à encaisser */
+  const np = D.O.filter(o => !o.paid);
+  if (D.O.length) {
+    b += `<section class="card"><span class="eyebrow">💶 À encaisser (${np.length} · ${eur(D.tot - D.paid)})</span>`;
+    if (!np.length) b += `<p class="small">✅ Tout est payé.</p>`;
+    np.slice(0, 40).forEach(o => { const s = D.st.find(x => x.oid === o.id); b += `<div class="ord"><div><b>${esc(o.prenom + ' ' + o.nom)}</b> <small class="muted">n° ${o.num}</small><br><small>${eur(ordTotal(D.S, o))} · ${o.mode === 'liv' ? '🚚 ' + (s ? (s.st === 'ok' ? 'livré' : s.st === 'abs' ? 'absent' : 'à livrer') : 'livraison') : '🏠 retrait'}${o.tel ? ' · ' + esc(o.tel) : ''}</small></div><button type="button" class="pill need" data-a="vtpaid" data-id="${o.id}">à payer</button></div>`; });
+    b += `</section>`;
+    /* ventes par article */
+    b += `<section class="card"><span class="eyebrow">📦 Ventes par article</span>`;
+    D.S.articles.forEach(a => { const v = sold(D.S, a.id), stk = +a.stock || 0; b += `<div class="money"><span><b>${esc(a.nom)}</b><br><small class="muted">${v} vendu${v > 1 ? 's' : ''} · ${eur(v * a.prix)}${stk ? ' · stock ' + stk + (stk - v <= 5 ? ' · <b style="color:var(--bad)">plus que ' + Math.max(0, stk - v) + '</b>' : '') : ''}</small></span>${stk ? `<span class="minibar"><i style="width:${Math.min(100, Math.round(v / stk * 100))}%"></i></span>` : ''}</div>`; });
+    b += `</section>`;
+  }
+  /* preuves */
+  if (D.ok.length) {
+    b += `<details class="card"><summary><span class="eyebrow">✍️ Preuves de livraison (${D.ok.length})</span></summary>`;
+    D.ok.slice().sort((a, x) => (x.at || 0) - (a.at || 0)).forEach(s => { b += `<div class="ord"><div><b>${esc(s.prenom + ' ' + s.nom)}</b><br><small>Reçu par ${esc(s.recu || '—')}${s.at ? ' · ' + new Date(s.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}${s.by ? ' · ' + esc(s.by) : ''}</small></div>${s.sig ? `<img src="${s.sig}" class="sigmini" alt="Signature">` : '<small class="muted">sans signature</small>'}</div>`; });
+    b += `</details>`;
+  }
+  /* bilan */
+  b += `<section class="card"><span class="eyebrow">📄 Bilan</span><div class="row" style="gap:6px"><button type="button" class="btn sm pri" data-a="suprint">🖨️ Rapport PDF</button><button type="button" class="btn sm ghost" data-a="suxls">📋 Copier pour Excel</button><button type="button" class="btn sm ghost" data-a="sutxt">📤 Compte rendu au bureau</button></div>
+    <p class="small muted">Le rapport reprend les chiffres, les ventes par article, les livraisons, les absents, les bénévoles et le retour d'expérience (onglet Bilan).</p></section>`;
+  return b;
+}
+function suiviText(e){ const D = suiviData(e), U = unitOf(e);
+  const L = [`📊 ${e.titre} — ${fmtLong(e.date)}`];
+  if (D.O.length) L.push(`🛒 ${D.O.length} commandes · ${eur(D.tot)} (payé ${eur(D.paid)}, à encaisser ${eur(D.tot - D.paid)})`);
+  D.S.articles.forEach(a => { const v = sold(D.S, a.id); if (v) L.push(`   • ${a.nom} : ${v}`); });
+  if (D.st.length) L.push(`🚚 ${D.ok.length}/${D.st.length} livraisons faites${D.abs.length ? ', ' + D.abs.length + ' absent(s)' : ''}${D.todo.length ? ', ' + D.todo.length + ' restante(s)' : ''} · ${D.L.crews.length} équipages`);
+  if (D.abs.length) L.push(`🚪 Absents : ${D.abs.map(s => s.prenom + ' ' + s.nom).join(', ')}`);
+  L.push(`🙋 ${D.people} bénévoles`);
+  if (e.bilan.notes) L.push(`📝 ${e.bilan.notes}`);
+  return L.join('\n'); }
+function suiviReport(e){ const D = suiviData(e), U = unitOf(e), row = (a, b) => `<tr><td>${esc(a)}</td><td style="text-align:right">${b}</td></tr>`;
+  const L = e.bilan.lignes || [], rec = L.filter(l => l.mt > 0).reduce((s, l) => s + l.mt, 0), dep = L.filter(l => l.mt < 0).reduce((s, l) => s - l.mt, 0);
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Rapport · ${esc(e.titre)}</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#1b2333;font-size:12px}h1{font-size:22px;margin:0;color:#0a2a6e}h2{font-size:15px;color:#0a2a6e;border-bottom:2px solid #d4af37;padding-bottom:3px;margin:18px 0 6px}table{width:100%;border-collapse:collapse}td,th{padding:4px 6px;border-bottom:1px solid #e3e6ee;text-align:left}.k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.k div{border:1px solid #e3e6ee;border-radius:8px;padding:8px}.k b{display:block;font-size:18px;color:#0a2a6e}img{height:28px}</style></head><body>
+    <h1>${esc(e.titre)}</h1><div>${esc(CTX.club.nom)} · ${esc(fmtLong(e.date))}${e.lieu ? ' · ' + esc(e.lieu) : ''}</div>
+    <div class="k"><div><b>${D.O.length}</b>commandes</div><div><b>${eur(D.tot)}</b>ventes (${eur(D.paid)} payés)</div><div><b>${D.ok.length}/${D.st.length}</b>livraisons</div><div><b>${D.people}</b>bénévoles</div></div>
+    ${D.S.articles.length ? `<h2>Ventes par article</h2><table><tr><th>Article</th><th style="text-align:right">Vendus</th><th style="text-align:right">Montant</th></tr>${D.S.articles.map(a => { const v = sold(D.S, a.id); return `<tr><td>${esc(a.nom)}</td><td style="text-align:right">${v}</td><td style="text-align:right">${eur(v * a.prix)}</td></tr>`; }).join('')}</table>` : ''}
+    ${D.L.crews.length ? `<h2>Livraisons par équipage</h2><table><tr><th>Équipage</th><th>Membres</th><th style="text-align:right">Livrées</th><th style="text-align:right">Absents</th></tr>${D.L.crews.map(c => { const m = D.st.filter(s => s.crew === c.id); return `<tr><td>${esc(c.nom)}</td><td>${esc((c.membres || []).join(', '))}</td><td style="text-align:right">${m.filter(s => s.st === 'ok').length}/${m.length}</td><td style="text-align:right">${m.filter(s => s.st === 'abs').length}</td></tr>`; }).join('')}</table>` : ''}
+    ${D.abs.length ? `<h2>Absents à recontacter</h2><table>${D.abs.map(s => `<tr><td>${esc(s.prenom + ' ' + s.nom)}</td><td>${esc(s.tel || '')}</td><td>${esc(s.adr)}</td><td>${esc(s.detail || '')}</td></tr>`).join('')}</table>` : ''}
+    ${D.O.some(o => !o.paid) ? `<h2>Reste à encaisser</h2><table>${D.O.filter(o => !o.paid).map(o => `<tr><td>${esc(o.prenom + ' ' + o.nom)} (n° ${o.num})</td><td>${esc(o.tel || '')}</td><td style="text-align:right">${eur(ordTotal(D.S, o))}</td></tr>`).join('')}</table>` : ''}
+    ${L.length ? `<h2>Recettes et dépenses</h2><table>${L.map(l => row(l.lib, (l.mt >= 0 ? '+' : '−') + eur(Math.abs(l.mt)))).join('')}${row('Solde', eur(rec - dep + D.paid))}</table>` : ''}
+    <h2>Bénévoles</h2><p>${insOf(e.id).map(x => esc(x.nom)).filter((v, i, A) => A.indexOf(v) === i).join(', ') || '—'}</p>
+    ${e.bilan.notes ? `<h2>Retour d'expérience</h2><p style="white-space:pre-wrap">${esc(e.bilan.notes)}</p>` : ''}
+    <p style="color:#888;margin-top:20px">Rapport généré le ${new Date().toLocaleString('fr-FR')} · Mon Vestiaire Club</p></body></html>`; }
+async function suiviClick(a, t, e){
+  if (!e) return false; const L = livrGet(e);
+  if (a === 'sugochat') { V.tab = 'livraison'; V.prChat = t.dataset.u; render(); setTimeout(() => { const c = document.querySelector('.chat'); if (c) c.scrollIntoView({ block: 'center' }); }, 100); return true; }
+  if (a === 'suok') { const s = L.stops.find(x => x.id === t.dataset.s); if (s) { s.st = 'ok'; s.at = Date.now(); s.recu = s.recu || 'Retrait / livraison rattrapée'; } await livrSave(e, L, 'Noté comme livré.'); return true; }
+  if (a === 'suagain') { const s = L.stops.find(x => x.id === t.dataset.s); if (s) { s.st = 'todo'; s.crew = null; s.pin = null; } L.calc = null; await livrSave(e, L, '↩︎ Remis à livrer : recalcule les tournées dans l\'onglet Livraison.'); return true; }
+  if (a === 'sutxt') { const txt = suiviText(e); if (navigator.share) { try { await navigator.share({ text: txt }); } catch(er){} } else await copy(txt, 'Compte rendu copié : colle-le dans un message au bureau.'); return true; }
+  if (a === 'suxls') { const D = suiviData(e), rows = [['N°', 'Nom', 'Prénom', 'Téléphone', 'Adresse', 'Articles', 'Total', 'Payé', 'Mode', 'Équipage', 'Statut', 'Reçu par', 'Heure']];
+    D.O.forEach(o => { const s = D.st.find(x => x.oid === o.id), c = s && D.L.crews.find(x => x.id === s.crew); rows.push([o.num, o.nom, o.prenom, o.tel, o.adr, ordTxt(D.S, o), String(ordTotal(D.S, o)).replace('.', ','), o.paid ? 'oui' : 'non', o.mode === 'liv' ? 'Livraison' : 'Retrait', c ? c.nom : '', s ? ({ ok: 'Livré', abs: 'Absent', todo: 'À livrer' })[s.st] : '', s ? s.recu || '' : '', s && s.at ? new Date(s.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '']); });
+    D.st.filter(s => !s.oid).forEach(s => { const c = D.L.crews.find(x => x.id === s.crew); rows.push(['', s.nom, s.prenom, s.tel, s.adr, s.detail, '', '', 'Livraison', c ? c.nom : '', ({ ok: 'Livré', abs: 'Absent', todo: 'À livrer' })[s.st], s.recu || '', s.at ? new Date(s.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '']); });
+    await copy(rows.map(r => r.map(x => String(x == null ? '' : x).replace(/\t|\n/g, ' ')).join('\t')).join('\n'), '📋 Copié : colle dans Excel.'); return true; }
+  if (a === 'suprint') { const w = window.open('', '_blank'); if (!w) { toast('Autorise les fenêtres pour imprimer le rapport.'); return true; } w.document.write(suiviReport(e) + '<script>setTimeout(()=>print(),400)<\/script>'); w.document.close(); return true; }
+  return false;
+}
+
 function tabBilan(e){
   const ins = insOf(e.id), people = new Set(ins.map(x => x.uid)).size;
   const mins = ins.reduce((s,x) => { const c = e.creneaux.find(y => y.id === x.cr); if (!c) return s; const a = hm(c.de), z = hm(c.a); return s + (a != null && z != null && z > a ? z - a : 0); }, 0);
@@ -1389,6 +1494,7 @@ document.addEventListener('click', async ev => {
   if (a.startsWith('lv') && await livrClick(a, t, e)) return;
   if (a.startsWith('vt') && await venteClick(a, t, e)) return;
   if (a.startsWith('pr') && await pairClick(a, t, e)) return;
+  if (a.startsWith('su') && await suiviClick(a, t, e)) return;
   if (a === 'new' && CTX.canEdit){ V.sheet = 'form'; V.sheetArg = null; renderSheet(); return; }
   if (a === 'edit' && CTX.canEdit){ V.sheet = 'form'; V.sheetArg = t.dataset.id; renderSheet(); return; }
   if (a === 'publish' && CTX.canEdit && e){ const d = Object.assign({}, e, { statut:'publie' }); delete d.id; await save('clubev/' + e.id, d, '📣 Publié : le club est prévenu.'); CTX.notify(`🎉 Nouvel événement du club : ${e.titre} le ${fmtShort(e.date)}.`); return; }
