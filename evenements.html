@@ -162,6 +162,9 @@ body:has(.nv-wrap) .drive-top{padding:8px 12px;gap:2px}body:has(.nv-wrap) .drive
 .trk-eta{font-size:1.25rem;margin:4px 0}.trk-dots{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.trk-dots i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#e8ecf2;font-size:.85rem;font-weight:700}.trk-dots i.me{width:auto;padding:0 10px;border-radius:15px;background:var(--gold,#d4af37);color:#1b2333}
 .trk-map{height:220px;border-radius:12px;overflow:hidden}.su-car span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);font-size:16px}
 .vtag{position:fixed;left:6px;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:900;font-size:10px;line-height:1;padding:3px 6px;border-radius:8px;background:rgba(10,31,77,.55);color:#fff;opacity:.75;pointer-events:none;font-family:system-ui,sans-serif}
+#f-ev:has([name=tab_livraison]:checked):has([name=kind] option[value=vente]:checked) .f-lieu{display:none}
+#f-ev:not(:has([name=kind] option[value=vente]:checked)) .sale-help{display:none}
+.linkbtn{background:none;border:0;padding:0;color:var(--navy,#0a2a6e);text-decoration:underline;font:inherit;cursor:pointer}
 .drive-card{gap:10px}.drive-card h2{margin:0;font-size:1.6rem}.drive-card .addr{font-size:1.15rem;font-weight:600;margin:0}
 .btn.big{padding:14px 16px;font-size:1.1rem;justify-content:center;text-align:center}
 
@@ -214,7 +217,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-13b';
+const VERSION = 'evts-14';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -275,7 +278,8 @@ const STORE_KEY = 'mvc-evts-demo-v1';
 let MEM = null;
 function load(){ if (MEM) return MEM; try { const r = localStorage.getItem(STORE_KEY); if (r) MEM = JSON.parse(r); } catch(e){} if (!MEM) MEM = seed();
   /* evts-08 : la démo existante reçoit les dates de commande et les 3 créneaux */
-  try { const v = MEM.clubvente && MEM.clubvente.sapins, e = MEM.clubev && MEM.clubev.sapins; if (v && e && !v.slots) { v.ouv = v.ouv || todayStr(); v.slots = demoSlots(migrate(e)); persist(); } } catch(er){}
+  try { const v = MEM.clubvente && MEM.clubvente.sapins, e = MEM.clubev && MEM.clubev.sapins; if (v && e && !v.slots) { v.ouv = v.ouv || todayStr(); v.slots = demoSlots(migrate(e)); persist(); }
+    if (e && e.kind === 'vente' && !e.liv) { const ny = +String(e.date).slice(0, 4); e.liv = { du: ny + '-12-03', au: ny + '-12-05', de: '09:00', a: '13:00' }; e.dateFin = (v && v.fin) || ny + '-11-28'; e.date = (v && v.ouv) || todayStr(); e.heure = '09:00'; e.fin = '20:00'; persist(); } } catch(er){}
   return MEM; }
 function persist(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(MEM)); } catch(e){} }
 const DEMO_MEMBERS = [
@@ -289,7 +293,7 @@ function seed(){
   const ev = {}, ins = {};
   const add = (id, o) => { ev[id] = migrate(Object.assign({ by:'u-resp', byName:'Claire Martin', at:Date.now() }, o)); };
   const cr = (poste, de, a, besoin, lib) => ({ id:uid(), poste, de, a, besoin, lib: lib || '' });
-  add('sapins', { titre:'Vente de sapins ' + ny, kind:'vente', unite:'sapins', date: ny + '-12-04', heure:'08:30', fin:'13:00',
+  add('sapins', { titre:'Vente de sapins ' + ny, kind:'vente', unite:'sapins', date: todayStr(), heure:'09:00', dateFin: ny + '-11-28', fin:'20:00', liv:{ du: ny + '-12-03', au: ny + '-12-05', de:'09:00', a:'13:00' },
     lieu:'GAEC des Prés (à côté du stade)', desc:'Grande vente de sapins de Noël au profit des équipes jeunes. Commande en ligne jusqu\'au 28 novembre, livraison à domicile le vendredi soir, le samedi matin ou le dimanche matin : le club vous indique votre créneau.',
     infos:'Sapins Nordmann 1,50 m et 2 m, pieds bois en option.\nPrévoir des gants et une voiture avec banquette rabattable pour les livreurs.\nCafé et croissants offerts aux bénévoles à 8 h.',
     tabs:['vente','livraison'], depart:{ lieu:'GAEC des Prés', heure:'08:30' },
@@ -360,7 +364,15 @@ const evAll = () => CTX.list('clubev').map(e => Object.assign(migrate(e), { id:e
 const evGet = id => { const e = CTX.get('clubev', id); return e ? Object.assign(migrate(e), { id }) : null; };
 const insOf = (ev, cr) => CTX.list('clubins').filter(x => x.ev === ev && (cr == null || x.cr === cr));
 const visible = e => e.statut !== 'brouillon' || evCan(e);
-const endDate = e => e.dateFin || e.date;
+const endDate = e => { const d = e.dateFin || e.date; if (!(e.kind === 'vente' && (e.tabs || []).includes('livraison'))) return d; try { const L = livSlots(e).map(x => x.d).sort(); return L.length && L[L.length - 1] > d ? L[L.length - 1] : d; } catch(er){ return d; } };
+/* evts-14 : vente = période de commande (du … à … au … à …) ; livraison = jours + heures ; départ des bénévoles */
+const isSale = e => e.kind === 'vente' && (e.tabs || []).includes('vente');
+const dtTxt = (d, h) => d ? dShort(d) + (h ? ' ' + hTxt(h) : '') : '';
+const dtY = (d, h, y) => dtTxt(d, h).replace(/^(\S+ \d+ \S+)/, m => y ? m + ' ' + d.slice(0, 4) : m);
+const saleTxt = e => { const d2 = e.dateFin || e.date, y = d2.slice(0, 4) !== e.date.slice(0, 4); return (e.dateFin && e.dateFin !== e.date) || e.fin ? 'du ' + dtY(e.date, e.heure, y) + ' au ' + dtY(d2, e.fin, y) : 'le ' + dtTxt(e.date, e.heure); };
+function livTxt(e){ const L = livSlots(e); if (!L.length) return ''; const d1 = L[0].d, d2 = L[L.length - 1].d, same = L.every(x => x.h1 === L[0].h1 && x.h2 === L[0].h2), h = same && L[0].h1 ? ', ' + hTxt(L[0].h1) + (L[0].h2 ? ' – ' + hTxt(L[0].h2) : '') : ' (horaires selon le jour)';
+  return (d1 === d2 ? 'le ' + dShort(d1) : 'du ' + dShort(d1).replace(/ \S+$/, m => pd(d1).getMonth() === pd(d2).getMonth() ? '' : m) + ' au ' + dShort(d2)) + h; }
+function dateBlock(d1, d2){ const r = []; let d = pd(d1); const end = pd(d2 || d1); let n = 0; while (d <= end && n < 14) { r.push(d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())); d.setDate(d.getDate() + 1); n++; } return r; }
 const evUp = () => { const t = todayStr(); return evAll().filter(e => visible(e) && endDate(e) >= t && e.statut !== 'brouillon').sort((a,b) => (a.date + a.heure).localeCompare(b.date + b.heure)); };
 const evPast = () => { const t = todayStr(); return evAll().filter(e => visible(e) && endDate(e) < t && e.statut !== 'brouillon').sort((a,b) => b.date.localeCompare(a.date)); };
 const evDraft = () => evAll().filter(e => e.statut === 'brouillon' && evCan(e)).sort((a,b) => a.date.localeCompare(b.date));
@@ -422,7 +434,7 @@ function evCard(e){
   return `<button type="button" class="evc ${past ? 'past' : ''}" data-a="open" data-id="${e.id}">
     <span class="dt"><b>${d.getDate()}</b><span>${MOIS[d.getMonth()].replace('.','')}</span></span>
     <span class="bd"><strong>${k[1]} ${esc(e.titre || k[2])}</strong>
-      <small>${esc(fmtLong(e.date))}${e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtShort(e.dateFin)) : ''}${e.heure ? ' · ' + esc(e.heure) : ''}${e.lieu ? ' · ' + esc(e.lieu) : ''}${evSaleLine(e)}</small>
+      <small>${isSale(e) ? '🛒 Vente ' + esc(saleTxt(e)) + (livOn(e) && livTxt(e) ? '<br>🚚 Livraison ' + esc(livTxt(e)) : '') + (!livOn(e) && e.lieu ? ' · ' + esc(e.lieu) : '') : esc(fmtLong(e.date)) + (e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtShort(e.dateFin)) : '') + (e.heure ? ' · ' + esc(e.heure) : '') + (e.lieu ? ' · ' + esc(e.lieu) : '') + evSaleLine(e)}</small>
       <span class="row" style="gap:5px">${e.statut === 'brouillon' ? '<span class="pill draft">Brouillon</span>' : ''}${t ? `<span class="pill ${n ? 'need' : 'ok'}">🙋 ${t - n}/${t}</span>` : ''}${mods}</span>
     </span></button>`;
 }
@@ -442,7 +454,7 @@ function viewEvent(e){
   let b = !CTX.canEdit && CTX.canCreate ? `<div class="banner info">👁️ <span>Événement géré par <b>${esc(memName(e.resp || e.by))}</b>${(e.coresp || []).length ? ' et ' + e.coresp.length + ' co-responsable(s)' : ''} : tu le vois comme un membre. Pour le modifier, demande à être co-responsable.</span></div>` : '';
   b += `<section class="hero"><span class="row" style="gap:6px"><span class="pill gold">${k[1]} ${esc(k[2])}</span>${e.statut === 'brouillon' ? '<span class="pill">Brouillon</span>' : ''}</span>
     <h2>${esc(e.titre || k[2])}</h2>
-    <div class="meta"><span>📅 ${esc(fmtLong(e.date))}${e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtLong(e.dateFin)) : ''}</span>${e.heure ? `<span>🕘 ${esc(e.heure)}${e.fin ? ' → ' + esc(e.fin) : ''}</span>` : ''}${e.lieu ? `<span>📍 ${esc(e.lieu)}</span>` : ''}${evSaleMeta(e)}</div>
+    <div class="meta">${isSale(e) ? `<span>🛒 Vente ${esc(saleTxt(e))}</span>${livOn(e) && livTxt(e) ? `<span>🚚 Livraison ${esc(livTxt(e))}</span>` : ''}${!livOn(e) && e.lieu ? `<span>📍 ${esc(e.lieu)}</span>` : ''}` : `<span>📅 ${esc(fmtLong(e.date))}${e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtLong(e.dateFin)) : ''}</span>${e.heure ? `<span>🕘 ${esc(e.heure)}${e.fin ? ' → ' + esc(e.fin) : ''}</span>` : ''}${e.lieu ? `<span>📍 ${esc(e.lieu)}</span>` : ''}${evSaleMeta(e)}`}</div>
     ${CTX.canEdit ? `<div class="row"><button type="button" class="btn sm" style="background:#fff" data-a="edit" data-id="${e.id}">✏️ Modifier</button>${e.statut === 'brouillon' ? `<button type="button" class="btn sm pri" data-a="publish" data-id="${e.id}">📣 Publier</button>` : ''}</div>` : ''}
   </section>
   <nav class="tabs">${tabs.map(([key, l, opt]) => `<button type="button" class="${V.tab === key ? 'on' : ''} ${opt ? 'opt' : ''}" data-a="tab" data-t="${key}">${l}</button>`).join('')}</nav>`;
@@ -459,10 +471,10 @@ function tabPres(e){
   let b = `<section class="card"><span class="eyebrow">L'événement</span><p style="white-space:pre-wrap">${e.desc ? esc(e.desc) : '<span class="muted">Pas encore de description.</span>'}</p></section>`;
   b += `<section class="card"><span class="eyebrow">Quand et où</span><dl class="dl">
     <dt>Responsable</dt><dd>👤 ${esc(memName(e.resp || e.by))}${(e.coresp || []).length ? '<br><small class="muted">Co-responsables : ' + e.coresp.map(u => esc(memName(u))).join(', ') + '</small>' : ''}</dd>
-    <dt>Date</dt><dd>${esc(fmtLong(e.date))}${e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtLong(e.dateFin)) : ''}</dd>
-    <dt>Horaires</dt><dd>${e.heure ? esc(e.heure) + (e.fin ? ' → ' + esc(e.fin) : '') : '—'}</dd>
-    ${e.tabs.includes('vente') ? (() => { const S = venteGet(e); return (periodTxt(S) ? `<dt>Commandes</dt><dd>${esc(periodTxt(S))}</dd>` : '') + (S.slots.length ? `<dt>Créneaux</dt><dd>${S.slots.map(x => esc(slotTxt(x)) + (x.liv && S.modes.liv ? ' 🚚' : '') + (x.ret && S.modes.ret ? ' 🏠' : '')).join('<br>')}</dd>` : ''); })() : ''}
-    <dt>Lieu</dt><dd>${esc(e.lieu || '—')}</dd></dl>
+    ${isSale(e) ? `<dt>Vente</dt><dd>🛒 ${esc(saleTxt(e))}</dd>${livOn(e) ? `<dt>Livraison</dt><dd>🚚 ${esc(livTxt(e) || 'jours à préciser')}</dd>` : ''}` : `<dt>Date</dt><dd>${esc(fmtLong(e.date))}${e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtLong(e.dateFin)) : ''}</dd>
+    <dt>Horaires</dt><dd>${e.heure ? esc(e.heure) + (e.fin ? ' → ' + esc(e.fin) : '') : '—'}</dd>`}
+    ${e.tabs.includes('vente') && !isSale(e) ? (() => { const S = venteGet(e); return (periodTxt(S) ? `<dt>Commandes</dt><dd>${esc(periodTxt(S))}</dd>` : '') + (S.slots.length ? `<dt>Créneaux</dt><dd>${S.slots.map(x => esc(slotTxt(x)) + (x.liv && S.modes.liv ? ' 🚚' : '') + (x.ret && S.modes.ret ? ' 🏠' : '')).join('<br>')}</dd>` : ''); })() : ''}
+    ${isSale(e) && livOn(e) ? '' : `<dt>Lieu</dt><dd>${esc(e.lieu || '—')}</dd>`}</dl>
     <div class="row">${e.lieu ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${mapsQ(e.lieu)}">🗺️ Google Maps</a><a class="btn sm ghost" target="_blank" rel="noopener" href="https://waze.com/ul?q=${mapsQ(e.lieu)}&navigate=yes">🚗 Waze</a>` : ''}
     <button type="button" class="btn sm ghost" data-a="ics" data-id="${e.id}">📅 Ajouter à mon agenda</button>
     <button type="button" class="btn sm ghost" data-a="share" data-id="${e.id}">📤 Partager</button></div></section>`;
@@ -473,7 +485,7 @@ function tabPres(e){
 }
 function tabInfos(e){
   let b = `<section class="card"><span class="eyebrow">Infos pratiques</span><p style="white-space:pre-wrap">${e.infos ? esc(e.infos) : '<span class="muted">Pas encore d\'infos pratiques.</span>'}</p></section>`;
-  if (livOn(e)) b += `<section class="card"><span class="eyebrow">🚚 Départ des livraisons</span><dl class="dl"><dt>Lieu</dt><dd>${esc(e.depart.lieu || '—')}</dd><dt>Heure</dt><dd>${esc(e.depart.heure || '—')}</dd></dl>
+  if (false) b += `<section class="card"><span class="eyebrow">🚚 Départ des livraisons</span><dl class="dl"><dt>Lieu</dt><dd>${esc(e.depart.lieu || '—')}</dd><dt>Heure</dt><dd>${esc(e.depart.heure || '—')}</dd></dl>
     ${e.depart.lieu ? `<div class="row"><a class="btn sm ghost" target="_blank" rel="noopener" href="https://waze.com/ul?q=${mapsQ(e.depart.lieu)}&navigate=yes">🚗 Y aller avec Waze</a></div>` : ''}</section>`;
   b += `<section class="card"><span class="eyebrow">Contact</span><p>Organisé par <b>${esc(e.byName || 'le club')}</b>. Pour toute question, écris-lui dans 💬 Messages.</p></section>`;
   return b;
@@ -481,7 +493,8 @@ function tabInfos(e){
 function tabBenev(e){
   const cr = e.creneaux.slice().sort((a,b) => (a.de||'').localeCompare(b.de||'') || a.poste.localeCompare(b.poste));
   const t = total(e), n = need(e);
-  let b = '';
+  let b = livOn(e) && (e.depart.lieu || e.depart.heure) ? `<section class="card"><span class="eyebrow">📍 Départ des livraisons · bénévoles</span><p style="margin:0"><b>${esc(e.depart.lieu || 'Lieu à préciser')}</b>${e.depart.heure ? ' · rendez-vous <b>' + esc(hTxt(e.depart.heure)) + '</b>' : ''}${livTxt(e) ? '<br><small class="muted">Livraison ' + esc(livTxt(e)) + '</small>' : ''}</p>
+    ${e.depart.lieu ? `<div class="row"><a class="btn sm ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${mapsQ(e.depart.lieu)}">🧭 Itinéraire</a><a class="btn sm ghost" target="_blank" rel="noopener" href="https://waze.com/ul?q=${mapsQ(e.depart.lieu)}&navigate=yes">🚗 Waze</a></div>` : ''}<small class="muted">Visible des bénévoles seulement : les clients ne voient pas ce lieu.</small></section>` : '';
   if (t) b += `<section class="card"><div class="row" style="justify-content:space-between"><span class="eyebrow">Planning des bénévoles</span><span class="pill ${n ? 'need' : 'ok'}">${t-n}/${t}</span></div>
     <div class="bar"><i class="${n ? 'low' : ''}" style="width:${Math.round((t-n)/t*100)}%"></i></div>`;
   else b += `<section class="card"><span class="eyebrow">Planning des bénévoles</span>`;
@@ -516,7 +529,8 @@ const livOn = e => !!(e && e.tabs && e.tabs.includes('livraison'));
 const venteRaw = e => CTX.get('clubvente', e.id) || {};
 const modesOf = (e, d) => { const l = livOn(e); return { liv: l, ret: !l }; };
 const shopMode = S => S.modes.liv ? 'liv' : 'ret';
-const venteGet = e => { const d = venteRaw(e); return { articles: d.articles || [], modes: modesOf(e, d), _livMod: (e.tabs || []).includes('livraison'), ouv: d.ouv || '', fin: d.fin || '', slots: (d.slots || []).slice().sort((a, b) => (a.d + a.h1).localeCompare(b.d + b.h1)), orders: d.orders || [] }; };
+const venteGet = e => { const d = venteRaw(e), sale = e.kind === 'vente'; return { articles: d.articles || [], modes: modesOf(e, d), _livMod: (e.tabs || []).includes('livraison'), _sale: sale,
+    ouv: sale ? e.date : d.ouv || '', fin: sale ? (e.dateFin || e.date) : d.fin || '', ouvH: sale ? e.heure || '' : '', finH: sale ? e.fin || '' : '', slots: (d.slots || []).slice().sort((a, b) => (a.d + a.h1).localeCompare(b.d + b.h1)), orders: d.orders || [] }; };
 async function venteSave(e, S, msg){ await save('clubvente/' + e.id, { articles: S.articles, modes: S.modes, ouv: S.ouv, fin: S.fin, slots: S.slots, orders: S.orders }, msg); }
 /* ---------- dates de commande et créneaux (evts-08) ---------- */
 const hTxt = h => { if (!h) return ''; const [H, M] = h.split(':'); return +H + ' h' + (+M ? ' ' + M : ''); };
@@ -526,8 +540,9 @@ const slotLong = s => s ? 'le ' + fmtLong(s.d).replace(/ \d{4}$/, '') + (s.h1 ? 
 const slotOf = (S, id) => S.slots.find(x => x.id === id) || null;
 const slotsFor = (S, mode) => S.modes[mode] ? S.slots.filter(x => x.d) : [];
 const livSlots = e => e && e.tabs && e.tabs.includes('vente') ? slotsFor(venteGet(e), 'liv') : [];
-const shopState = S => { const t = todayStr(); return S.ouv && S.ouv > t ? 'avant' : S.fin && S.fin < t ? 'clos' : 'ouvert'; };
-const periodTxt = S => S.ouv && S.fin ? 'du ' + (S.ouv.slice(0, 4) !== S.fin.slice(0, 4) ? fmtShort(S.ouv) : fmtShort(S.ouv).replace(/ \d{4}$/, '')) + ' au ' + (S.ouv.slice(0, 4) !== S.fin.slice(0, 4) ? fmtShort(S.fin) : fmtShort(S.fin).replace(/ \d{4}$/, '')) : S.fin ? 'jusqu\'au ' + fmtShort(S.fin).replace(/ \d{4}$/, '') : S.ouv ? 'à partir du ' + fmtShort(S.ouv).replace(/ \d{4}$/, '') : '';
+const nowKey = () => { const d = new Date(); return todayStr() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const shopState = S => { const t = nowKey(); return S.ouv && S.ouv + ' ' + (S.ouvH || '00:00') > t ? 'avant' : S.fin && S.fin + ' ' + (S.finH || '23:59') < t ? 'clos' : 'ouvert'; };
+const periodTxt = S => S._sale && S.ouv ? (y => 'du ' + dShort(S.ouv) + (y ? ' ' + S.ouv.slice(0, 4) : '') + (S.ouvH ? ' ' + hTxt(S.ouvH) : '') + ' au ' + dShort(S.fin) + (y ? ' ' + S.fin.slice(0, 4) : '') + (S.finH ? ' ' + hTxt(S.finH) : ''))(S.ouv.slice(0, 4) !== S.fin.slice(0, 4)) : S.ouv && S.fin ? 'du ' + (S.ouv.slice(0, 4) !== S.fin.slice(0, 4) ? fmtShort(S.ouv) : fmtShort(S.ouv).replace(/ \d{4}$/, '')) + ' au ' + (S.ouv.slice(0, 4) !== S.fin.slice(0, 4) ? fmtShort(S.fin) : fmtShort(S.fin).replace(/ \d{4}$/, '')) : S.fin ? 'jusqu\'au ' + fmtShort(S.fin).replace(/ \d{4}$/, '') : S.ouv ? 'à partir du ' + fmtShort(S.ouv).replace(/ \d{4}$/, '') : '';
 function daysTxt(S, mode, e, sep){ const L = mode ? slotsFor(S, mode) : S.slots.filter(x => x.d); if (!L.length) return e ? fmtLong(e.date).replace(/ \d{4}$/, '') : '';
   const ds = [...new Set(L.map(x => x.d))].map(pd), m = ds.every(d => d.getMonth() === ds[0].getMonth());
   const one = (d, full) => JOURS[d.getDay()].slice(0, 3) + '. ' + d.getDate() + (full ? ' ' + MOIS[d.getMonth()] : '');
@@ -547,7 +562,8 @@ function datesCard(e, S){
       <label class="opt-card"><input type="radio" name="vt-remise" data-a="vtremise" value="ret" ${L ? '' : 'checked'}><span><b>🏠 Retrait sur place</b><small>Chacun vient chercher sa commande (brioches, marché de Noël…).</small></span></label></div>`
       : `<p class="small">${L ? '🚚 Livraison à domicile' : '🏠 Retrait sur place'}</p>`}
     <p class="small">🛒 Commandes <b>${esc(periodTxt(S) || 'sans date limite')}</b> · <span class="pill ${st === 'ouvert' ? 'ok' : st === 'avant' ? '' : 'need'}">${st === 'ouvert' ? 'boutique ouverte' : st === 'avant' ? 'pas encore ouverte' : 'commandes closes'}</span></p>`;
-  if (ed) b += `<div class="grid2"><label class="f">Commandes du<input type="date" data-a="vtouv" value="${esc(S.ouv)}"></label><label class="f">au<input type="date" data-a="vtfin" value="${esc(S.fin)}"></label></div>`;
+  if (ed && !S._sale) b += `<div class="grid2"><label class="f">Commandes du<input type="date" data-a="vtouv" value="${esc(S.ouv)}"></label><label class="f">au<input type="date" data-a="vtfin" value="${esc(S.fin)}"></label></div>`;
+  else if (ed) b += `<p class="small muted" style="margin:0">La période de commande = les dates de l'événement : à changer avec <button type="button" class="linkbtn" data-a="edit" data-id="${e.id}">✏️ Modifier</button>${L ? ' (avec les jours de livraison et le départ des bénévoles)' : ''}.</p>`;
   b += `<span class="small"><b>${L ? 'Créneaux de livraison' : 'Créneaux de retrait'}</b></span>`;
   if (!S.slots.length) b += `<p class="muted small">Aucun créneau : la date de l'événement (${esc(fmtLong(e.date))}) sert de jour de ${L ? 'livraison' : 'retrait'}.</p>`;
   S.slots.forEach(x => { const n = S.orders.filter(o => o.slot === x.id).length;
@@ -753,6 +769,7 @@ function benOrdersFor(e, c){ const S = venteGet(e); return S.orders.filter(o => 
 const benQty = (e, c) => { const S = venteGet(e); return benOrdersFor(e, c).reduce((t, o) => t + Math.max(1, ordPlaces(S, o)), 0); };
 function benWhere(e, x){ for (const L of livrAll(e)) { const c = L.crews.find(k => crewHas(k, x)); if (c) return { L, c, slot: L._slot ? livSlots(e).find(s => s.id === L._slot) : null }; } return null; }
 function demoSlots(e){ const d0 = pd(e.date), dd = k => { const d = new Date(d0); d.setDate(d.getDate() + k); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  if (e.liv && e.liv.du) { const ds = dateBlock(e.liv.du, e.liv.au); return ds.map((d, i) => ({ id: ['sl-ven', 'sl-sam', 'sl-dim'][i] && ds.length === 3 ? ['sl-ven', 'sl-sam', 'sl-dim'][i] : 'sl-' + d, d, h1: ds.length === 3 && i === 0 ? '17:00' : e.liv.de || '09:00', h2: ds.length === 3 && i === 0 ? '20:00' : e.liv.a || '13:00' })); }
   return [{ id: 'sl-ven', d: dd(-1), h1: '17:00', h2: '20:00' }, { id: 'sl-sam', d: dd(0), h1: '09:00', h2: '13:00' }, { id: 'sl-dim', d: dd(1), h1: '09:30', h2: '12:30' }]; }
 function vtQrInit(){ const el = document.getElementById('vt-qr'); if (!el || !VT.link || el.dataset.ok) return; el.dataset.ok = '1'; if (window.QRCode) { try { new window.QRCode(el, { text: VT.link, width: 160, height: 160 }); } catch(er){} } }
 
@@ -1268,7 +1285,7 @@ function benevLivr(e){
         <div class="row" style="gap:6px"><button class="btn pri">Enregistrer</button>${me.veh ? '<button type="button" class="btn ghost" data-a="prcancel">Annuler</button>' : ''}</div></form>`;
     } else if (me.veh === 'auto') {
       const P = passOf(e, me), Q = pendOf(e, me);
-      b += `${slotsLbl(e, me) ? `<p class="small" style="margin:0">📅 Je livre : <b>${esc(slotsLbl(e, me))}</b></p>` : ''}<p>🚗 Je conduis · ${esc(vtName(me.vtype))} · <b>${+me.cap} ${esc(U)}</b> · ${+me.seats || 0} place${(+me.seats || 0) > 1 ? 's' : ''} passager${P.length ? ' (' + P.length + ' prise' + (P.length > 1 ? 's' : '') + ')' : ''}</p>`;
+      b += `${e.depart.lieu || e.depart.heure ? `<p class="small" style="margin:0">📍 Départ : <b>${esc(e.depart.lieu || 'à préciser')}</b>${e.depart.heure ? ' · rendez-vous ' + esc(hTxt(e.depart.heure)) : ''}</p>` : ''}${slotsLbl(e, me) ? `<p class="small" style="margin:0">📅 Je livre : <b>${esc(slotsLbl(e, me))}</b></p>` : ''}<p>🚗 Je conduis · ${esc(vtName(me.vtype))} · <b>${+me.cap} ${esc(U)}</b> · ${+me.seats || 0} place${(+me.seats || 0) > 1 ? 's' : ''} passager${P.length ? ' (' + P.length + ' prise' + (P.length > 1 ? 's' : '') + ')' : ''}</p>`;
       Q.forEach(x => { b += `<div class="req">🙋 <b>${esc(x.nom)}</b> demande à partir avec toi<div class="row" style="gap:6px"><button type="button" class="btn sm pri" data-a="pracc" data-u="${x.uid}" ${seatsLeft(e, me) ? '' : 'disabled'}>✅ Accepter</button><button type="button" class="btn sm ghost" data-a="prref" data-u="${x.uid}">Refuser</button></div></div>`; });
       if (Q.length && !seatsLeft(e, me)) b += `<p class="small muted">Plus de place passager : augmente tes places ou refuse.</p>`;
       b += `<button type="button" class="btn sm ghost" data-a="predit" style="align-self:flex-start">✏️ Modifier</button>`;
@@ -1899,15 +1916,22 @@ function renderSheet(){
     <div class="grab"></div><div class="sheet-h"><h3>${V.sheetArg ? 'Modifier l\'événement' : 'Nouvel événement'}</h3><button type="button" class="x" style="font-size:1.4rem" data-a="closesheet">✕</button></div>
     <label class="f">Nom de l'événement<input name="titre" maxlength="80" required value="${esc(e.titre)}" placeholder="ex. Vente de sapins 2027"></label>
     <label class="f">Type<select name="kind" data-a="kind">${KINDS.map(k => `<option value="${k[0]}" ${k[0] === e.kind ? 'selected' : ''}>${k[1]} ${k[2]}</option>`).join('')}</select></label>
-    <div class="grid2"><label class="f">Date<input type="date" name="date" required value="${esc(e.date)}"></label><label class="f">Jusqu'au (facultatif)<input type="date" name="dateFin" value="${esc(e.dateFin)}"></label></div>
-    <div class="grid2"><label class="f">Début<input type="time" name="heure" value="${esc(e.heure)}"></label><label class="f">Fin<input type="time" name="fin" value="${esc(e.fin)}"></label></div>
-    <label class="f">Lieu<input name="lieu" maxlength="80" value="${esc(e.lieu)}" placeholder="ex. Stade municipal"></label>
+    <span class="eyebrow" style="margin-top:4px">L'événement dure</span><small class="muted sale-help">Pour une vente : c'est la période de commande (la boutique ouvre au début et ferme à la fin).</small>
+    <div class="grid2"><label class="f">Du<input type="date" name="date" required value="${esc(e.date)}"></label><label class="f">à<input type="time" name="heure" value="${esc(e.heure)}"></label></div>
+    <div class="grid2"><label class="f">Au<input type="date" name="dateFin" value="${esc(e.dateFin || e.date)}"></label><label class="f">à<input type="time" name="fin" value="${esc(e.fin)}"></label></div>
+    <label class="f f-lieu">Lieu (facultatif)<input name="lieu" maxlength="80" value="${esc(e.lieu)}" placeholder="ex. Stade municipal"><small class="muted">À remplir si les gens viennent sur place (marché, retrait, loto…). Inutile pour une vente en ligne livrée.</small></label>
     <label class="f">Description<textarea name="desc" maxlength="600" placeholder="Ce que les familles doivent savoir">${esc(e.desc)}</textarea></label>
     <label class="f">Infos pratiques<textarea name="infos" maxlength="1000" placeholder="Horaires d'ouverture, parking, matériel à prévoir…">${esc(e.infos)}</textarea></label>
     <span class="eyebrow" style="margin-top:4px">Onglets à activer</span>
     ${OPT_TABS.map(o => `<label class="opt-card"><input type="checkbox" name="tab_${o[0]}" ${e.tabs.includes(o[0]) ? 'checked' : ''} data-a="opt"><span><b>${o[1]} ${o[2]}</b><small>${o[3]}</small></span></label>`).join('')}
     <label class="f" id="unit" ${e.tabs.length ? '' : 'hidden'}>On compte en… (unité des produits)<input name="unite" maxlength="20" value="${esc(e.unite)}" placeholder="ex. sapins, brioches, colis"><small class="muted">Rempli tout seul d'après le nom quand c'est possible ; vide = « produits ».</small></label>
-    <div id="dep" class="grid2" ${e.tabs.includes('livraison') ? '' : 'hidden'}><label class="f">Lieu de départ des livraisons<input name="depLieu" maxlength="80" value="${esc(e.depart.lieu)}" placeholder="ex. GAEC des Prés"></label><label class="f">Heure de départ<input type="time" name="depHeure" value="${esc(e.depart.heure)}"></label></div>
+    ${(() => { const L0 = e.id ? livSlots(e) : [], lv = e.liv || (L0.length ? { du: L0[0].d, au: L0[L0.length - 1].d, de: L0[0].h1, a: L0[0].h2 } : {});
+      return `<div id="dep" class="card" style="padding:10px 12px;gap:8px" ${e.tabs.includes('livraison') ? '' : 'hidden'}><span class="eyebrow">🚚 Livraison</span>
+      <div class="grid2"><label class="f">Du<input type="date" name="livDu" value="${esc(lv.du || '')}"></label><label class="f">Au<input type="date" name="livAu" value="${esc(lv.au || '')}"></label></div>
+      <div class="grid2"><label class="f">De<input type="time" name="livDe" value="${esc(lv.de || '09:00')}"></label><label class="f">À<input type="time" name="livA" value="${esc(lv.a || '13:00')}"></label></div>
+      <small class="muted">Un créneau par jour est créé ; vous pourrez changer les heures d'un jour dans l'onglet 🛒 Vente. Sur un seul jour : même date deux fois.</small>
+      <div class="grid2"><label class="f">Départ des bénévoles (lieu)<input name="depLieu" maxlength="80" value="${esc(e.depart.lieu)}" placeholder="ex. GAEC des Prés"></label><label class="f">Rendez-vous<input type="time" name="depHeure" value="${esc(e.depart.heure)}"></label></div>
+      <small class="muted">Visible des bénévoles seulement (onglet Bénévoles), pas des clients.</small></div>`; })()}
     <span class="eyebrow" style="margin-top:4px">Responsable</span>
     ${(() => { const M = CTX.members ? CTX.members() : [{ uid: CTX.me.uid, nom: CTX.me.nom }], r = e.resp || e.by || CTX.me.uid, co = e.coresp || [];
       return `<label class="f">Responsable de l'événement<select name="resp">${M.map(m => `<option value="${m.uid}" ${m.uid === r ? 'selected' : ''}>${esc(m.nom)}${m.uid === CTX.me.uid ? ' (moi)' : ''}</option>`).join('')}</select><small class="muted">Il gère l'événement et reçoit les alertes (bénévoles à placer, tournées, absents).</small></label>
@@ -2016,8 +2040,22 @@ document.addEventListener('submit', async ev => {
       by: (old && old.by) || CTX.me.uid, byName: (old && old.byName) || CTX.me.nom, at: (old && old.at) || Date.now(), resp, coresp
     }));
     delete doc.id; if (!doc.date || !doc.titre) return;
+    if (!doc.dateFin) doc.dateFin = '';
+    if ((doc.dateFin || doc.date) + (doc.fin || '23:59') < doc.date + (doc.heure || '00:00')) { toast('La fin est avant le début : vérifie les dates et les heures.'); return; }
+    const livR = { du: g('livDu'), au: g('livAu') || g('livDu'), de: g('livDe'), a: g('livA') };
+    if (doc.tabs.includes('livraison') && livR.du) {
+      if (livR.au < livR.du) { toast('Livraison : la date de fin est avant la date de début.'); return; }
+      if (doc.kind === 'vente' && livR.du < (doc.dateFin || doc.date)) { toast('La livraison commence avant la fin des commandes : vérifie les dates.'); return; }
+      doc.liv = livR; }
+    if (doc.dateFin === doc.date) doc.dateFin = '';
     const wasPub = old && old.statut === 'publie';
     await CTX.set('clubev/' + id, doc);
+    if (doc.liv && doc.liv.du) { const raw = CTX.get('clubvente', id) || {}, SL = (raw.slots || []).slice(), days = dateBlock(doc.liv.du, doc.liv.au), oldL = old && old.liv, hrsChanged = !oldL || oldL.de !== doc.liv.de || oldL.a !== doc.liv.a, ords = raw.orders || [];
+      const keep = SL.filter(x => days.includes(x.d) || ords.some(o => o.slot === x.id));
+      days.forEach(d => { const x = keep.find(y => y.d === d); if (!x) keep.push({ id: uid(), d, h1: doc.liv.de || '09:00', h2: doc.liv.a || '13:00' }); else if (hrsChanged) { x.h1 = doc.liv.de || x.h1; x.h2 = doc.liv.a || x.h2; } });
+      const kept = keep.filter(x => !days.includes(x.d)).length;
+      await CTX.set('clubvente/' + id, Object.assign({}, raw, { slots: keep.sort((a, b) => (a.d + a.h1).localeCompare(b.d + b.h1)) }));
+      if (kept) toast(kept + ' créneau(x) hors des nouvelles dates gardé(s) car des commandes y sont rattachées.'); }
     V.sheet = null; V.view = 'event'; V.id = id; V.tab = old ? V.tab : 'benev';
     if (resp !== CTX.me.uid && (!old || (old.resp || old.by) !== resp)) await notifyTo(resp, `👤 Tu es responsable de l'événement « ${doc.titre} » (${fmtShort(doc.date)}).`, id);
     for (const u of coresp) if (u !== CTX.me.uid && !(old && (old.coresp || []).includes(u))) await notifyTo(u, `👥 Tu es co-responsable de l'événement « ${doc.titre} ».`, id);
