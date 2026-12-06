@@ -39,6 +39,7 @@ main{flex:1;padding:14px 14px 40px;display:flex;flex-direction:column;gap:14px}
 .small{font-size:.86rem}
 .banner{background:var(--accent-soft);border-radius:10px;padding:10px 12px;font-size:.9rem;display:flex;gap:8px;align-items:flex-start}
 .banner.info{background:#e7eefc}
+.banner.warn{background:#fdf0d5;color:#5a3d00}
 .btn{border:1.5px solid var(--ink);background:var(--surface);border-radius:999px;padding:9px 16px;font-weight:600;font-size:.95rem;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink)}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--ink)}
 .btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -166,7 +167,7 @@ select.mini{width:auto;font-size:.8rem;padding:2px 4px}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-02';
+const VERSION = 'evts-03';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -432,8 +433,8 @@ function tabVente(e){
 const VEH = [['citadine','🚗 Citadine',3], ['berline','🚙 Berline / break',8], ['suv','🚙 SUV / monospace',10], ['utilitaire','🚐 Utilitaire',15], ['remorque','🛻 Remorque / camion',30]];
 const CREW_COL = ['#1f6feb','#d4351c','#2e8540','#b8860b','#7b3fbf','#e36209','#0b7f86','#c0378a','#5a6b00','#6e4b2a','#2b3a67','#a50e5e'];
 const LV = { busy:'', open:{}, map:null };
-const livrGet = e => { const d = CTX.get('clublivr', e.id) || {}; return { depot: d.depot || { adr:'', lat:null, lon:null }, crews: d.crews || [], stops: d.stops || [], calc: d.calc || null }; };
-async function livrSave(e, L, msg){ await save('clublivr/' + e.id, { depot:L.depot, crews:L.crews, stops:L.stops, calc:L.calc }, msg); }
+const livrGet = e => { const d = CTX.get('clublivr', e.id) || {}; return { depot: d.depot || { adr:'', lat:null, lon:null }, crews: d.crews || [], stops: d.stops || [], calc: d.calc || null, left: d.left || [] }; };
+async function livrSave(e, L, msg){ await save('clublivr/' + e.id, { depot:L.depot, crews:L.crews, stops:L.stops, calc:L.calc, left:L.left || [] }, msg); }
 const vehOf = k => VEH.find(v => v[0] === k) || VEH[1];
 const R = d => d * Math.PI / 180;
 const hav = (a, b) => { const dl = R(b.lat - a.lat), dn = R(b.lon - a.lon), x = Math.sin(dl/2)**2 + Math.cos(R(a.lat))*Math.cos(R(b.lat))*Math.sin(dn/2)**2; return 12742 * Math.asin(Math.sqrt(x)); };
@@ -508,39 +509,51 @@ async function solve(e, L, onlyCrew){
   if (sweep.length) { let gi = 0, gmax = -1; for (let k = 0; k < sweep.length; k++) { const a1 = ang(sweep[k]), a0 = k ? ang(sweep[k-1]) : ang(sweep[sweep.length-1]) - 2*Math.PI; if (a1 - a0 > gmax) { gmax = a1 - a0; gi = k; } }
     const rot = sweep.slice(gi).concat(sweep.slice(0, gi)); sweep.length = 0; rot.forEach(x => sweep.push(x)); }
   const qOf = x => +x.qty || 1;
-  /* découpe d'un équipage en tours + ordre des arrêts ; renvoie trips (ids) et minutes */
-  const plan = (c, mine) => {
-    mine = mine.slice().sort((a, b) => ang(a) - ang(b)); const cap = +c.cap, groups = []; let g = [], load = 0;
-    for (const s of mine) { const q = qOf(s); if (load + q > cap && g.length) { groups.push(g); g = []; load = 0; } g.push(s); load += q; }
-    if (g.length) groups.push(g);
-    const far = gr => gr.reduce((m, s) => Math.max(m, M[0][idx[s.id]]), 0); groups.sort((a, b) => far(a) - far(b));
-    const trips = groups.map((gr, k) => routeTrip(gr.map(s => idx[s.id]), M, k < groups.length - 1).map(i => pts[i].id));
-    let t = 0; trips.forEach((tr, k) => { t += tripCost(tr.map(ix), M, k < trips.length - 1) + tr.length * STOP_MIN; });
-    return { trips, min: t };
-  };
-  let best = null;
+  /* une seule tournée par équipage : jamais plus d'articles que la capacité du véhicule */
+  const plan = (c, mine) => { const r = routeTrip(mine.map(s => idx[s.id]), M, false); return { trips: r.length ? [r.map(i => pts[i].id)] : [], min: tripCost(r, M, false) + r.length * STOP_MIN, idsM: r }; };
+  const loadOf = A => A.reduce((a, x) => a + qOf(x), 0);
+  let best = null, left = [];
   if (onlyCrew) {
-    const res = {}; crews.forEach(c => { const mine = ok.filter(s => s.crew === c.id); if (c.id === onlyCrew) res[c.id] = Object.assign(plan(c, mine), { mine }); });
+    const res = {}; crews.forEach(c => { if (c.id === onlyCrew) { const mine = ok.filter(s => s.crew === c.id); res[c.id] = Object.assign(plan(c, mine), { mine }); } });
     best = { res };
   } else {
-    /* répartition par secteurs : poids = capacité, puis ajustés pour équilibrer les durées (6 essais, on garde le meilleur) */
-    let w = crews.map(c => +c.cap);
-    for (let it = 0; it < 8; it++) {
-      const W = w.reduce((a, b) => a + b, 0), Q = sweep.reduce((a, x) => a + qOf(x), 0) + pinned.reduce((a, x) => a + qOf(x), 0);
-      const assign = crews.map(c => pinned.filter(s => s.pin === c.id));
-      let ci = 0, acc = 0, cum = Q * w[0] / W; const pinQ = assign.map(A => A.reduce((a, x) => a + qOf(x), 0));
-      for (const s of sweep) {
-        while (ci < crews.length - 1 && acc + pinQ[ci] + qOf(s) / 2 > cum) { acc += pinQ[ci]; ci++; cum += Q * w[ci] / W; }
-        let k = ci; if (qOf(s) > +crews[k].cap) { const alt = crews.map((c, j) => [c, j]).filter(([c]) => +c.cap >= qOf(s)).sort((a, b) => +a[0].cap - +b[0].cap)[0]; if (alt) k = alt[1]; }
-        assign[k].push(s); acc += qOf(s);
+    /* 1. balayage autour du départ : chaque équipage prend les adresses voisines jusqu'à remplir son véhicule.
+          On essaie plusieurs points de départ du balayage et plusieurs ordres d'équipages, on garde le meilleur. */
+    const orders = [crews.slice(), crews.slice().sort((a, b) => +b.cap - +a.cap), crews.slice().sort((a, b) => +a.cap - +b.cap)];
+    const n = sweep.length, starts = n ? Array.from({ length: Math.min(16, n) }, (_, k) => Math.floor(k * n / Math.min(16, n))) : [0];
+    const score = res => { let mx = 0, sum = 0; Object.values(res).forEach(r => { mx = Math.max(mx, r.min); sum += r.min; }); return mx + 0.25 * sum; };
+    for (const ord of orders) for (const st of starts) {
+      const seq = sweep.slice(st).concat(sweep.slice(0, st)), A = {}; ord.forEach(c => { A[c.id] = pinned.filter(s => s.pin === c.id); });
+      const rest = []; let ci = 0;
+      for (const s of seq) {
+        let placed = false;
+        for (let k = ci; k < ord.length; k++) { const c = ord[k]; if (loadOf(A[c.id]) + qOf(s) <= +c.cap) { A[c.id].push(s); placed = true; ci = k; break; } }
+        if (!placed) { const c = ord.find(c => loadOf(A[c.id]) + qOf(s) <= +c.cap); if (c) A[c.id].push(s); else rest.push(s); }
       }
-      const res = {}; let mx = 0; crews.forEach((c, j) => { res[c.id] = Object.assign(plan(c, assign[j]), { mine: assign[j] }); mx = Math.max(mx, res[c.id].min); });
-      if (!best || mx < best.mx) best = { res, mx };
-      const avg = crews.reduce((a, c) => a + res[c.id].min, 0) / crews.length;
-      w = w.map((x, j) => Math.max(0.05, x * Math.pow(avg / Math.max(1, res[crews[j].id].min), 0.8)));
+      const res = {}; ord.forEach(c => { res[c.id] = Object.assign(plan(c, A[c.id]), { mine: A[c.id] }); });
+      const sc = score(res) + rest.length * 1000;
+      if (!best || sc < best.sc) best = { res, sc, rest };
     }
+    /* 2. amélioration : déplacer une adresse vers un autre équipage s'il a de la place et si ça raccourcit */
+    const res = best.res;
+    for (let pass = 0; pass < 3; pass++) {
+      let moved = false;
+      for (const c of crews) for (const s of res[c.id].mine.slice()) {
+        if (s.pin) continue;
+        const without = res[c.id].mine.filter(x => x !== s), pa = plan(c, without), gain = res[c.id].min - pa.min;
+        let bestMove = null;
+        for (const d of crews) { if (d === c || loadOf(res[d.id].mine) + qOf(s) > +d.cap) continue;
+          const pb = plan(d, res[d.id].mine.concat([s])), cost = pb.min - res[d.id].min;
+          if (cost < gain - 0.5 && Math.max(pa.min, pb.min) <= Math.max(res[c.id].min, res[d.id].min) + 1 && (!bestMove || cost - gain < bestMove.delta)) bestMove = { d, pb, delta: cost - gain }; }
+        if (bestMove) { res[c.id] = Object.assign(pa, { mine: without }); res[bestMove.d.id] = Object.assign(bestMove.pb, { mine: res[bestMove.d.id].mine.concat([s]) }); moved = true; }
+      }
+      if (!moved) break;
+    }
+    left = best.rest;
   }
+  L.stops.forEach(s => { if (left.includes(s)) { s.crew = null; s.pin = null; } });
   for (const c of crews) { const r = best.res[c.id]; if (!r) continue; c.trips = r.trips; c.tripOk = 0; c.started = {}; r.mine.forEach(s => { s.crew = c.id; }); }
+  L.left = left.map(s => s.id);
   /* temps et distances par équipage */
   for (const c of crews) { let t = 0; (c.trips || []).forEach((tr, k) => { t += tripCost(tr.map(ix).filter(Boolean), M, k < c.trips.length - 1) + tr.length * STOP_MIN; }); c.min = Math.round(t); c.load = (c.trips || []).flat().reduce((s, id) => { const x = L.stops.find(y => y.id === id); return s + (x ? (+x.qty || 1) : 0); }, 0); }
   L.calc = { at: Date.now(), mode, n: ok.length };
@@ -556,11 +569,11 @@ function demoData(e, L, nStops, nCrews){
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const pick = A => A[Math.floor(rnd() * A.length)];
   L.depot = { adr: 'GAEC des Prés, Neuville-sur-Saône (démo)', lat: 45.8762, lon: 4.8405 };
-  L.stops = []; for (let i = 0; i < nStops; i++) { const d = 0.6 + rnd() * 8.5, a = rnd() * 2 * Math.PI, q = rnd() < 0.82 ? 1 : 2, big = rnd() < 0.35;
+  L.stops = []; for (let i = 0; i < nStops; i++) { const d = 0.6 + rnd() * 8.5, a = rnd() * 2 * Math.PI, q = rnd() < 0.92 ? 1 : 2, big = rnd() < 0.35;
     L.stops.push({ id: uid(), prenom: pick(PRENOMS), nom: pick(NOMS), adr: (1 + Math.floor(rnd() * 80)) + ' ' + pick(RUES) + ', ' + pick(VILLES), tel: '06 ' + [0,0,0,0].map(() => pad(Math.floor(rnd() * 100))).join(' '),
       qty: q, detail: q + ' × sapin ' + (big ? '2 m' : '1,50 m'), note: rnd() < 0.15 ? 'Code portail 1' + Math.floor(rnd() * 900 + 100) : '', lat: L.depot.lat + d / 111 * Math.sin(a), lon: L.depot.lon + d / (111 * Math.cos(R(L.depot.lat))) * Math.cos(a), geo: 'demo', st: 'todo' }); }
   const ins = insOf(e.id).filter(x => { const c = e.creneaux.find(y => y.id === x.cr); return c && c.poste === 'livraison'; });
-  const caps = [3, 8, 10, 15, 8, 10, 3, 15, 8, 10, 8, 10];
+  const caps = [3, 8, 10, 15, 12, 10, 15, 15, 10, 15, 8, 10];
   L.crews = []; for (let i = 0; i < nCrews; i++) { const m = ins[i] ? ins[i].nom : pick(PRENOMS) + ' ' + pick(NOMS); const cap = caps[i % caps.length];
     L.crews.push({ id: uid(), nom: 'Équipage ' + (i + 1), membres: [m], veh: cap <= 3 ? 'citadine' : cap <= 8 ? 'berline' : cap <= 10 ? 'suv' : 'utilitaire', cap, color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }); }
   L.calc = null;
@@ -601,7 +614,7 @@ function tabLivraison(e){
   if (!crews.length) b += `<p class="muted small">Pas encore d'équipage. Ceux qui se sont inscrits sur un créneau 🚚 Livraison apparaissent dans « Créer les équipages ».</p>`;
   crews.forEach(c => { const v = vehOf(c.veh), mine = stops.filter(s => s.crew === c.id), ok = mine.filter(s => s.st !== 'todo').length;
     b += `<div class="crew" style="--cc:${c.color}"><div class="crew-h"><span class="dot"></span><b>${esc(c.nom)}</b><small>${esc((c.membres || []).join(', ') || 'à compléter')}</small></div>
-      <div class="row small" style="gap:8px"><span>${v[1]} · <b>${+c.cap}</b> places</span>${c.trips && c.trips.length ? `<span>${mine.length} adresses · ${c.load || 0} articles · ${c.trips.length} tour${c.trips.length > 1 ? 's' : ''} · ≈ ${fmtMin(c.min || 0)}${e.depart.heure ? ' → retour vers ' + addMin(e.depart.heure, c.min || 0) : ''}</span>` : ''}${mine.length ? `<span class="pill ${ok === mine.length ? 'ok' : ''}">${ok}/${mine.length}</span>` : ''}</div>
+      <div class="row small" style="gap:8px"><span>${v[1]} · <b>${+c.cap}</b> places</span>${c.trips && c.trips.length ? `<span>${mine.length} adresses · <b>${c.load || 0}/${+c.cap}</b> articles · ≈ ${fmtMin(c.min || 0)}${e.depart.heure ? ' → dernière livraison vers ' + addMin(e.depart.heure, c.min || 0) : ''}</span>` : ''}${mine.length ? `<span class="pill ${ok === mine.length ? 'ok' : ''}">${ok}/${mine.length}</span>` : ''}</div>
       <div class="row" style="gap:6px">${c.trips && c.trips.length ? `<button type="button" class="btn sm pri" data-a="lvgo" data-c="${c.id}">🚀 Démarrer la tournée</button><button type="button" class="btn sm ghost" data-a="lvlist" data-c="${c.id}">${LV.open[c.id] ? '▲ Masquer' : '▼ Voir'} les arrêts</button>` : ''}
       ${ed ? `<button type="button" class="btn sm ghost" data-a="lvcedit" data-c="${c.id}">✏️</button><button type="button" class="x" data-a="lvcdel" data-c="${c.id}" aria-label="Supprimer l'équipage">🗑️</button>` : ''}</div>`;
     if (LV.open[c.id]) b += crewStops(e, L, c);
@@ -613,7 +626,7 @@ function tabLivraison(e){
     b += V.lvCrewForm ? crewForm(e, L, V.lvCrewForm === 'new' ? null : crews.find(c => c.id === V.lvCrewForm)) : `<div class="row" style="gap:6px">
       ${freeIns.length ? `<button type="button" class="btn sm" data-a="lvcauto">👥 Créer les équipages (${freeIns.length} inscrit${freeIns.length > 1 ? 's' : ''} sans équipage)</button>` : ''}
       <button type="button" class="btn sm ghost" data-a="lvcnew">＋ Équipage</button></div>
-      <p class="muted small">Capacité = nombre d'articles qui rentrent dans le véhicule (ex. 3 sapins dans une citadine, 15 dans un utilitaire). Un équipage peut faire plusieurs tours : il revient au départ recharger.</p>`;
+      <p class="muted small">Capacité = nombre d'articles qui rentrent dans le véhicule (ex. 3 sapins dans une citadine, 15 dans un utilitaire). Un équipage ne prend jamais plus que sa capacité : si tu changes un véhicule, les tournées se recalculent.</p>`;
   }
   b += `</section>`;
   /* adresses */
@@ -631,7 +644,8 @@ function tabLivraison(e){
     b += `<section class="card"><span class="eyebrow">🧮 Tournées</span>
       ${L.calc ? `<p class="small">Calculées ${new Date(L.calc.at).toLocaleString('fr-FR', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })} · ${L.calc.mode === 'route' ? 'temps de trajet routiers' : 'temps estimés à vol d\'oiseau × 1,35 (calcul routier indisponible)'} · ${STOP_MIN} min par arrêt</p>` : '<p class="small">Répartition automatique par secteurs, selon la place dans chaque véhicule, puis ordre des arrêts le plus court (sans allers-retours). Les adresses déplacées à la main restent à leur équipage.</p>'}
       ${ed ? `<button type="button" class="btn pri" data-a="lvsolve" ${LV.busy ? 'disabled' : ''}>${L.calc ? '🔄 Recalculer les tournées' : '🧮 Calculer les tournées'}</button>` : ''}
-      ${Q > C ? `<p class="small">ℹ️ ${Q} articles pour ${C} places : certains équipages feront ${Math.ceil(Q / C)} tours (retour au départ pour recharger).</p>` : ''}
+      ${Q > C ? `<div class="banner warn">⚠️ <span><b>${Q} articles pour ${C} places</b> : il manque ${Q - C} place${Q - C > 1 ? 's' : ''}. Ajoute un équipage ou un plus grand véhicule ; sinon les adresses en trop restent « sans équipage ».</span></div>` : ''}
+      ${(L.left || []).length ? `<div class="banner warn">📦 <span><b>${L.left.length} adresse${L.left.length > 1 ? 's' : ''} sans équipage</b> (plus de place dans les véhicules) : ${L.left.map(id => L.stops.find(x => x.id === id)).filter(Boolean).slice(0, 8).map(x => esc(x.prenom + ' ' + x.nom)).join(', ')}${L.left.length > 8 ? '…' : ''}</span></div>` : ''}
       <div id="lv-map" class="lv-map"></div><div class="row small" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm ${V.lvFocus ? 'ghost' : 'pri'}" data-a="lvfocus" data-c="">Tous</button>${crews.map(c => `<button type="button" class="btn sm ${V.lvFocus === c.id ? 'pri' : 'ghost'}" data-a="lvfocus" data-c="${c.id}"><span class="dot" style="background:${c.color}"></span> ${esc(c.nom)}</button>`).join('')}</div></section>`;
   }
   b += `<section class="card"><span class="eyebrow">⚙️ GPS</span><div class="row" style="gap:6px">${['waze','gmaps','apple'].map(k => `<button type="button" class="btn sm ${gpsPref() === k ? 'pri' : 'ghost'}" data-a="lvgps" data-k="${k}">${gpsName(k)}</button>`).join('')}</div>
@@ -727,7 +741,7 @@ async function livrClick(a, t, e){
   if (a === 'lvcnew') { V.lvCrewForm = 'new'; render(); return true; }
   if (a === 'lvcedit') { V.lvCrewForm = t.dataset.c; render(); return true; }
   if (a === 'lvcx') { V.lvCrewForm = null; render(); return true; }
-  if (a === 'lvcdel') { L.crews = L.crews.filter(c => c.id !== t.dataset.c); L.stops.forEach(s => { if (s.crew === t.dataset.c) { s.crew = null; s.pin = null; } }); L.calc = null; await livrSave(e, L, 'Équipage supprimé : recalcule les tournées.'); return true; }
+  if (a === 'lvcdel') { L.crews = L.crews.filter(c => c.id !== t.dataset.c); L.stops.forEach(s => { if (s.crew === t.dataset.c) { s.crew = null; s.pin = null; } }); if (L.calc && L.crews.length && await solve(e, L)) { LV.busy = ''; await livrSave(e, L, 'Équipage supprimé : tournées recalculées.'); return true; } LV.busy = ''; L.calc = null; await livrSave(e, L, 'Équipage supprimé.'); return true; }
   if (a === 'lvcauto') { const ins = insOf(e.id).filter(x => { const c = e.creneaux.find(y => y.id === x.cr); return c && c.poste === 'livraison'; }); const used = new Set(L.crews.flatMap(c => c.membres || []));
     ins.filter(x => !used.has(x.nom)).forEach(x => { const i = L.crews.length; L.crews.push({ id: uid(), nom: 'Équipage ' + (i + 1), membres: [x.nom], veh: 'berline', cap: 8, color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }); });
     await livrSave(e, L, '👥 Équipages créés : règle le véhicule et la capacité de chacun.'); return true; }
@@ -746,7 +760,9 @@ async function livrChange(t, e){
   if (!e) return false;
   if (t.dataset.a === 'lvauto') { try { localStorage.setItem('mvc-gps-auto', t.checked ? '1' : '0'); } catch(er){} return true; }
   if (t.dataset.a === 'lvveh') { const f = t.form; if (f && f.cap) f.cap.value = t.selectedOptions[0].dataset.cap; return true; }
-  if (t.dataset.a === 'lvmove' && t.value) { const L = livrGet(e), s = L.stops.find(x => x.id === t.dataset.s); const from = s.crew; s.crew = t.value; s.pin = t.value;
+  if (t.dataset.a === 'lvmove' && t.value) { const L = livrGet(e), s = L.stops.find(x => x.id === t.dataset.s), to = L.crews.find(c => c.id === t.value); const used = L.stops.filter(x => x.crew === to.id && x.st === 'todo').reduce((a, x) => a + (+x.qty || 1), 0);
+    if (used + (+s.qty || 1) > +to.cap) { toast(`${to.nom} est plein (${used}/${to.cap}) : déplace d'abord une de ses adresses.`); t.value = ''; return true; }
+    const from = s.crew; s.crew = t.value; s.pin = t.value;
     const okA = await solve(e, L, t.value); if (okA && from) await solve(e, L, from); LV.busy = ''; await livrSave(e, L, 'Adresse déplacée : les deux tournées sont réordonnées.'); return true; }
   return false;
 }
@@ -761,7 +777,7 @@ async function livrSubmit(f, e){
   if (f.id === 'f-crew') { const membres = g('membres').split(',').map(x => x.trim()).filter(Boolean), cap = Math.max(1, Math.min(60, +g('cap') || 1));
     if (f.dataset.c) { const c = L.crews.find(x => x.id === f.dataset.c); Object.assign(c, { nom: g('nom') || c.nom, veh: g('veh'), cap, membres }); }
     else { const i = L.crews.length; L.crews.push({ id: uid(), nom: g('nom') || 'Équipage ' + (i + 1), veh: g('veh'), cap, membres, color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }); }
-    V.lvCrewForm = null; await livrSave(e, L, 'Équipage enregistré.'); return true; }
+    V.lvCrewForm = null; if (L.calc && L.stops.length) { if (await solve(e, L)) { LV.busy = ''; await livrSave(e, L, 'Équipage enregistré : tournées recalculées.'); return true; } LV.busy = ''; } await livrSave(e, L, 'Équipage enregistré.'); return true; }
   return false;
 }
 
