@@ -267,7 +267,7 @@ h1,h2,h3{letter-spacing:-.015em;font-weight:700}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-28';
+const VERSION = 'evts-29';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -695,10 +695,8 @@ function datesCard(e, S){
   const ed = CTX.canEdit, st = shopState(S);
   const L = S.modes.liv;
   let b = `<section class="card"><span class="eyebrow">📅 Remise, dates et créneaux</span>
-    ${ed ? `<span class="small"><b>Remise des commandes</b> (c'est vous qui décidez, pas le client)</span><div style="display:flex;flex-direction:column;gap:6px">
-      <label class="opt-card"><input type="radio" name="vt-remise" data-a="vtremise" value="liv" ${L ? 'checked' : ''}><span><b>🚚 Livraison à domicile</b><small>Tout le monde est livré : adresse obligatoire, tournées, GPS.</small></span></label>
-      <label class="opt-card"><input type="radio" name="vt-remise" data-a="vtremise" value="ret" ${L ? '' : 'checked'}><span><b>🏠 Retrait sur place</b><small>Chacun vient chercher sa commande (brioches, marché de Noël…).</small></span></label></div>`
-      : `<p class="small">${L ? '🚚 Livraison à domicile' : '🏠 Retrait sur place'}</p>`}
+    ${L ? `<p class="small" style="margin:0">🚚 <b>Livraison à domicile</b> : tout le monde est livré (adresse obligatoire, tournées, GPS).${ed ? ' Pour repasser en retrait sur place : ✏️ Modifier → décocher 🚚 Livraison.' : ''}</p>`
+      : `<p class="small" style="margin:0">🏠 <b>Retrait sur place</b> : chacun vient chercher sa commande. Pas de livraison, pas de tournées.${ed ? ' Si vous livrez à domicile : ✏️ Modifier → cocher 🚚 Livraison.' : ''}</p>`}
     <p class="small">🛒 Commandes <b>${esc(periodTxt(S) || 'sans date limite')}</b> · <span class="pill ${st === 'ouvert' ? 'ok' : st === 'avant' ? '' : 'need'}">${st === 'ouvert' ? 'boutique ouverte' : st === 'avant' ? 'pas encore ouverte' : 'commandes closes'}</span></p>`;
   if (ed && !S._sale) b += `<div class="grid2"><label class="f">Commandes du<input type="date" data-a="vtouv" value="${esc(S.ouv)}"></label><label class="f">au<input type="date" data-a="vtfin" value="${esc(S.fin)}"></label></div>`;
   else if (ed) b += `<p class="small muted" style="margin:0">La période de commande = les dates de l'événement : à changer avec <button type="button" class="linkbtn" data-a="edit" data-id="${e.id}">✏️ Modifier</button>${L ? ' (avec les jours de livraison et le départ des bénévoles)' : ''}.</p>`;
@@ -723,10 +721,10 @@ const sold = (S, id) => S.orders.reduce((t, o) => t + o.lignes.filter(l => l.a =
 function tabVente(e){
   const S = venteGet(e), ed = CTX.canEdit, O = S.orders;
   const tot = O.reduce((t, o) => t + ordTotal(S, o), 0), paid = O.filter(o => o.paid).reduce((t, o) => t + ordTotal(S, o), 0), q = O.reduce((t, o) => t + ordQty(o), 0), liv = O.filter(o => o.mode === 'liv').length;
-  let b = `<div class="kpis"><div class="kpi"><b>${O.length}</b><small>commandes</small></div><div class="kpi"><b>${q}</b><small>articles</small></div><div class="kpi"><b>${eur(tot)}</b><small>dont ${eur(paid)} payés</small></div><div class="kpi"><b>${liv}</b><small>à livrer · ${O.length - liv} au retrait</small></div></div>`;
+  let b = `<div class="kpis"><div class="kpi"><b>${O.length}</b><small>commandes</small></div><div class="kpi"><b>${q}</b><small>articles</small></div><div class="kpi"><b>${eur(tot)}</b><small>dont ${eur(paid)} payés</small></div>${livOn(e) ? `<div class="kpi"><b>${liv}</b><small>à livrer · ${O.length - liv} au retrait</small></div>` : `<div class="kpi"><b>${O.length}</b><small>au retrait</small></div>`}</div>`;
   /* boutique */
   b += `<section class="card"><span class="eyebrow">🛍️ Boutique</span><p class="small">Les familles et les clients extérieurs commandent <b>sans compte</b>, depuis un lien ou un QR code. ${periodTxt(S) ? 'Commandes <b>' + esc(periodTxt(S)) + '</b>.' : ''}</p>
-    ${ed ? `<label class="opt-card"><input type="checkbox" data-a="vtprepay" ${S.prepay ? 'checked' : ''}><span><b>💳 Paiement obligatoire à la commande</b><small>Le client paie en commandant : pas de « je paierai à la livraison », toutes les commandes sont payées d'avance, rien à encaisser pendant les tournées.</small></span></label>` : S.prepay ? '<p class="small">💳 Paiement à la commande.</p>' : ''}
+    ${ed ? `<label class="opt-card"><input type="checkbox" data-a="vtprepay" ${S.prepay ? 'checked' : ''}><span><b>💳 Paiement obligatoire à la commande</b><small>${livOn(e) ? 'Le client paie en commandant : pas de « je paierai à la livraison », toutes les commandes sont payées d\'avance, rien à encaisser pendant les tournées.' : 'Le client paie en commandant : pas de « je paierai au retrait », toutes les commandes sont payées d\'avance.'}</small></span></label>` : S.prepay ? '<p class="small">💳 Paiement à la commande.</p>' : ''}
     <div class="row" style="gap:6px"><button type="button" class="btn sm pri" data-a="vtshop">🛍️ Ouvrir la boutique</button>${ed ? '<button type="button" class="btn sm ghost" data-a="vtlink">📤 Lien et QR code</button>' : ''}</div>
     ${VT.link ? `<div class="sharebox"><div id="vt-qr" class="qr"></div><span class="small">${esc(VT.link)}</span><div class="row" style="gap:6px"><button type="button" class="btn sm ghost" data-a="vtcp">Copier</button><a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('🛒 ' + e.titre + ' : commandez ici ' + VT.link)}">WhatsApp</a><button class="x" data-a="vtlinkx">✕</button></div>
       <span class="small muted">Dans cette démo, les commandes restent sur le téléphone qui les passe. Une fois le module branché dans l'appli, elles arrivent ici pour tout le monde.</span></div>` : ''}</section>`;
@@ -2150,7 +2148,7 @@ function renderSheet(){
     <label class="f">Infos pratiques<textarea name="infos" maxlength="1000" placeholder="Horaires d'ouverture, parking, matériel à prévoir…">${esc(e.infos)}</textarea></label>
     <span class="eyebrow" style="margin-top:4px">Onglets à activer</span>
     ${OPT_TABS.map(o => `<label class="opt-card"><input type="checkbox" name="tab_${o[0]}" ${e.tabs.includes(o[0]) ? 'checked' : ''} data-a="opt"><span><b>${o[1]} ${o[2]}</b><small>${o[3]}</small></span></label>`).join('')}
-    <label class="f" id="unit" ${e.tabs.length ? '' : 'hidden'}>On compte en… (unité des produits)<input name="unite" maxlength="20" value="${esc(e.unite)}" placeholder="ex. sapins, brioches, colis"><small class="muted">Rempli tout seul d'après le nom quand c'est possible ; vide = « produits ».</small></label>
+    <label class="f" id="unit" ${e.tabs.includes('vente') || e.tabs.includes('livraison') ? '' : 'hidden'}>On compte en… (unité des produits)<input name="unite" maxlength="20" value="${esc(e.unite)}" placeholder="ex. sapins, brioches, colis"><small class="muted">Rempli tout seul d'après le nom quand c'est possible ; vide = « produits ».</small></label>
     ${(() => { const L0 = e.id ? livSlots(e) : [], lv = e.liv || (L0.length ? { du: L0[0].d, au: L0[L0.length - 1].d, de: L0[0].h1, a: L0[0].h2 } : {});
       return `<div id="dep" class="card" style="padding:10px 12px;gap:8px" ${e.tabs.includes('livraison') ? '' : 'hidden'}><span class="eyebrow">🚚 Livraison</span>
       <div class="grid2"><label class="f">Du<input type="date" name="livDu" value="${esc(lv.du || '')}"></label><label class="f">Au<input type="date" name="livAu" value="${esc(lv.au || '')}"></label></div>
