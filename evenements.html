@@ -150,6 +150,14 @@ ol.stops li.ok span{opacity:.45;text-decoration:line-through}ol.stops li.abs spa
 select.mini{width:auto;font-size:.8rem;padding:2px 4px}
 .drive-top{background:var(--cc);color:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
 .drive-top span{opacity:.85;font-size:.9rem}.drive-top .prog{height:8px;background:rgba(255,255,255,.3);border-radius:4px;overflow:hidden}.drive-top .prog i{display:block;height:100%;background:#fff}
+.nv-wrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line)}.nv-map{height:34vh;min-height:220px;background:#e8ecf2}
+body:has(.nv-wrap) .drive-top{padding:8px 12px;gap:2px}body:has(.nv-wrap) .drive-top span{display:none}body:has(.nv-wrap) .drive-card h2{font-size:1.35rem}body:has(.nv-wrap) .drive-card .addr{font-size:1rem}body:has(.nv-wrap) .drive-card{gap:7px;padding-top:10px;padding-bottom:10px}body:has(.nv-wrap) main{gap:8px}
+.nv-ban{position:absolute;left:8px;right:8px;top:8px;z-index:500;display:flex;gap:10px;align-items:center;background:#0b6b3a;color:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 4px 14px rgba(0,0,0,.25)}.nv-ban:empty{display:none}
+.nv-ban.arr{background:var(--gold,#d4af37);color:#1b2333}.nv-ban b{display:block;font-size:1.05rem;line-height:1.25}.nv-ban small{display:block;opacity:.9;font-size:.82rem;margin-top:2px}.nv-ar{font-size:2.2rem!important;line-height:1;min-width:38px;text-align:center}
+.nv-tools{position:absolute;right:8px;bottom:22px;z-index:500;display:flex;flex-direction:column;gap:6px}.nv-tools button{width:42px;height:42px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:1.15rem}.nv-tools button.on{background:#1a73e8;color:#fff}
+.nv-me{width:26px;height:26px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.25);position:relative}.nv-me:after{content:'';position:absolute;left:50%;top:-9px;margin-left:-6px;border:6px solid transparent;border-bottom:9px solid #1a73e8}
+.nv-dest{font-size:26px;line-height:30px;text-align:center}.nv-ext summary{cursor:pointer;color:var(--muted,#667)}.nv-ext[open]{position:absolute;right:14px;background:#fff;z-index:600;padding:8px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.gps3.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.done-card h2{font-size:1.8rem}
 .drive-card{gap:10px}.drive-card h2{margin:0;font-size:1.6rem}.drive-card .addr{font-size:1.15rem;font-weight:600;margin:0}
 .btn.big{padding:14px 16px;font-size:1.1rem;justify-content:center;text-align:center}
 
@@ -201,7 +209,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-08b';
+const VERSION = 'evts-09';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -362,6 +370,7 @@ function render(){
     <main>${bellPanel()}${body}</main>`;
   renderSheet();
   sigInit(); qrInit(); vtQrInit();
+  if (V.view === 'drive' && evGet(V.id)) setTimeout(() => navInit(evGet(V.id)), 30); else if (NAV.map || NAV.watch != null || NAV.sim) navStop();
   { const pv = document.getElementById('pm-prev'); if (pv && !pv.getAttribute('src') && V.id) promoRefresh(evGet(V.id)); }
   if (V.view === 'event' && V.tab === 'livraison' && document.getElementById('lv-map')) setTimeout(() => drawMap(evGet(V.id)), 30); else if (LV.map) { try { LV.map.remove(); } catch(er){} LV.map = null; }
 }
@@ -730,15 +739,15 @@ const hav = (a, b) => { const dl = R(b.lat - a.lat), dn = R(b.lon - a.lon), x = 
 const ROAD = 1.35, KMH = 32, STOP_MIN = 3;
 const fmtMin = m => m < 60 ? Math.round(m) + ' min' : Math.floor(m/60) + ' h ' + String(Math.round(m % 60)).padStart(2,'0');
 const addMin = (hhmm, m) => { const b = hm(hhmm); if (b == null) return ''; const t = Math.round(b + m); return pad(Math.floor(t/60) % 24) + ':' + pad(t % 60); };
-const gpsPref = () => { try { return localStorage.getItem('mvc-gps') || 'waze'; } catch(e){ return 'waze'; } };
+const gpsPref = () => { try { return localStorage.getItem('mvc-gps') || 'app'; } catch(e){ return 'app'; } };   /* evts-09 : GPS intégré par défaut */
 const gpsAuto = () => { try { return localStorage.getItem('mvc-gps-auto') !== '0'; } catch(e){ return true; } };
 const gpsUrl = (p, kind) => { const k = kind || gpsPref(), ll = p.lat + ',' + p.lon;
   return k === 'gmaps' ? 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + ll
     : k === 'apple' ? 'https://maps.apple.com/?dirflg=d&daddr=' + ll : 'https://waze.com/ul?navigate=yes&ll=' + ll; };
-const gpsName = k => ({ waze:'Waze', gmaps:'Google Maps', apple:'Plans' })[k || gpsPref()];
-function gpsBtns(p, lbl){ const k = gpsPref(); return `<div class="gpsrow"><span class="small muted">${esc(lbl || '🧭 Y aller avec')}</span><div class="gps3">${[['waze', 'Waze'], ['gmaps', 'Google Maps'], ['apple', 'Plans (iPhone)']].map(([x, n]) => `<a class="btn ${x === k ? 'pri' : 'ghost'}" href="${esc(gpsUrl(p, x))}" target="_blank" rel="noopener" data-a="lvgpsuse" data-k="${x}">${n}</a>`).join('')}</div></div>`; }
-function gpsChoice(){ return `<div class="gpsrow"><span class="small muted">Mon GPS (ouvert automatiquement à chaque adresse)</span><div class="gps3">${[['waze', 'Waze'], ['gmaps', 'Google Maps'], ['apple', 'Plans (iPhone)']].map(([x, n]) => `<button type="button" class="btn sm ${x === gpsPref() ? 'pri' : 'ghost'}" data-a="lvgps" data-k="${x}">${n}</button>`).join('')}</div></div>`; }
-function openGps(p){ if (!p || p.lat == null) { toast('Adresse non localisée.'); return; } window.open(gpsUrl(p), '_blank'); }
+const gpsName = k => ({ app:'GPS de l\'appli', waze:'Waze', gmaps:'Google Maps', apple:'Plans' })[k || gpsPref()];
+function gpsBtns(p, lbl){ if (!p || p.lat == null) return ''; const k = gpsPref(); return `<div class="gpsrow"><span class="small muted">${esc(lbl || '🧭 Y aller avec')}</span><div class="gps3">${[['waze', 'Waze'], ['gmaps', 'Google Maps'], ['apple', 'Plans (iPhone)']].map(([x, n]) => `<a class="btn ${x === k ? 'pri' : 'ghost'}" href="${esc(gpsUrl(p, x))}" target="_blank" rel="noopener" data-a="lvgpsuse" data-k="${x}">${n}</a>`).join('')}</div></div>`; }
+function gpsChoice(){ return `<div class="gpsrow"><span class="small muted">Mon GPS</span><div class="gps3 g4">${[['app', '🧭 Intégré'], ['waze', 'Waze'], ['gmaps', 'Google Maps'], ['apple', 'Plans (iPhone)']].map(([x, n]) => `<button type="button" class="btn sm ${x === gpsPref() ? 'pri' : 'ghost'}" data-a="lvgps" data-k="${x}">${n}</button>`).join('')}</div></div>`; }
+function openGps(p){ if (gpsPref() === 'app') return; if (!p || p.lat == null) { toast('Adresse non localisée.'); return; } window.open(gpsUrl(p), '_blank'); }
 
 /* ---------- géocodage (Base Adresse Nationale) ---------- */
 async function geocode(q){
@@ -946,8 +955,9 @@ function tabLivraison(e){
       ${(L.left || []).length ? `<div class="banner warn">📦 <span><b>${L.left.length} adresse${L.left.length > 1 ? 's' : ''} sans équipage</b> (plus de place dans les véhicules) : ${L.left.map(id => L.stops.find(x => x.id === id)).filter(Boolean).slice(0, 8).map(x => esc(x.prenom + ' ' + x.nom)).join(', ')}${L.left.length > 8 ? '…' : ''}</span></div>` : ''}
       <div id="lv-map" class="lv-map"></div><div class="row small" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm ${V.lvFocus ? 'ghost' : 'pri'}" data-a="lvfocus" data-c="">Tous</button>${crews.map(c => `<button type="button" class="btn sm ${V.lvFocus === c.id ? 'pri' : 'ghost'}" data-a="lvfocus" data-c="${c.id}"><span class="dot" style="background:${c.color}"></span> ${esc(c.nom)}</button>`).join('')}</div></section>`;
   }
-  b += `<section class="card"><span class="eyebrow">⚙️ GPS</span><div class="row" style="gap:6px">${['waze','gmaps','apple'].map(k => `<button type="button" class="btn sm ${gpsPref() === k ? 'pri' : 'ghost'}" data-a="lvgps" data-k="${k}">${k === 'apple' ? 'Plans (iPhone)' : gpsName(k)}</button>`).join('')}</div>
-    <label class="small"><input type="checkbox" data-a="lvauto" ${gpsAuto() ? 'checked' : ''}> Ouvrir le GPS vers l'adresse suivante dès que je touche « Livré »</label></section>`;
+  b += `<section class="card"><span class="eyebrow">⚙️ GPS</span><div class="row" style="gap:6px">${['app','waze','gmaps','apple'].map(k => `<button type="button" class="btn sm ${gpsPref() === k ? 'pri' : 'ghost'}" data-a="lvgps" data-k="${k}">${k === 'apple' ? 'Plans (iPhone)' : k === 'app' ? '🧭 GPS intégré' : gpsName(k)}</button>`).join('')}</div>
+    <p class="small muted">🧭 GPS intégré : la carte, le guidage (écrit et à voix haute) et la fiche du client restent sur le même écran. Waze / Maps restent disponibles en secours.</p>
+    ${gpsPref() !== 'app' ? `<label class="small"><input type="checkbox" data-a="lvauto" ${gpsAuto() ? 'checked' : ''}> Ouvrir ${gpsName()} vers l'adresse suivante dès que je touche « Suivant »</label>` : ''}</section>`;
   return b;
 }
 function crewStops(e, L, c){
@@ -1012,21 +1022,31 @@ function viewDrive(e){
       ${gpsBtns(L.depot, '🧭 Aller au départ avec')}<button type="button" class="btn pri big" data-a="lvreload" data-c="${c.id}">✅ Rechargé, tour suivant</button></section>`;
     return b;
   }
+  const just = V.lvAfter && L.stops.find(x => x.id === V.lvAfter);
+  if (just && just.st !== 'todo') { const nx = st.stop, d = nx && just.lat != null && nx.lat != null ? navKm(navDist(just, nx) * ROAD) : '';
+    b += `<section class="card drive-card done-card"><h2>${just.st === 'ok' ? '✅ Livré' : '🚪 Absent'}</h2><p>${esc((just.prenom ? just.prenom + ' ' : '') + just.nom)} · ${new Date(just.at || Date.now()).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${just.recu && just.st === 'ok' ? ' · reçu par ' + esc(just.recu) : ''}</p>
+      <button type="button" class="btn pri big" data-a="lvnext">➡️ Suivant${nx ? ' : ' + esc((nx.prenom ? nx.prenom + ' ' : '') + nx.nom) + (d ? ' · ' + d : '') : ''}</button>
+      <button type="button" class="btn ghost sm" data-a="lvundo" data-s="${just.id}">↩︎ Annuler (je me suis trompé)</button><p class="small muted" style="margin:0">C'est enregistré : le responsable et le client voient l'avancement.</p></section>`;
+    return b; }
   const s = st.stop;
   if (st.pos === 1 && !(c.started && c.started[st.k])) {
     const tr = c.trips[st.k].map(id => L.stops.find(x => x.id === id)).filter(Boolean);
     b += `<section class="card drive-card"><h2>📦 Chargement${c.trips.length > 1 ? ' · tour ' + (st.k + 1) : ''}</h2><p>${tr.length} adresses · <b>${tr.reduce((a, x) => a + (+x.qty || 1), 0)} ${esc(unitOf(e))}</b></p><p class="small">${esc(loadTxt(tr))}</p>
-      ${gpsChoice()}<button type="button" class="btn pri big" data-a="lvstart" data-c="${c.id}" data-k="${st.k}">🚀 Départ : ${gpsName()} vers la 1ʳᵉ adresse</button></section>`;
+      ${gpsChoice()}<button type="button" class="btn pri big" data-a="lvstart" data-c="${c.id}" data-k="${st.k}">🚀 Départ vers la 1ʳᵉ adresse${gpsPref() === 'app' ? '' : ' avec ' + gpsName()}</button></section>`;
+    return b;
   }
-  b += `<section class="card drive-card cur"><span class="eyebrow">Arrêt ${st.pos}/${st.tot}</span><h2>${esc((s.prenom ? s.prenom + ' ' : '') + s.nom)}</h2>
-    <p class="addr">${esc(s.adr)}</p><p><span class="pill gold">${esc(s.detail || s.qty + ' article(s)')}</span>${s.note ? ` <span class="pill">📝 ${esc(s.note)}</span>` : ''}</p>
-    ${gpsBtns(s)}
-    ${V.lvSig === s.id ? `<div class="sigbox"><label class="f">Reçu par<input id="lv-recu" value="${esc((s.prenom ? s.prenom + ' ' : '') + s.nom)}"></label><span class="small muted">Signature du client (avec le doigt)</span><canvas id="lv-sig" class="sig"></canvas>
+  const nm = (s.prenom ? s.prenom + ' ' : '') + s.nom, tel = (s.tel || '').replace(/[^\d+]/g, ''), smsBody = encodeURIComponent('Bonjour, ici le club ' + (CTX.club.nom || '') + ' : je suis devant chez vous avec votre commande.');
+  if (gpsPref() === 'app' && s.lat != null) b += navBar(e);
+  b += `<section class="card drive-card cur"><div class="row" style="justify-content:space-between;gap:6px"><span class="eyebrow">Arrêt ${st.pos}/${st.tot}</span>${gpsPref() === 'app' ? `<details class="nv-ext"><summary class="small">Ouvrir dans…</summary>${gpsBtns(s, ' ')}</details>` : ''}</div>
+    <h2>${esc(nm)}</h2><p class="addr">${esc(s.adr)}</p><p style="margin:0"><span class="pill gold">${esc(s.detail || s.qty + ' article(s)')}</span>${s.note ? ` <span class="pill">📝 ${esc(s.note)}</span>` : ''}</p>
+    ${tel ? `<div class="grid2"><a class="btn" href="tel:${esc(tel)}">📞 Appeler</a><a class="btn" href="sms:${esc(tel)}?&body=${smsBody}">💬 SMS</a></div>` : ''}
+    ${gpsPref() === 'app' ? '' : gpsBtns(s)}
+    ${V.lvSig === s.id ? `<div class="sigbox"><label class="f">Reçu par<input id="lv-recu" value="${esc(nm)}"></label><span class="small muted">Signature du client (avec le doigt)</span><canvas id="lv-sig" class="sig"></canvas>
       <div class="row" style="gap:6px"><button type="button" class="btn sm ghost" data-a="lvsigclr">Effacer</button></div>
       <button type="button" class="btn pri big" data-a="lvdone" data-s="${s.id}" data-st="ok" data-sig="1">✅ Valider la livraison</button>
       <div class="grid2"><button type="button" class="btn" data-a="lvdone" data-s="${s.id}" data-st="ok">Livré sans signature</button><button type="button" class="btn ghost" data-a="lvsigx">Annuler</button></div></div>`
     : `<div class="grid2"><button type="button" class="btn pri big" data-a="lvsig" data-s="${s.id}">✅ Livré</button><button type="button" class="btn big" data-a="lvdone" data-s="${s.id}" data-st="abs">🚪 Absent</button></div>`}
-    ${s.tel ? `<a class="btn ghost" href="tel:${esc(s.tel.replace(/\s/g, ''))}">📞 Appeler ${esc(s.prenom || s.nom)}</a>` : ''}</section>`;
+   </section>`;
   const nx = c.trips[st.k].map(id => L.stops.find(x => x.id === id)).filter(x => x && x.st === 'todo').slice(1, 4);
   if (nx.length) b += `<section class="card"><span class="eyebrow">Ensuite</span>${nx.map((x, i) => `<p class="small">${st.pos + i + 1}. ${esc((x.prenom ? x.prenom + ' ' : '') + x.nom)} · ${esc(x.adr)}</p>`).join('')}</section>`;
   if (!e.remote) b += `<button type="button" class="btn ghost" data-a="lvquit">Quitter le mode tournée</button>`;
@@ -1063,8 +1083,10 @@ async function livrClick(a, t, e){
     LV.busy = ''; await livrSave(e, L, `👥 ${D.length} équipage${D.length > 1 ? 's' : ''} créé${D.length > 1 ? 's' : ''} à partir des conducteurs.`); return true; }
   if (a === 'lvgpsuse') { try { localStorage.setItem('mvc-gps', t.dataset.k); } catch(er){} setTimeout(render, 300); return false; }
   if (a === 'lvgps') { try { localStorage.setItem('mvc-gps', t.dataset.k); } catch(er){} render(); return true; }
-  if (a === 'lvgo') { V.view = 'drive'; V.lvCrew = t.dataset.c; render(); scrollTo(0, 0); return true; }
-  if (a === 'lvquit') { V.view = 'event'; V.tab = 'livraison'; render(); return true; }
+  if (a === 'lvgo') { V.view = 'drive'; V.lvCrew = t.dataset.c; V.lvAfter = null; render(); scrollTo(0, 0); return true; }
+  if (a === 'lvquit') { navStop(); V.view = 'event'; V.tab = 'livraison'; render(); return true; }
+  if (a === 'lvnext') { V.lvAfter = null; const c = L.crews.find(x => x.id === V.lvCrew), nx = c ? driveState(L, c) : null; if (nx && nx.stop && gpsAuto()) openGps(nx.stop); render(); scrollTo(0, 0); return true; }
+  if (a === 'lvundo') { const s = L.stops.find(x => x.id === t.dataset.s); if (s) { s.st = 'todo'; delete s.at; delete s.recu; delete s.sig; } V.lvAfter = null; await livrSave(e, L, '↩︎ Annulé : l\'adresse est de nouveau à livrer.'); return true; }
   if (a === 'lvstart') { const c = L.crews.find(x => x.id === t.dataset.c); c.started = Object.assign({}, c.started, { [t.dataset.k]: Date.now() }); const s = driveState(L, c).stop; openGps(s); await livrSave(e, L); return true; }
   if (a === 'lvreload') { const c = L.crews.find(x => x.id === t.dataset.c); c.tripOk = (c.tripOk || 0) + 1; await livrSave(e, L, 'Tour suivant.'); return true; }
   if (a === 'lvsig') { V.lvSig = t.dataset.s; render(); return true; }
@@ -1074,10 +1096,8 @@ async function livrClick(a, t, e){
     if (t.dataset.st === 'ok') { const rc = document.getElementById('lv-recu'); if (rc) s.recu = rc.value.trim().slice(0, 60); const cv = document.getElementById('lv-sig');
       if (t.dataset.sig && cv && !cv.dataset.drawn) { toast('Fais signer le client, ou touche « Livré sans signature ».'); s.st = 'todo'; return true; }
       if (t.dataset.sig && cv) { const o = document.createElement('canvas'); o.width = 300; o.height = 110; const g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 300, 110); g.drawImage(cv, 0, 0, 300, 110); s.sig = o.toDataURL('image/jpeg', 0.6); } }
-    V.lvSig = null;
-    const c = L.crews.find(x => x.id === V.lvCrew), nx = c ? driveState(L, c) : null;
-    if (gpsAuto() && nx && nx.stop) openGps(nx.stop);
-    await livrSave(e, L, s.st === 'ok' ? '✅ Livré.' + (nx && nx.stop && gpsAuto() ? ' GPS vers l\'adresse suivante.' : '') : '🚪 Noté absent.'); return true; }
+    V.lvSig = null; V.lvAfter = s.id; try { speechSynthesis.cancel(); } catch(er){}
+    await livrSave(e, L, s.st === 'ok' ? '✅ Livré, enregistré.' : '🚪 Noté absent.'); scrollTo(0, 0); return true; }
   return false;
 }
 async function livrChange(t, e){
@@ -1556,6 +1576,139 @@ async function suiviClick(a, t, e){
   return false;
 }
 
+/* =====================================================================
+   🧭 GPS intégré du livreur (evts-09)
+   Carte Leaflet + itinéraire OSRM (étapes « tournez à droite… »), position du téléphone (watchPosition),
+   guidage écrit et vocal (speechSynthesis), écran allumé (Wake Lock), recalcul si on sort de la route.
+   Tout reste sur l'écran « Ma tournée » : fiche du client, 📞 / 💬, ✅ Livré, 🚪 Absent, ➡️ Suivant.
+   ===================================================================== */
+const NAV = { watch: null, pos: null, head: null, route: null, tgt: null, step: 0, map: null, me: null, line: null, dest: null, follow: true, off: 0, lastRoute: 0, spoke: {}, wake: null, sim: null, busy: false, err: '' };
+const navVoice = () => { try { return localStorage.getItem('mvc-voice') !== '0'; } catch(e){ return true; } };
+const R2 = d => d * Math.PI / 180;
+const navDist = (a, b) => hav(a, b) * 1000;  /* mètres */
+const navKm = m => m < 950 ? (Math.round(m / 10) * 10) + ' m' : (m / 1000).toFixed(m < 9500 ? 1 : 0).replace('.', ',') + ' km';
+const NAV_ARROW = { left: '↰', right: '↱', 'slight left': '↖', 'slight right': '↗', 'sharp left': '↰', 'sharp right': '↱', straight: '↑', uturn: '↶' };
+const NAV_DIR = { left: 'tournez à gauche', right: 'tournez à droite', 'slight left': 'serrez à gauche', 'slight right': 'serrez à droite', 'sharp left': 'tournez franchement à gauche', 'sharp right': 'tournez franchement à droite', straight: 'continuez tout droit', uturn: 'faites demi-tour' };
+function navText(st){ const m = st.maneuver || {}, mod = m.modifier || 'straight', on = st.name ? ' sur ' + st.name : '';
+  if (m.type === 'depart') return 'Partez' + (st.name ? ' par ' + st.name : '');
+  if (m.type === 'arrive') return 'Vous êtes arrivé';
+  if (m.type === 'roundabout' || m.type === 'rotary') return 'Au rond-point, prenez la ' + (m.exit ? m.exit + (m.exit === 1 ? 'ʳᵉ' : 'ᵉ') : '') + ' sortie' + on;
+  if (m.type === 'roundabout turn') return 'Au rond-point, ' + (NAV_DIR[mod] || 'continuez') + on;
+  if (m.type === 'fork') return (mod.includes('left') ? 'À la fourche, restez à gauche' : 'À la fourche, restez à droite') + on;
+  if (m.type === 'end of road') return 'Au bout de la route, ' + (NAV_DIR[mod] || 'continuez') + on;
+  if (m.type === 'new name' || m.type === 'continue') return (mod === 'straight' ? 'Continuez' : (NAV_DIR[mod] || 'Continuez')) + on;
+  if (m.type === 'merge' || m.type === 'on ramp') return 'Prenez la voie' + (st.name ? ' ' + st.name : '');
+  if (m.type === 'off ramp') return 'Prenez la sortie' + on;
+  return (NAV_DIR[mod] ? NAV_DIR[mod][0].toUpperCase() + NAV_DIR[mod].slice(1) : 'Continuez') + on; }
+const navArrow = st => { const m = st.maneuver || {}; return m.type === 'arrive' ? '🏁' : (m.type === 'roundabout' || m.type === 'rotary' || m.type === 'roundabout turn') ? '⟳' : NAV_ARROW[m.modifier] || '↑'; };
+
+/* ---------- itinéraire ---------- */
+async function navRoute(from, to){
+  NAV.busy = true; NAV.lastRoute = Date.now();
+  try { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson&steps=true`, { signal: ctl.signal }); clearTimeout(tm);
+    const j = await r.json(); if (!j.routes || !j.routes[0]) throw 0; const rt = j.routes[0];
+    NAV.route = { pts: rt.geometry.coordinates.map(c => ({ lat: c[1], lon: c[0] })), steps: rt.legs[0].steps.filter(s => s.maneuver), dist: rt.distance, dur: rt.duration, tgt: to.id, ok: true }; NAV.err = '';
+  } catch(e){ NAV.route = { pts: [from, to], steps: [], dist: navDist(from, to) * ROAD, dur: navDist(from, to) * ROAD / (KMH / 3.6), tgt: to.id, ok: false }; NAV.err = 'Itinéraire routier indisponible : direction à vol d\'oiseau. Utilise « Ouvrir dans Waze / Maps » si besoin.'; }
+  NAV.step = NAV.route.steps.length > 1 ? 1 : 0; NAV.spoke = {}; NAV.off = 0; NAV.busy = false;
+  navDraw(); navUpdate();
+}
+/* distance d'un point à la ligne de l'itinéraire (mètres, approximation plane) */
+function navOffRoute(p){ const P = NAV.route && NAV.route.pts; if (!P || P.length < 2) return 0; let best = 1e9; const k = Math.cos(R2(p.lat)) * 111320, q = { x: p.lon * k, y: p.lat * 110540 };
+  for (let i = 0; i < P.length - 1; i++) { const a = { x: P[i].lon * k, y: P[i].lat * 110540 }, b = { x: P[i + 1].lon * k, y: P[i + 1].lat * 110540 }, dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+    let t = l ? ((q.x - a.x) * dx + (q.y - a.y) * dy) / l : 0; t = Math.max(0, Math.min(1, t)); const d = Math.hypot(q.x - a.x - t * dx, q.y - a.y - t * dy); if (d < best) best = d; }
+  return best; }
+
+/* ---------- position ---------- */
+function navStart(){
+  if (!NAV.watch && navigator.geolocation && !NAV.sim) { try { NAV.watch = navigator.geolocation.watchPosition(p => navPos({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, head: p.coords.heading }), er => { NAV.err = er.code === 1 ? 'Position refusée : autorise la localisation pour ce site (réglages du téléphone), ou utilise Waze / Maps.' : 'Position introuvable pour l\'instant…'; navBanner(); }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 }); } catch(e){} }
+  if (!NAV.wake && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { NAV.wake = w; }).catch(() => {});
+}
+function navStop(){
+  if (NAV.watch != null && navigator.geolocation) { try { navigator.geolocation.clearWatch(NAV.watch); } catch(e){} } NAV.watch = null;
+  if (NAV.wake) { try { NAV.wake.release(); } catch(e){} NAV.wake = null; } if (NAV.sim) { clearInterval(NAV.sim); NAV.sim = null; }
+  try { speechSynthesis.cancel(); } catch(e){} if (NAV.map) { try { NAV.map.remove(); } catch(e){} NAV.map = null; } NAV.route = null; NAV.tgt = null;
+}
+function navPos(p){
+  const prev = NAV.pos; NAV.pos = p; if (prev && navDist(prev, p) > 3) NAV.head = Math.atan2((p.lon - prev.lon) * Math.cos(R2(p.lat)), p.lat - prev.lat) * 180 / Math.PI;
+  if (p.head != null && !isNaN(p.head)) NAV.head = p.head;
+  if (NAV.tgt && (!NAV.route || NAV.route.tgt !== NAV.tgt.id) && !NAV.busy) { navRoute(p, NAV.tgt); return; }
+  if (NAV.route && NAV.route.ok && !NAV.busy) { if (navOffRoute(p) > 60) NAV.off++; else NAV.off = 0; if (NAV.off >= 2 && Date.now() - NAV.lastRoute > 15000) { NAV.spoke = {}; navSay('Recalcul de l\'itinéraire'); navRoute(p, NAV.tgt); return; } }
+  navUpdate();
+}
+function navSay(t){ if (!navVoice() || !window.speechSynthesis) return; try { const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = 1.02; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch(e){} }
+
+/* ---------- affichage ---------- */
+function navUpdate(){
+  const R = NAV.route, p = NAV.pos, T = NAV.tgt; if (!T) return;
+  if (R && p && R.steps.length) {
+    /* avancer d'étape quand on a passé la manœuvre */
+    while (NAV.step < R.steps.length - 1) { const m = R.steps[NAV.step].maneuver.location, d = navDist(p, { lat: m[1], lon: m[0] }); if (d < 25) NAV.step++; else break; }
+    const st = R.steps[NAV.step], m = st.maneuver.location, d = navDist(p, { lat: m[1], lon: m[0] }), key = NAV.tgt.id + ':' + NAV.step;
+    if (d < 320 && d > 120 && !NAV.spoke[key + 'a']) { NAV.spoke[key + 'a'] = 1; navSay('Dans ' + navKm(d).replace(' m', ' mètres') + ', ' + navText(st).toLowerCase()); }
+    if (d <= 60 && !NAV.spoke[key + 'b']) { NAV.spoke[key + 'b'] = 1; navSay(navText(st)); }
+  }
+  if (p && navDist(p, T) < 40 && !NAV.spoke[T.id + 'arr']) { NAV.spoke[T.id + 'arr'] = 1; navSay('Vous êtes arrivé chez ' + ((T.prenom ? T.prenom + ' ' : '') + T.nom)); }
+  navBanner(); navMove();
+}
+function navBanner(){
+  const el = document.getElementById('nv-ban'); if (!el) return; const R = NAV.route, p = NAV.pos, T = NAV.tgt;
+  if (!T) { el.innerHTML = ''; return; }
+  if (p && navDist(p, T) < 40) { el.innerHTML = `<b class="nv-ar">📍</b><div><b>Vous êtes arrivé</b><small>${esc((T.prenom ? T.prenom + ' ' : '') + T.nom)} · ${esc(T.adr)}</small></div>`; el.className = 'nv-ban arr'; return; }
+  el.className = 'nv-ban';
+  if (!R) { el.innerHTML = `<b class="nv-ar">⏳</b><div><b>${NAV.err ? esc(NAV.err) : 'Recherche de ta position…'}</b><small>Autorise la localisation si le téléphone le demande.</small></div>`; return; }
+  const rest = p ? Math.max(navDist(p, T), 0) : R.dist, left = R.ok && p ? navRemain(p) : rest * ROAD, eta = left / (R.ok ? R.dist / Math.max(R.dur, 1) : KMH / 3.6);
+  if (!R.ok || !R.steps.length) { const b = p ? Math.atan2((T.lon - p.lon) * Math.cos(R2(p.lat)), T.lat - p.lat) * 180 / Math.PI : 0, dir = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'][Math.round(((b + 360) % 360) / 45) % 8];
+    el.innerHTML = `<b class="nv-ar" style="transform:rotate(${Math.round(b)}deg)">↑</b><div><b>Direction ${dir} · ${navKm(rest)}</b><small>${NAV.err ? esc(NAV.err) : ''}</small></div>`; return; }
+  const st = R.steps[NAV.step], m = st.maneuver.location, d = p ? navDist(p, { lat: m[1], lon: m[0] }) : st.distance;
+  el.innerHTML = `<b class="nv-ar">${navArrow(st)}</b><div><b>${st.maneuver.type === 'arrive' ? 'Arrivée dans ' + navKm(navDist(p || T, T)) + ' · ' + esc((T.prenom ? T.prenom + ' ' : '') + T.nom) : 'Dans ' + navKm(d) + ', ' + esc(navText(st).replace(/^./, c => c.toLowerCase()))}</b><small>Reste ${navKm(left)} · ≈ ${Math.max(1, Math.round(eta / 60))} min · arrivée vers ${new Date(Date.now() + eta * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</small></div>`;
+}
+function navRemain(p){ const P = NAV.route.pts; let best = 0, bd = 1e9; P.forEach((q, i) => { const d = navDist(p, q); if (d < bd) { bd = d; best = i; } }); let s = bd; for (let i = best; i < P.length - 1; i++) s += navDist(P[i], P[i + 1]); return s; }
+const navLive = () => NAV.map && NAV.map._container && document.body.contains(NAV.map._container);
+function navDraw(){
+  const m = NAV.map; if (!m || !window.L || !navLive()) return; if (NAV.line) { m.removeLayer(NAV.line); NAV.line = null; }
+  if (NAV.route) NAV.line = window.L.polyline(NAV.route.pts.map(q => [q.lat, q.lon]), { color: '#1a73e8', weight: 7, opacity: .85 }).addTo(m);
+  if (NAV.dest) m.removeLayer(NAV.dest); if (NAV.tgt) NAV.dest = window.L.marker([NAV.tgt.lat, NAV.tgt.lon], { icon: window.L.divIcon({ className: 'nv-dest', html: '🏠', iconSize: [30, 30], iconAnchor: [15, 28] }) }).addTo(m);
+  if (NAV.line && NAV.follow && !NAV.pos) { try { m.fitBounds(NAV.line.getBounds(), { padding: [30, 30], maxZoom: 17, animate: false }); } catch(e){} }
+}
+function navMove(){
+  const m = NAV.map, p = NAV.pos; if (!m || !window.L || !p || !navLive()) return;
+  const html = `<div class="nv-me" style="transform:rotate(${Math.round(NAV.head || 0)}deg)"></div>`;
+  if (!NAV.me) NAV.me = window.L.marker([p.lat, p.lon], { icon: window.L.divIcon({ className: '', html, iconSize: [26, 26], iconAnchor: [13, 13] }), zIndexOffset: 1000 }).addTo(m);
+  else { NAV.me.setLatLng([p.lat, p.lon]); NAV.me.setIcon(window.L.divIcon({ className: '', html, iconSize: [26, 26], iconAnchor: [13, 13] })); }
+  if (NAV.follow) { try { m.setView([p.lat, p.lon], Math.max(m.getZoom(), 16), { animate: false }); } catch(e){} }
+}
+/* appelée après chaque affichage de « Ma tournée » */
+function navInit(e){
+  const el = document.getElementById('nv-map'); if (!el) { if (NAV.map) { try { NAV.map.remove(); } catch(er){} NAV.map = null; NAV.me = null; NAV.line = null; NAV.dest = null; } return; }
+  const L = livrGet(e), c = L.crews.find(x => x.id === V.lvCrew), st = c ? driveState(L, c) : null, T = st && st.stop;
+  if (!T || T.lat == null) return;
+  if (!NAV.tgt || NAV.tgt.id !== T.id) { NAV.tgt = { id: T.id, lat: T.lat, lon: T.lon, nom: T.nom, prenom: T.prenom, adr: T.adr }; NAV.route = null; }
+  if (NAV.map) { try { NAV.map.remove(); } catch(er){} } NAV.me = null; NAV.line = null; NAV.dest = null;
+  if (window.L) { NAV.map = window.L.map(el, { zoomControl: false, attributionControl: true, zoomSnap: 0.25, fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false }); window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(NAV.map);
+    NAV.map.setView([T.lat, T.lon], 15); NAV.map.on('dragstart', () => { NAV.follow = false; const b = document.querySelector('[data-a=nvcenter]'); if (b) b.classList.add('on'); }); }
+  else el.innerHTML = '<p class="muted small" style="padding:10px">Carte indisponible : le guidage écrit reste actif.</p>';
+  navStart(); navDraw(); navMove();
+  if (!NAV.route && !NAV.busy) navRoute(NAV.pos || (L.depot.lat != null ? L.depot : T), NAV.tgt); else navBanner();
+}
+/* démo : fait avancer le point bleu le long de l'itinéraire */
+function navSimulate(){
+  if (NAV.sim) { clearInterval(NAV.sim); NAV.sim = null; render(); return; }
+  if (NAV.watch != null) { try { navigator.geolocation.clearWatch(NAV.watch); } catch(e){} NAV.watch = null; }
+  let i = 0, f = 0; NAV.sim = setInterval(() => { const P = NAV.route && NAV.route.pts; if (!P || P.length < 2) return; if (i >= P.length - 1) { navPos(P[P.length - 1]); return; }
+    const a = P[i], b = P[i + 1], d = Math.max(1, navDist(a, b)), v = Math.max(12, (NAV.route.dist || 2000) / 40); f += v / d; while (f >= 1 && i < P.length - 1) { f -= 1; i++; } const A = P[i], B = P[Math.min(i + 1, P.length - 1)];
+    navPos({ lat: A.lat + (B.lat - A.lat) * Math.min(f, 1), lon: A.lon + (B.lon - A.lon) * Math.min(f, 1) }); if (NAV.route && NAV.route.tgt !== (NAV.tgt || {}).id) { i = 0; f = 0; } }, 700);
+  render();
+}
+function navBar(e){ return `<div class="nv-wrap"><div id="nv-map" class="nv-map"></div><div id="nv-ban" class="nv-ban"></div>
+  <div class="nv-tools"><button type="button" data-a="nvvoice" aria-label="Voix">${navVoice() ? '🔊' : '🔇'}</button><button type="button" data-a="nvcenter" class="${NAV.follow ? '' : 'on'}" aria-label="Recentrer">◎</button>${CTX === DEMO_CTX || e.remote ? `<button type="button" data-a="nvsim" aria-label="Simuler">${NAV.sim ? '⏸' : '▶️'}</button>` : ''}</div></div>`; }
+async function navClick(a, t, e){
+  if (a === 'nvvoice') { try { localStorage.setItem('mvc-voice', navVoice() ? '0' : '1'); } catch(er){} if (navVoice()) navSay('Guidage vocal activé'); else try { speechSynthesis.cancel(); } catch(er){} t.textContent = navVoice() ? '🔊' : '🔇'; return true; }
+  if (a === 'nvcenter') { NAV.follow = true; t.classList.remove('on'); navDraw(); navMove(); return true; }
+  if (a === 'nvsim') { navSimulate(); return true; }
+  return false;
+}
+
 function tabBilan(e){
   const ins = insOf(e.id), people = new Set(ins.map(x => x.uid)).size;
   const mins = ins.reduce((s,x) => { const c = e.creneaux.find(y => y.id === x.cr); if (!c) return s; const a = hm(c.de), z = hm(c.a); return s + (a != null && z != null && z > a ? z - a : 0); }, 0);
@@ -1619,7 +1772,7 @@ document.addEventListener('click', async ev => {
   const a = t.dataset.a;
   if (a === 'closesheet'){ if (ev.target !== t) return; V.sheet = null; renderSheet(); return; }
   if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin','vtouv','vtslot','vtslotf','vtremise','vtoslot','prveh','prforce','pmphoto','pmkick','pmon','pmfrom','pmto','pmfreq','pmbtn'].includes(a)) return;
-  if (a === 'back'){ V.delAsk = false; if (V.view === 'drive') { V.view = 'event'; V.tab = 'livraison'; render(); return; } if (V.view === 'shop') { V.view = 'event'; V.tab = 'vente'; render(); return; } V.view = V.view === 'event' ? 'list' : 'home'; render(); scrollTo(0,0); return; }
+  if (a === 'back'){ V.delAsk = false; if (V.view === 'drive') { navStop(); V.view = 'event'; V.tab = 'livraison'; render(); return; } if (V.view === 'shop') { V.view = 'event'; V.tab = 'vente'; render(); return; } V.view = V.view === 'event' ? 'list' : 'home'; render(); scrollTo(0,0); return; }
   if (a === 'pmclose' && t.classList.contains('pm-ov') && ev.target !== t) return;
   if (a.startsWith('pm') && await promoClick(a, t, V.id ? evGet(V.id) : null)) return;
   if (a === 'prbell'){ await pairClick(a, t, null); return; }
@@ -1633,6 +1786,7 @@ document.addEventListener('click', async ev => {
   if (a.startsWith('vt') && await venteClick(a, t, e)) return;
   if (a.startsWith('pr') && await pairClick(a, t, e)) return;
   if (a.startsWith('su') && await suiviClick(a, t, e)) return;
+  if (a.startsWith('nv') && await navClick(a, t, e)) return;
   if (a === 'new' && CTX.canEdit){ V.sheet = 'form'; V.sheetArg = null; renderSheet(); return; }
   if (a === 'edit' && CTX.canEdit){ V.sheet = 'form'; V.sheetArg = t.dataset.id; renderSheet(); return; }
   if (a === 'publish' && CTX.canEdit && e){ const d = Object.assign({}, e, { statut:'publie' }); delete d.id; await save('clubev/' + e.id, d, '📣 Publié : le club est prévenu.'); CTX.notify(`🎉 Nouvel événement du club : ${e.titre} le ${fmtShort(e.date)}.`); return; }
