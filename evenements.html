@@ -217,7 +217,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-14';
+const VERSION = 'evts-15';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -501,7 +501,7 @@ function tabBenev(e){
   if (!cr.length) b += `<p class="muted">${CTX.canEdit ? 'Ajoute les créneaux à pourvoir.' : 'Pas encore de créneau ouvert.'}</p>`;
   cr.forEach(c => {
     const p = lbl(POSTES, c.poste), ins = insOf(e.id, c.id), me = ins.find(x => x.uid === CTX.me.uid), full = ins.length >= (+c.besoin||0);
-    b += `<div class="slot"><span class="ic">${p[1]}</span><span class="tx"><b>${esc(c.lib || p[2])}</b><small>${esc(c.de||'')}${c.a ? '–' + esc(c.a) : ''} · ${ins.length}/${+c.besoin||0} · ${ins.length ? esc(ins.map(x => x.nom).join(', ')) : 'personne pour l\'instant'}</small></span>
+    b += `<div class="slot"><span class="ic">${p[1]}</span><span class="tx"><b>${esc(c.lib || p[2])}</b><small>${esc(c.de||'')}${c.a ? '–' + esc(c.a) : ''}${planTxt(c) ? ' · ⏱️ prévoir ' + esc(planTxt(c)) : ''} · ${ins.length}/${+c.besoin||0} · ${ins.length ? esc(ins.map(x => x.nom).join(', ')) : 'personne pour l\'instant'}</small></span>
       ${me ? `<button type="button" class="btn sm ghost" data-a="out" data-cr="${c.id}">Me retirer</button>` : full ? '<span class="pill ok">Complet</span>' : `<button type="button" class="btn sm pri" data-a="in" data-cr="${c.id}">Je m'inscris</button>`}
       ${CTX.canEdit ? `<button type="button" class="x" title="Supprimer le créneau" data-a="crdel" data-cr="${c.id}">✕</button>` : ''}</div>`;
   });
@@ -1285,7 +1285,7 @@ function benevLivr(e){
         <div class="row" style="gap:6px"><button class="btn pri">Enregistrer</button>${me.veh ? '<button type="button" class="btn ghost" data-a="prcancel">Annuler</button>' : ''}</div></form>`;
     } else if (me.veh === 'auto') {
       const P = passOf(e, me), Q = pendOf(e, me);
-      b += `${e.depart.lieu || e.depart.heure ? `<p class="small" style="margin:0">📍 Départ : <b>${esc(e.depart.lieu || 'à préciser')}</b>${e.depart.heure ? ' · rendez-vous ' + esc(hTxt(e.depart.heure)) : ''}</p>` : ''}${slotsLbl(e, me) ? `<p class="small" style="margin:0">📅 Je livre : <b>${esc(slotsLbl(e, me))}</b></p>` : ''}<p>🚗 Je conduis · ${esc(vtName(me.vtype))} · <b>${+me.cap} ${esc(U)}</b> · ${+me.seats || 0} place${(+me.seats || 0) > 1 ? 's' : ''} passager${P.length ? ' (' + P.length + ' prise' + (P.length > 1 ? 's' : '') + ')' : ''}</p>`;
+      b += `${e.depart.lieu || e.depart.heure ? `<p class="small" style="margin:0">📍 Départ : <b>${esc(e.depart.lieu || 'à préciser')}</b>${e.depart.heure ? ' · rendez-vous ' + esc(hTxt(e.depart.heure)) : ''}</p>` : ''}${slotsLbl(e, me) ? `<p class="small" style="margin:0">📅 Je livre : <b>${esc(slotsLbl(e, me))}</b></p>` : ''}${(() => { const T = tourPlanTxt(e, me), c = e.creneaux.find(k => k.id === me.cr); return T.length ? T.map(t => `<p class="small" style="margin:0">⏱️ ${esc(t.charAt(0).toUpperCase() + t.slice(1))}</p>`).join('') : c && planTxt(c) ? `<p class="small" style="margin:0">⏱️ Prévoir ${esc(planTxt(c))} de ton temps</p>` : ''; })()}<p>🚗 Je conduis · ${esc(vtName(me.vtype))} · <b>${+me.cap} ${esc(U)}</b> · ${+me.seats || 0} place${(+me.seats || 0) > 1 ? 's' : ''} passager${P.length ? ' (' + P.length + ' prise' + (P.length > 1 ? 's' : '') + ')' : ''}</p>`;
       Q.forEach(x => { b += `<div class="req">🙋 <b>${esc(x.nom)}</b> demande à partir avec toi<div class="row" style="gap:6px"><button type="button" class="btn sm pri" data-a="pracc" data-u="${x.uid}" ${seatsLeft(e, me) ? '' : 'disabled'}>✅ Accepter</button><button type="button" class="btn sm ghost" data-a="prref" data-u="${x.uid}">Refuser</button></div></div>`; });
       if (Q.length && !seatsLeft(e, me)) b += `<p class="small muted">Plus de place passager : augmente tes places ou refuse.</p>`;
       b += `<button type="button" class="btn sm ghost" data-a="predit" style="align-self:flex-start">✏️ Modifier</button>`;
@@ -1610,6 +1610,7 @@ function tabSuivi(e){
     D.ok.slice().sort((a, x) => (x.at || 0) - (a.at || 0)).forEach(s => { b += `<div class="ord"><div><b>${esc(s.prenom + ' ' + s.nom)}</b><br><small>Reçu par ${esc(s.recu || '—')}${s.at ? ' · ' + new Date(s.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}${s.by ? ' · ' + esc(s.by) : ''}</small></div>${s.sig ? `<img src="${s.sig}" class="sigmini" alt="Signature">` : '<small class="muted">sans signature</small>'}</div>`; });
     b += `</details>`;
   }
+  b += volSection(e);
   /* bilan */
   b += `<section class="card"><span class="eyebrow">📄 Bilan</span><div class="row" style="gap:6px"><button type="button" class="btn sm pri" data-a="suprint">🖨️ Rapport PDF</button><button type="button" class="btn sm ghost" data-a="suxls">📋 Copier pour Excel</button><button type="button" class="btn sm ghost" data-a="sutxt">📤 Compte rendu au bureau</button></div>
     <p class="small muted">Le rapport reprend les chiffres, les ventes par article, les livraisons, les absents, les bénévoles et le retour d'expérience (onglet Bilan).</p></section>`;
@@ -1622,7 +1623,7 @@ function suiviText(e){ const D = suiviData(e), U = unitOf(e);
   D.S.articles.forEach(a => { const v = sold(D.S, a.id); if (v) L.push(`   • ${a.nom} : ${v}`); });
   if (D.st.length) L.push(`🚚 ${D.ok.length}/${D.st.length} livraisons faites${D.abs.length ? ', ' + D.abs.length + ' absent(s)' : ''}${D.todo.length ? ', ' + D.todo.length + ' restante(s)' : ''} · ${D.L.crews.length} équipages`);
   if (D.abs.length) L.push(`🚪 Absents : ${D.abs.map(s => s.prenom + ' ' + s.nom).join(', ')}`);
-  L.push(`🙋 ${D.people} bénévoles`);
+  { const vt = volText(e); if (vt.length) L.push(...vt); else L.push(`🙋 ${D.people} bénévoles`); }
   if (e.bilan.notes) L.push(`📝 ${e.bilan.notes}`);
   return L.join('\n'); }
 function suiviReport(e){ const D = suiviData(e), U = unitOf(e), row = (a, b) => `<tr><td>${esc(a)}</td><td style="text-align:right">${b}</td></tr>`;
@@ -1636,7 +1637,7 @@ function suiviReport(e){ const D = suiviData(e), U = unitOf(e), row = (a, b) => 
     ${D.abs.length ? `<h2>Absents à recontacter</h2><table>${D.abs.map(s => `<tr><td>${esc(s.prenom + ' ' + s.nom)}</td><td>${esc(s.tel || '')}</td><td>${esc(s.adr)}</td><td>${esc(s.detail || '')}</td></tr>`).join('')}</table>` : ''}
     ${D.O.some(o => !o.paid) ? `<h2>Reste à encaisser</h2><table>${D.O.filter(o => !o.paid).map(o => `<tr><td>${esc(o.prenom + ' ' + o.nom)} (n° ${o.num})</td><td>${esc(o.tel || '')}</td><td style="text-align:right">${eur(ordTotal(D.S, o))}</td></tr>`).join('')}</table>` : ''}
     ${L.length ? `<h2>Recettes et dépenses</h2><table>${L.map(l => row(l.lib, (l.mt >= 0 ? '+' : '−') + eur(Math.abs(l.mt)))).join('')}${row('Solde', eur(rec - dep + D.paid))}</table>` : ''}
-    <h2>Bénévoles</h2><p>${insOf(e.id).map(x => esc(x.nom)).filter((v, i, A) => A.indexOf(v) === i).join(', ') || '—'}</p>
+    ${volReport(e) || `<h2>Bénévoles</h2><p>${insOf(e.id).map(x => esc(x.nom)).filter((v, i, A) => A.indexOf(v) === i).join(', ') || '—'}</p>`}
     ${e.bilan.notes ? `<h2>Retour d'expérience</h2><p style="white-space:pre-wrap">${esc(e.bilan.notes)}</p>` : ''}
     <p style="color:#888;margin-top:20px">Rapport généré le ${new Date().toLocaleString('fr-FR')} · Mon Vestiaire Club</p></body></html>`; }
 async function suiviClick(a, t, e){
@@ -1878,11 +1879,78 @@ async function trackClick(a, t, e){
   return false;
 }
 
+/* =====================================================================
+   ⏱️ Temps des bénévoles (evts-15) : temps prévu annoncé, temps donné dans le reporting, remerciements, cumul de la saison
+   clubins.pres (true = présent, false = absent, absent du champ = pas encore pointé) · clubins.hrs (heures corrigées par le responsable)
+   ===================================================================== */
+const hm2 = h => { if (!h) return null; const [a, b] = h.split(':'); return +a * 60 + (+b || 0); };
+const durTxt = m => { m = Math.max(0, Math.round(m / 5) * 5); const h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + pad(r) : '') : r + ' min'; };
+const crDur = c => { const a = hm2(c.de), b = hm2(c.a); return a != null && b != null && b > a ? b - a : 0; };
+/* temps prévu affiché sous un créneau : « Prévoir environ 3 h 30 à 4 h » */
+function planTxt(c){ const d = crDur(c); if (!d) return ''; const lo = Math.max(30, Math.round(d * 0.85 / 30) * 30); return lo < d ? 'environ ' + durTxt(lo) + ' à ' + durTxt(d) : 'environ ' + durTxt(d); }
+/* équipages d'un bénévole (tous créneaux de livraison) */
+function volCrews(e, x){ if (!livOn(e)) return []; const out = []; livrAll(e).forEach(L => L.crews.forEach(c => { if (crewHas(c, x)) out.push({ L, c, slot: L.slotObj || null }); })); return out; }
+const LOAD_MIN = 20;
+/* estimation de la tournée d'un livreur, d'après le calcul des tournées */
+function tourPlanTxt(e, x){ return volCrews(e, x).filter(k => k.c.min).map(k => { const dep = slotDep(e, k.L) || e.depart.heure, rdv = (k.slot && k.slot.h1) || e.depart.heure || dep, tot = LOAD_MIN + (k.c.min || 0);
+  const end = dep ? addMin(dep, (k.c.min || 0)) : ''; return (k.slot ? dShort(k.slot.d) + ' : ' : '') + 'ta tournée ≈ ' + durTxt(tot) + (rdv ? ' (rendez-vous ' + hTxt(rdv) : '') + (end ? ', retour vers ' + end.replace(':', ' h ') : '') + (rdv ? ')' : ''); }); }
+/* temps réellement donné par chaque bénévole de l'événement */
+function volRows(e){
+  const byU = {};
+  insOf(e.id).forEach(x => { const c = e.creneaux.find(k => k.id === x.cr); if (!c) return; const r = byU[x.uid] = byU[x.uid] || { uid: x.uid, nom: x.nom, postes: [], plan: 0, real: 0, livr: 0, ins: [], pres: null, auto: false };
+    const p = lbl(POSTES, c.poste); r.postes.push(c.lib || p[2]); r.ins.push(x); r.plan += crDur(c);
+    if (x.pres === false) r.pres = r.pres === true ? true : false; else if (x.pres === true) r.pres = true;
+    r.real += x.pres === false ? 0 : x.hrs != null ? x.hrs * 60 : (c.poste === 'livraison' ? 0 : crDur(c)); });
+  Object.values(byU).forEach(r => { const K = volCrews(e, r);
+    K.forEach(k => { const st = k.c.started ? Object.values(k.c.started) : []; const mine = k.L.stops.filter(s => s.crew === k.c.id && s.st !== 'todo' && s.at);
+      r.livr += mine.filter(s => s.st === 'ok').length;
+      if (st.length && mine.length) { const t0 = Math.min(...st), t1 = Math.max(...mine.map(s => s.at)); const insL = r.ins.find(x => (e.creneaux.find(c => c.id === x.cr) || {}).poste === 'livraison');
+        if (!insL || insL.hrs == null) { r.real += Math.round((t1 - t0) / 60000) + LOAD_MIN; r.auto = true; } if (r.pres == null) r.pres = true; } });
+    if (!r.auto) { const insL = r.ins.find(x => (e.creneaux.find(c => c.id === x.cr) || {}).poste === 'livraison' && x.hrs == null && x.pres !== false); if (insL) { const c = e.creneaux.find(k => k.id === insL.cr); r.real += crDur(c); } } });
+  return Object.values(byU).sort((a, b) => b.real - a.real || a.nom.localeCompare(b.nom));
+}
+/* cumul de la saison (1er septembre → 31 août) */
+function seasonRows(){
+  const t = todayStr(), y = +t.slice(0, 4) - (+t.slice(5, 7) < 9 ? 1 : 0), d1 = y + '-09-01', d2 = (y + 1) + '-08-31', acc = {};
+  evAll().filter(e => e.date >= d1 && e.date <= d2).forEach(e => volRows(e).forEach(r => { if (r.pres === false) return; const a = acc[r.uid] = acc[r.uid] || { nom: r.nom, min: 0, n: 0, livr: 0 }; a.min += r.real; a.n++; a.livr += r.livr; }));
+  return { lib: y + '-' + (y + 1), rows: Object.values(acc).sort((a, b) => b.min - a.min) };
+}
+function volSection(e){
+  if (!CTX.canEdit) return ''; const R = volRows(e); if (!R.length) return '';
+  const tot = R.filter(r => r.pres !== false).reduce((s, r) => s + r.real, 0), past = endDate(e) <= todayStr();
+  let b = `<section class="card"><span class="eyebrow">🙏 Merci aux bénévoles</span><p style="margin:0"><b>${R.filter(r => r.pres !== false).length} bénévole${R.length > 1 ? 's' : ''} · ${durTxt(tot)} données au club</b>${past ? '' : ' <small class="muted">(prévu, mis à jour pendant l\'événement)</small>'}</p>`;
+  R.forEach(r => { const x0 = r.ins[0];
+    b += `<div class="ord"><div><b>${esc(r.nom)}</b><br><small class="muted">${esc([...new Set(r.postes)].join(', '))} · prévu ${durTxt(r.plan)}${r.auto ? ' · tournée suivie' : ''}${r.livr ? ' · ' + r.livr + ' livraison' + (r.livr > 1 ? 's' : '') : ''}</small></div>
+      <div class="row" style="gap:4px;flex-wrap:nowrap"><b>${r.pres === false ? '—' : durTxt(r.real)}</b>
+      <button type="button" class="pill ${r.pres === true ? 'ok' : r.pres === false ? 'need' : ''}" data-a="suvpres" data-u="${r.uid}" title="Présent / absent">${r.pres === true ? '✅' : r.pres === false ? '❌' : '❔'}</button>
+      <select class="mini" data-a="suvhrs" data-u="${r.uid}" aria-label="Corriger le temps"><option value="">✏️</option>${[0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8].map(h => `<option value="${h}" ${x0.hrs === h ? 'selected' : ''}>${durTxt(h * 60)}</option>`).join('')}<option value="auto">auto</option></select></div></div>`; });
+  b += `<div class="row" style="gap:6px"><button type="button" class="btn sm pri" data-a="suthank">🙏 Remercier les présents</button></div>
+    <p class="small muted">✅ / ❌ pour pointer la présence (❔ = pas encore pointé). Le temps des livreurs est compté de « 🚀 Départ » au dernier « Livré », plus ${LOAD_MIN} min de chargement ; ✏️ pour corriger.</p>`;
+  const SR = seasonRows(); if (SR.rows.length) b += `<details><summary class="small"><b>🏅 Cumul de la saison ${SR.lib}</b> · ${SR.rows.length} bénévole(s)</summary>${SR.rows.slice(0, 15).map((a, i) => `<div class="money"><span>${i < 3 ? ['🥇', '🥈', '🥉'][i] + ' ' : ''}<b>${esc(a.nom)}</b><br><small class="muted">${a.n} événement${a.n > 1 ? 's' : ''}${a.livr ? ' · ' + a.livr + ' livraisons' : ''}</small></span><b>${durTxt(a.min)}</b></div>`).join('')}<small class="muted">Pour une récompense de fin de saison ou une attestation de bénévolat.</small></details>`;
+  return b + `</section>`;
+}
+function volReport(e){ const R = volRows(e); if (!R.length) return ''; const tot = R.filter(r => r.pres !== false).reduce((s, r) => s + r.real, 0);
+  return `<h2>Bénévoles et temps donné</h2><table><tr><th>Bénévole</th><th>Poste(s)</th><th style="text-align:right">Prévu</th><th style="text-align:right">Donné</th><th style="text-align:right">Livraisons</th></tr>${R.map(r => `<tr><td>${esc(r.nom)}</td><td>${esc([...new Set(r.postes)].join(', '))}</td><td style="text-align:right">${durTxt(r.plan)}</td><td style="text-align:right">${r.pres === false ? 'absent' : durTxt(r.real)}</td><td style="text-align:right">${r.livr || ''}</td></tr>`).join('')}<tr><th colspan="3">Total</th><th style="text-align:right">${durTxt(tot)}</th><th></th></tr></table>`; }
+function volText(e){ const R = volRows(e).filter(r => r.pres !== false); if (!R.length) return []; return ['🙏 Bénévoles : ' + R.length + ' · ' + durTxt(R.reduce((s, r) => s + r.real, 0)) + ' données au club'].concat(R.map(r => `   · ${r.nom} : ${durTxt(r.real)}${r.livr ? ', ' + r.livr + ' livraisons' : ''}`)); }
+async function volClick(a, t, e){
+  if (!e || !CTX.canEdit) return false;
+  if (a === 'suvpres') { const R = volRows(e).find(r => r.uid === t.dataset.u); if (!R) return true; const nv = R.pres === true ? false : R.pres === false ? null : true;
+    for (const x of R.ins) { const d = Object.assign({}, x); delete d.id; if (nv == null) delete d.pres; else d.pres = nv; await CTX.set('clubins/' + x.id, d); } render(); return true; }
+  if (a === 'suthank') { const R = volRows(e).filter(r => r.pres !== false && (r.pres === true || r.real)); for (const r of R) await notifyTo(r.uid, `🙏 Merci ${r.nom.split(' ')[0]} pour « ${e.titre} » : ${durTxt(r.real)} donnée${r.real >= 120 ? 's' : ''} au club${r.livr ? ' et ' + r.livr + ' livraison' + (r.livr > 1 ? 's' : '') : ''}. Le club te remercie ! 💙`, e.id);
+    toast(`🙏 ${R.length} message${R.length > 1 ? 's' : ''} de remerciement envoyé${R.length > 1 ? 's' : ''}.`); return true; }
+  return false;
+}
+async function volChange(t, e){ if (t.dataset.a !== 'suvhrs' || !e || !CTX.canEdit || !t.value) return false; const R = volRows(e).find(r => r.uid === t.dataset.u); if (!R) return true;
+  const x = R.ins[0], d = Object.assign({}, x); delete d.id; if (t.value === 'auto') delete d.hrs; else { d.hrs = +t.value; d.pres = true; } await CTX.set('clubins/' + x.id, d);
+  for (const y of R.ins.slice(1)) { const d2 = Object.assign({}, y); delete d2.id; if (t.value !== 'auto') { d2.hrs = 0; } else delete d2.hrs; await CTX.set('clubins/' + y.id, d2); }
+  render(); toast(t.value === 'auto' ? 'Temps recalculé automatiquement.' : 'Temps corrigé : ' + durTxt(+t.value * 60) + '.'); return true; }
+
 function tabBilan(e){
   const ins = insOf(e.id), people = new Set(ins.map(x => x.uid)).size;
   const mins = ins.reduce((s,x) => { const c = e.creneaux.find(y => y.id === x.cr); if (!c) return s; const a = hm(c.de), z = hm(c.a); return s + (a != null && z != null && z > a ? z - a : 0); }, 0);
   const t = total(e), n = need(e), L = e.bilan.lignes || [], rec = L.filter(l => l.mt > 0).reduce((s,l) => s + l.mt, 0), dep = L.filter(l => l.mt < 0).reduce((s,l) => s - l.mt, 0);
   let b = `<div class="kpis"><div class="kpi"><b>${people}</b><small>bénévoles</small></div><div class="kpi"><b>${Math.round(mins/60*10)/10}</b><small>heures données</small></div><div class="kpi"><b>${t ? Math.round((t-n)/t*100) : 0}%</b><small>places prises</small></div></div>`;
+  if (!e.tabs.length) b += volSection(e);
   b += `<section class="card"><span class="eyebrow">Recettes et dépenses</span>`;
   { const S = venteGet(e); if (S.orders.length) { const tt = S.orders.reduce((t, o) => t + ordTotal(S, o), 0), pp = S.orders.filter(o => o.paid).reduce((t, o) => t + ordTotal(S, o), 0); b += `<div class="money"><span>🛒 Ventes (${S.orders.length} commandes)</span><span class="v in">+${eur(tt)}</span></div><p class="small muted">dont ${eur(pp)} déjà payés, ${eur(tt - pp)} à encaisser.</p>`; } }
   if (!L.length) b += `<p class="muted small">${CTX.canEdit ? 'Ajoute les recettes (buvette, entrées…) et les dépenses. Les ventes en ligne s\'ajouteront ici automatiquement avec l\'onglet 🛒 Vente.' : 'Pas encore de chiffres.'}</p>`;
@@ -1959,7 +2027,7 @@ document.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-a]'); if (!t) return;
   const a = t.dataset.a;
   if (a === 'closesheet'){ if (ev.target !== t) return; V.sheet = null; renderSheet(); return; }
-  if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin','vtouv','vtslot','vtslotf','vtremise','vtoslot','vtbenset','prveh','prforce','pmphoto','pmkick','pmon','pmfrom','pmto','pmfreq','pmbtn'].includes(a)) return;
+  if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin','vtouv','vtslot','vtslotf','vtremise','vtoslot','vtbenset','suvhrs','prveh','prforce','pmphoto','pmkick','pmon','pmfrom','pmto','pmfreq','pmbtn'].includes(a)) return;
   if (a === 'back'){ V.delAsk = false; if (V.view === 'drive') { navStop(); V.view = 'event'; V.tab = 'livraison'; render(); return; } if (V.view === 'shop') { V.view = 'event'; V.tab = 'vente'; render(); return; } V.view = V.view === 'event' ? 'list' : 'home'; render(); scrollTo(0,0); return; }
   if (a === 'pmclose' && t.classList.contains('pm-ov') && ev.target !== t) return;
   if (a.startsWith('pm') && await promoClick(a, t, V.id ? evGet(V.id) : null)) return;
@@ -1973,6 +2041,7 @@ document.addEventListener('click', async ev => {
   if (a.startsWith('lv') && await livrClick(a, t, e)) return;
   if (a.startsWith('vt') && await venteClick(a, t, e)) return;
   if (a.startsWith('pr') && await pairClick(a, t, e)) return;
+  if ((a.startsWith('suv') || a === 'suthank') && await volClick(a, t, e)) return;
   if (a.startsWith('su') && await suiviClick(a, t, e)) return;
   if (a.startsWith('nv') && await navClick(a, t, e)) return;
   if (a.startsWith('trk') && await trackClick(a, t, e)) return;
@@ -2014,6 +2083,7 @@ document.addEventListener('change', async ev => {
   if (t.dataset.a && t.dataset.a.startsWith('lv') && await livrChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a && t.dataset.a.startsWith('vt') && await venteChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a && t.dataset.a.startsWith('pr') && await pairChange(t, V.id ? evGet(V.id) : null)) return;
+  if (t.dataset.a === 'suvhrs' && await volChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a && t.dataset.a.startsWith('pm') && await promoChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a === 'role'){ setRole(t.value); if (V.filter === 'draft' && !CTX.canEdit) V.filter = 'up'; if (V.view === 'event' && !visible(evGet(V.id) || {})) V.view = 'list'; render(); return; }
   if (t.dataset.a === 'kind' && !V.sheetArg){ const def = KIND_DEF_TABS[t.value] || []; OPT_TABS.forEach(o => { const c = document.querySelector(`[name="tab_${o[0]}"]`); if (c) c.checked = def.includes(o[0]); }); }
