@@ -217,7 +217,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-15';
+const VERSION = 'evts-16';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -283,10 +283,10 @@ function load(){ if (MEM) return MEM; try { const r = localStorage.getItem(STORE
   return MEM; }
 function persist(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(MEM)); } catch(e){} }
 const DEMO_MEMBERS = [
-  { uid:'u-resp', nom:'Claire Martin', role:'Pôle bénévoles', tel:'06 11 22 33 44' },
-  { uid:'u-memb', nom:'Julien Robert', role:'Parent', tel:'06 22 33 44 55' },
-  { uid:'u-m2', nom:'Sophie Bernard', tel:'06 33 44 55 66' }, { uid:'u-m3', nom:'Karim Haddad', role:'Président / codir', tel:'06 44 55 66 77' }, { uid:'u-m4', nom:'Lucie Moreau', tel:'06 55 66 77 88' },
-  { uid:'u-m5', nom:'Thomas Petit', tel:'06 66 77 88 99' }, { uid:'u-m6', nom:'Nadia Lefèvre', tel:'06 77 88 99 00' }, { uid:'u-m7', nom:'Paul Garnier', tel:'06 88 99 00 11' }
+  { uid:'u-resp', nom:'Claire Martin', role:'Pôle bénévoles', fn:'Pôle bénévoles · admin', tel:'06 11 22 33 44' },
+  { uid:'u-memb', nom:'Julien Robert', role:'Parent', fn:'Parent de Hugo (U11)', tel:'06 22 33 44 55' },
+  { uid:'u-m2', nom:'Sophie Bernard', fn:'Parent de Léa (U13 F)', tel:'06 33 44 55 66' }, { uid:'u-m3', nom:'Karim Haddad', role:'Président / codir', fn:'Président du club', tel:'06 44 55 66 77' }, { uid:'u-m4', nom:'Lucie Moreau', fn:'Parent de Chloé (U15 F)', tel:'06 55 66 77 88' },
+  { uid:'u-m5', nom:'Thomas Petit', fn:'Éducateur U9', tel:'06 66 77 88 99' }, { uid:'u-m6', nom:'Nadia Lefèvre', fn:'Parent d\'Inès (U18 F) · Pôle buvette', tel:'06 77 88 99 00' }, { uid:'u-m7', nom:'Paul Garnier', fn:'Commission animations', tel:'06 88 99 00 11' }
 ];
 function seed(){
   const y = new Date().getFullYear(), ny = y + 1;
@@ -345,6 +345,9 @@ const isAdminUid = u => u === 'u-resp';
 const byRole = m => !!m && EV_ROLES.includes(m.role);
 function canCreateUid(u){ const c = evCfg(), m = (CTX.members ? CTX.members() : []).find(x => x.uid === u); return isAdminUid(u) || c.add.includes(u) || (byRole(m) && !c.del.includes(u)); }
 const respsOf = e => [e.resp || e.by, ...(e.coresp || [])].filter((x, i, a) => x && a.indexOf(x) === i);
+/* ce que la personne fait au club (MVC : organigrammes administratif et sportif, fiches famille → « Parent de … (catégorie) », casquettes) */
+const memFn = u => { const m = (CTX.members ? CTX.members() : []).find(x => x.uid === u); return m ? (m.fn || m.role || '') : ''; };
+const memWho = u => memName(u) + (memFn(u) ? ' — ' + memFn(u) : '');
 const memName = u => ((CTX.members ? CTX.members() : []).find(x => x.uid === u) || {}).nom || (u === CTX.me.uid ? CTX.me.nom : '—');
 const evCan = e => !!e && (CTX.isAdmin || respsOf(e).includes(CTX.me.uid));
 function syncRights(){ if (CTX !== DEMO_CTX) return; CTX.isAdmin = isAdminUid(CTX.me.uid); CTX.canCreate = canCreateUid(CTX.me.uid); }
@@ -470,7 +473,7 @@ function tabPres(e){
   const t = total(e), n = need(e);
   let b = `<section class="card"><span class="eyebrow">L'événement</span><p style="white-space:pre-wrap">${e.desc ? esc(e.desc) : '<span class="muted">Pas encore de description.</span>'}</p></section>`;
   b += `<section class="card"><span class="eyebrow">Quand et où</span><dl class="dl">
-    <dt>Responsable</dt><dd>👤 ${esc(memName(e.resp || e.by))}${(e.coresp || []).length ? '<br><small class="muted">Co-responsables : ' + e.coresp.map(u => esc(memName(u))).join(', ') + '</small>' : ''}</dd>
+    <dt>Responsable</dt><dd>👤 ${esc(memName(e.resp || e.by))}${memFn(e.resp || e.by) ? '<br><small class="muted">' + esc(memFn(e.resp || e.by)) + '</small>' : ''}${(e.coresp || []).length ? '<br><small class="muted">Co-responsables : ' + e.coresp.map(u => esc(memWho(u))).join(', ') + '</small>' : ''}</dd>
     ${isSale(e) ? `<dt>Vente</dt><dd>🛒 ${esc(saleTxt(e))}</dd>${livOn(e) ? `<dt>Livraison</dt><dd>🚚 ${esc(livTxt(e) || 'jours à préciser')}</dd>` : ''}` : `<dt>Date</dt><dd>${esc(fmtLong(e.date))}${e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtLong(e.dateFin)) : ''}</dd>
     <dt>Horaires</dt><dd>${e.heure ? esc(e.heure) + (e.fin ? ' → ' + esc(e.fin) : '') : '—'}</dd>`}
     ${e.tabs.includes('vente') && !isSale(e) ? (() => { const S = venteGet(e); return (periodTxt(S) ? `<dt>Commandes</dt><dd>${esc(periodTxt(S))}</dd>` : '') + (S.slots.length ? `<dt>Créneaux</dt><dd>${S.slots.map(x => esc(slotTxt(x)) + (x.liv && S.modes.liv ? ' 🚚' : '') + (x.ret && S.modes.ret ? ' 🏠' : '')).join('<br>')}</dd>` : ''); })() : ''}
@@ -501,16 +504,20 @@ function tabBenev(e){
   if (!cr.length) b += `<p class="muted">${CTX.canEdit ? 'Ajoute les créneaux à pourvoir.' : 'Pas encore de créneau ouvert.'}</p>`;
   cr.forEach(c => {
     const p = lbl(POSTES, c.poste), ins = insOf(e.id, c.id), me = ins.find(x => x.uid === CTX.me.uid), full = ins.length >= (+c.besoin||0);
-    b += `<div class="slot"><span class="ic">${p[1]}</span><span class="tx"><b>${esc(c.lib || p[2])}</b><small>${esc(c.de||'')}${c.a ? '–' + esc(c.a) : ''}${planTxt(c) ? ' · ⏱️ prévoir ' + esc(planTxt(c)) : ''} · ${ins.length}/${+c.besoin||0} · ${ins.length ? esc(ins.map(x => x.nom).join(', ')) : 'personne pour l\'instant'}</small></span>
+    b += `<div class="slot"><span class="ic">${p[1]}</span><span class="tx"><b>${esc(c.lib || p[2])}</b><small>${c.a ? esc(c.de || '') + '–' + esc(c.a) : c.de ? 'rendez-vous ' + esc(hTxt(c.de)) : ''}${planTxt(c) ? (c.de ? ' · ' : '') + '⏱️ prévoyez ' + esc(planTxt(c)) + ' de votre temps' : ''} · ${ins.length}/${+c.besoin||0} · ${ins.length ? esc(ins.map(x => x.nom).join(', ')) : 'personne pour l\'instant'}</small></span>
       ${me ? `<button type="button" class="btn sm ghost" data-a="out" data-cr="${c.id}">Me retirer</button>` : full ? '<span class="pill ok">Complet</span>' : `<button type="button" class="btn sm pri" data-a="in" data-cr="${c.id}">Je m'inscris</button>`}
-      ${CTX.canEdit ? `<button type="button" class="x" title="Supprimer le créneau" data-a="crdel" data-cr="${c.id}">✕</button>` : ''}</div>`;
+      ${CTX.canEdit ? `<button type="button" class="x" title="Supprimer le créneau" data-a="crdel" data-cr="${c.id}">✕</button>` : ''}</div>
+      ${CTX.canEdit ? `<details class="tpedit"><summary class="small muted">⏱️ Temps à prévoir${c.tp1 ? ' : ' + esc(planTxt(c)) : planTxt(c) ? ' (auto : ' + esc(planTxt(c)) + ')' : ''}</summary><div class="row small" style="gap:6px;align-items:center;margin:4px 0">de ${tpSel('tp1', c.tp1, `data-a="crtp" data-cr="${c.id}"`)} à ${tpSel('tp2', c.tp2, `data-a="crtp" data-cr="${c.id}"`)}
+        ${c.poste === 'livraison' && tourRange(e) ? `<button type="button" class="btn sm ghost" data-a="crtpauto" data-cr="${c.id}">Reprendre l'estimation des tournées : ${esc(durTxt(tourRange(e)[0]))} à ${esc(durTxt(tourRange(e)[1]))}</button>` : ''}</div></details>` : ''}`;
   });
   b += `</section>`;
   b += benevLivr(e);
   if (CTX.canEdit) b += `<form class="card" id="f-cr"><span class="eyebrow">＋ Ajouter un créneau</span>
     <div class="grid2"><label class="f">Poste<select name="poste">${POSTES.map(p => `<option value="${p[0]}">${p[1]} ${p[2]}</option>`).join('')}</select></label>
     <label class="f">Intitulé (facultatif)<input name="lib" maxlength="40" placeholder="ex. Rangement"></label></div>
-    <div class="grid3"><label class="f">De<input type="time" name="de" required></label><label class="f">À<input type="time" name="a"></label><label class="f">Personnes<input type="number" name="besoin" min="1" max="50" value="2"></label></div>
+    <div class="grid3"><label class="f">De / rendez-vous<input type="time" name="de"></label><label class="f">À (facultatif)<input type="time" name="a"></label><label class="f">Personnes<input type="number" name="besoin" min="1" max="50" value="2"></label></div>
+    <span class="small"><b>⏱️ Temps à prévoir</b> (information pour les bénévoles)</span><div class="row small" style="gap:6px;align-items:center">de ${tpSel('tp1', '')} à ${tpSel('tp2', '')}</div>
+    <small class="muted">Tournoi, buvette : mettez les horaires, le temps se calcule tout seul. Livraison : l'heure de rendez-vous et le temps à prévoir suffisent.</small>
     <button class="btn navy" style="align-self:flex-start">Ajouter le créneau</button></form>
     ${cr.length ? `<button type="button" class="btn sm ghost" style="align-self:flex-start" data-a="csv" data-id="${e.id}">📋 Copier la liste des inscrits</button>` : ''}`;
   return b;
@@ -607,7 +614,7 @@ function tabVente(e){
   if (O.length) b += `<div class="seg">${[['all', 'Toutes ' + O.length], ['liv', '🚚 ' + liv], ['ret', '🏠 ' + (O.length - liv)], ['np', 'Non payées ' + O.filter(o => !o.paid).length]].map(([k, l]) => `<button type="button" class="${f === k ? 'on' : ''}" data-a="vtfilter" data-f="${k}">${l}</button>`).join('')}</div>`;
   if (O.length && S.slots.length) { const none = O.filter(o => !slotOf(S, o.slot)).length; b += `<label class="small">Créneau <select class="mini" data-a="vtslotf"><option value="">Tous les créneaux</option>${S.slots.map(x => `<option value="${x.id}" ${sf === x.id ? 'selected' : ''}>${esc(slotTxt(x))} (${O.filter(o => o.slot === x.id).length})</option>`).join('')}${none ? `<option value="none" ${sf === 'none' ? 'selected' : ''}>Sans créneau (${none})</option>` : ''}</select></label>`; }
   L.slice().sort((x, y) => y.at - x.at).slice(0, VT.more ? 999 : 30).forEach(o => { b += `<div class="ord"><div><b>${esc(o.prenom + ' ' + o.nom)}</b> <small class="muted">n° ${o.num}</small><br><small>${esc(ordTxt(S, o))} · ${eur(ordTotal(S, o))} · ${benOf(e, o) ? '🎒 <b>récupérée par le bénévole au départ</b>' : o.mode === 'liv' ? '🚚 ' + esc(o.adr) : '🏠 retrait' + (S.modes.liv ? ' (exception)' : '')}${benOf(e, o) ? ' <span class="pill gold">🙋 bénévole</span>' : ''}${o.mode === shopMode(S) && slotOf(S, o.slot) && !(ed && S.modes.liv && S.slots.length > 1) ? ' · 📅 ' + esc(slotTxt(slotOf(S, o.slot))) : ''}${o.note ? ' · 📝 ' + esc(o.note) : ''}</small>
-      ${ed && S.modes.liv ? `<div class="row" style="gap:6px;margin-top:3px">${o.mode === 'liv' && livOn(e) ? (benOf(e, o) ? `<button type="button" class="btn sm ghost" data-a="vtben" data-id="${o.id}" data-v="off">🚚 Livrer quand même</button>` : `${VT.benPick === o.id ? `<select class="mini" data-a="vtbenset" data-id="${o.id}"><option value="">Quel bénévole ?</option>${livIns(e).map(x => `<option value="${x.uid}">${esc(x.nom)}</option>`).join('')}</select><button type="button" class="x" data-a="vtbenx">✕</button>` : `<button type="button" class="btn sm ghost" data-a="vtben" data-id="${o.id}" data-v="on">🙋 C'est un bénévole</button>`}`) : ''}${o.mode === 'liv' && S.slots.length > 1 && !benOf(e, o) ? `<select class="mini" data-a="vtoslot" data-id="${o.id}" aria-label="Créneau de livraison"><option value="">📅 à répartir</option>${S.slots.map(x => `<option value="${x.id}" ${o.slot === x.id ? 'selected' : ''}>${esc(slotTxt(x))}${o.slot === x.id && o.slotPin ? ' 📌' : ''}</option>`).join('')}</select>` : ''}<button type="button" class="btn sm ghost" data-a="vtoret" data-id="${o.id}">${o.mode === 'liv' ? '🏠 Passer en retrait' : '🚚 Remettre en livraison'}</button>${o.mode === 'liv' ? `<button type="button" class="btn sm ghost" data-a="trkopen" data-id="${o.id}" title="Voir le suivi du client">📍</button><button type="button" class="btn sm ghost" data-a="trkcp" data-id="${o.id}" title="Copier le lien de suivi">🔗</button>` : ''}</div>` : ''}</div>
+      ${ed && S.modes.liv ? `<div class="row" style="gap:6px;margin-top:3px">${o.mode === 'liv' && livOn(e) ? (benOf(e, o) ? `<button type="button" class="btn sm ghost" data-a="vtben" data-id="${o.id}" data-v="off">🚚 Livrer quand même</button>` : `${VT.benPick === o.id ? `<select class="mini" data-a="vtbenset" data-id="${o.id}"><option value="">Quel bénévole ?</option>${livIns(e).map(x => `<option value="${x.uid}">${esc(x.nom)}${memFn(x.uid) ? ' — ' + esc(memFn(x.uid)) : ''}</option>`).join('')}</select><button type="button" class="x" data-a="vtbenx">✕</button>` : `<button type="button" class="btn sm ghost" data-a="vtben" data-id="${o.id}" data-v="on">🙋 C'est un bénévole</button>`}`) : ''}${o.mode === 'liv' && S.slots.length > 1 && !benOf(e, o) ? `<select class="mini" data-a="vtoslot" data-id="${o.id}" aria-label="Créneau de livraison"><option value="">📅 à répartir</option>${S.slots.map(x => `<option value="${x.id}" ${o.slot === x.id ? 'selected' : ''}>${esc(slotTxt(x))}${o.slot === x.id && o.slotPin ? ' 📌' : ''}</option>`).join('')}</select>` : ''}<button type="button" class="btn sm ghost" data-a="vtoret" data-id="${o.id}">${o.mode === 'liv' ? '🏠 Passer en retrait' : '🚚 Remettre en livraison'}</button>${o.mode === 'liv' ? `<button type="button" class="btn sm ghost" data-a="trkopen" data-id="${o.id}" title="Voir le suivi du client">📍</button><button type="button" class="btn sm ghost" data-a="trkcp" data-id="${o.id}" title="Copier le lien de suivi">🔗</button>` : ''}</div>` : ''}</div>
     ${ed ? `<button type="button" class="pill ${o.paid ? 'ok' : 'need'}" data-a="vtpaid" data-id="${o.id}">${o.paid ? '✓ payé' : 'à payer'}</button>` : `<span class="pill ${o.paid ? 'ok' : 'need'}">${o.paid ? 'payé' : 'à payer'}</span>`}</div>`; });
   if (L.length > 30 && !VT.more) b += `<button type="button" class="btn sm ghost" data-a="vtmore">Voir les ${L.length - 30} autres</button>`;
   if (ed) b += `<div class="row" style="gap:6px;margin-top:6px">${O.length ? '<button type="button" class="btn sm ghost" data-a="vtxls">📋 Copier pour Excel</button>' : ''}${O.some(o => o.mode === 'liv' && slotOf(S, o.slot)) ? '<button type="button" class="btn sm ghost" data-a="vtmsg">💬 Messages « votre créneau » aux clients</button>' : ''}
@@ -1318,7 +1325,7 @@ function pairTable(e){
   const capT = D.reduce((a, d) => a + (+d.cap || 0), 0), seatT = D.reduce((a, d) => a + seatsLeft(e, d), 0);
   let b = `<section class="card"><span class="eyebrow">🤝 Qui conduit, qui accompagne</span><p class="small">${D.length} conducteur${D.length > 1 ? 's' : ''} · ${capT} ${esc(U)} au total · ${W.length} sans véhicule${unk.length ? ' · ' + unk.length + (unk.length > 1 ? ' n\'ont' : ' n\'a') + ' pas encore répondu' : ''}</p>`;
   D.forEach(d => { const P = passOf(e, d), Q = pendOf(e, d);
-    b += `<div class="pair"><div><b>🚗 ${esc(d.nom)}</b> <small>${slotsLbl(e, d) ? '📅 ' + esc(slotsLbl(e, d)) + ' · ' : ''}${esc(vtName(d.vtype))} · ${+d.cap || '?'} ${esc(U)} · ${P.length}/${+d.seats || 0} passager${(+d.seats || 0) > 1 ? 's' : ''}</small>
+    b += `<div class="pair"><div><b>🚗 ${esc(d.nom)}</b>${memFn(d.uid) ? ` <small class="muted">· ${esc(memFn(d.uid))}</small>` : ''} <small>${slotsLbl(e, d) ? '📅 ' + esc(slotsLbl(e, d)) + ' · ' : ''}${esc(vtName(d.vtype))} · ${+d.cap || '?'} ${esc(U)} · ${P.length}/${+d.seats || 0} passager${(+d.seats || 0) > 1 ? 's' : ''}</small>
       <div class="small">${P.map(x => `🚶 ${esc(x.nom)} <button class="x" data-a="prunpair" data-u="${x.uid}" title="Retirer">✕</button>`).join(' · ') || '<span class="muted">seul</span>'}${Q.length ? ' · ⏳ demande de ' + Q.map(x => esc(x.nom)).join(', ') : ''}</div></div>
       <button type="button" class="btn sm ghost" data-a="prchat" data-u="${d.uid}">💬 ${thrGet(e, d.uid).length || ''}</button></div>`;
     if (V.prChat === d.uid) b += crewChat(e, d); });
@@ -1886,11 +1893,17 @@ async function trackClick(a, t, e){
 const hm2 = h => { if (!h) return null; const [a, b] = h.split(':'); return +a * 60 + (+b || 0); };
 const durTxt = m => { m = Math.max(0, Math.round(m / 5) * 5); const h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + pad(r) : '') : r + ' min'; };
 const crDur = c => { const a = hm2(c.de), b = hm2(c.a); return a != null && b != null && b > a ? b - a : 0; };
-/* temps prévu affiché sous un créneau : « Prévoir environ 3 h 30 à 4 h » */
-function planTxt(c){ const d = crDur(c); if (!d) return ''; const lo = Math.max(30, Math.round(d * 0.85 / 30) * 30); return lo < d ? 'environ ' + durTxt(lo) + ' à ' + durTxt(d) : 'environ ' + durTxt(d); }
+/* temps à prévoir (information) : saisi par le responsable (c.tp1 / c.tp2, minutes), sinon calculé d'après les horaires */
+const TP_OPT = [30, 60, 90, 120, 150, 180, 210, 240, 300, 360, 420, 480];
+const tpSel = (name, v, attrs) => `<select class="mini" name="${name}" ${attrs || ''}><option value="">—</option>${TP_OPT.map(m => `<option value="${m}" ${+v === m ? 'selected' : ''}>${durTxt(m)}</option>`).join('')}</select>`;
+function planTxt(c){ if (c.tp1 || c.tp2) { const lo = c.tp1 || c.tp2, hi = c.tp2 || c.tp1; const a = durTxt(lo), z = durTxt(hi); return lo === hi ? 'environ ' + a : 'environ ' + (a.endsWith(' h') && z.endsWith(' h') ? a.slice(0, -2) : a) + ' à ' + z; }
+  const d = crDur(c); if (!d) return ''; const lo = Math.max(30, Math.round(d * 0.85 / 30) * 30); return lo < d ? 'environ ' + durTxt(lo) + ' à ' + durTxt(d) : 'environ ' + durTxt(d); }
+const crPlan = c => c.tp2 || crDur(c);
+/* fourchette des tournées calculées (chargement compris), arrondie aux 10 min */
+function tourRange(e){ if (!livOn(e)) return null; const T = []; livrAll(e).forEach(L => L.crews.forEach(c => { if (c.min) T.push(c.min + LOAD_MIN); })); if (!T.length) return null; const r10 = m => Math.round(m / 10) * 10; return [r10(Math.min(...T)), Math.max(r10(Math.max(...T)), r10(Math.min(...T)))]; }
 /* équipages d'un bénévole (tous créneaux de livraison) */
 function volCrews(e, x){ if (!livOn(e)) return []; const out = []; livrAll(e).forEach(L => L.crews.forEach(c => { if (crewHas(c, x)) out.push({ L, c, slot: L.slotObj || null }); })); return out; }
-const LOAD_MIN = 20;
+var LOAD_MIN = 20;
 /* estimation de la tournée d'un livreur, d'après le calcul des tournées */
 function tourPlanTxt(e, x){ return volCrews(e, x).filter(k => k.c.min).map(k => { const dep = slotDep(e, k.L) || e.depart.heure, rdv = (k.slot && k.slot.h1) || e.depart.heure || dep, tot = LOAD_MIN + (k.c.min || 0);
   const end = dep ? addMin(dep, (k.c.min || 0)) : ''; return (k.slot ? dShort(k.slot.d) + ' : ' : '') + 'ta tournée ≈ ' + durTxt(tot) + (rdv ? ' (rendez-vous ' + hTxt(rdv) : '') + (end ? ', retour vers ' + end.replace(':', ' h ') : '') + (rdv ? ')' : ''); }); }
@@ -1898,7 +1911,7 @@ function tourPlanTxt(e, x){ return volCrews(e, x).filter(k => k.c.min).map(k => 
 function volRows(e){
   const byU = {};
   insOf(e.id).forEach(x => { const c = e.creneaux.find(k => k.id === x.cr); if (!c) return; const r = byU[x.uid] = byU[x.uid] || { uid: x.uid, nom: x.nom, postes: [], plan: 0, real: 0, livr: 0, ins: [], pres: null, auto: false };
-    const p = lbl(POSTES, c.poste); r.postes.push(c.lib || p[2]); r.ins.push(x); r.plan += crDur(c);
+    const p = lbl(POSTES, c.poste); r.postes.push(c.lib || p[2]); r.ins.push(x); r.plan += crPlan(c);
     if (x.pres === false) r.pres = r.pres === true ? true : false; else if (x.pres === true) r.pres = true;
     r.real += x.pres === false ? 0 : x.hrs != null ? x.hrs * 60 : (c.poste === 'livraison' ? 0 : crDur(c)); });
   Object.values(byU).forEach(r => { const K = volCrews(e, r);
@@ -1975,7 +1988,7 @@ function renderSheet(){
   if (V.sheet === 'rights'){ const c = evCfg();
     root.innerHTML = `<div class="ov" data-a="closesheet"><div class="sheet"><div class="grab"></div><div class="sheet-h"><h3>📅 Qui peut créer des événements</h3><button type="button" class="x" style="font-size:1.4rem" data-a="closesheet" aria-label="Fermer">✕</button></div>
       <p class="small muted">Dans l'appli du club : <b>Réglages → 📅 Événements : qui peut créer</b>. Les rôles Président / codir, pôles communication, bénévoles et buvette, et coordinateur de proximité ont le droit d'office ; l'admin peut l'ajouter à n'importe quel membre ou le retirer. Celui qui crée devient responsable de l'événement et peut nommer des co-responsables.</p>
-      ${CTX.members().map(m => { const on = canCreateUid(m.uid), adm = isAdminUid(m.uid); return `<div class="money"><span><b>${esc(m.nom)}</b><br><small class="muted">${esc(m.role || 'Membre')}${adm ? ' · admin' : byRole(m) ? (c.del.includes(m.uid) ? ' · droit du rôle retiré' : ' · droit du rôle') : c.add.includes(m.uid) ? ' · ajouté par l\'admin' : ''}</small></span>
+      ${CTX.members().map(m => { const on = canCreateUid(m.uid), adm = isAdminUid(m.uid); return `<div class="money"><span><b>${esc(m.nom)}</b><br><small class="muted">${esc(m.fn || m.role || 'Membre')}${adm ? '' : byRole(m) ? (c.del.includes(m.uid) ? ' · droit du rôle retiré' : ' · droit du rôle') : c.add.includes(m.uid) ? ' · ajouté par l\'admin' : ''}</small></span>
         ${adm ? '<span class="pill ok">toujours</span>' : `<button type="button" class="pill ${on ? 'ok' : ''}" data-a="rgt" data-u="${m.uid}" aria-pressed="${on}">${on ? '✓ peut créer' : '— non'}</button>`}</div>`; }).join('')}
     </div></div>`; return; }
   if (V.sheet !== 'form'){ root.innerHTML = ''; return; }
@@ -2002,8 +2015,8 @@ function renderSheet(){
       <small class="muted">Visible des bénévoles seulement (onglet Bénévoles), pas des clients.</small></div>`; })()}
     <span class="eyebrow" style="margin-top:4px">Responsable</span>
     ${(() => { const M = CTX.members ? CTX.members() : [{ uid: CTX.me.uid, nom: CTX.me.nom }], r = e.resp || e.by || CTX.me.uid, co = e.coresp || [];
-      return `<label class="f">Responsable de l'événement<select name="resp">${M.map(m => `<option value="${m.uid}" ${m.uid === r ? 'selected' : ''}>${esc(m.nom)}${m.uid === CTX.me.uid ? ' (moi)' : ''}</option>`).join('')}</select><small class="muted">Il gère l'événement et reçoit les alertes (bénévoles à placer, tournées, absents).</small></label>
-      <details ${co.length ? 'open' : ''}><summary class="small"><b>Co-responsables</b> (facultatif) ${co.length ? '· ' + co.length : ''}</summary><div class="row small" style="gap:10px;flex-wrap:wrap;margin-top:6px">${M.map(m => `<label><input type="checkbox" name="co_${m.uid}" ${co.includes(m.uid) ? 'checked' : ''}> ${esc(m.nom)}</label>`).join('')}</div><small class="muted">Mêmes droits que le responsable sur cet événement.</small></details>`; })()}
+      return `<label class="f">Responsable de l'événement<select name="resp">${M.map(m => `<option value="${m.uid}" ${m.uid === r ? 'selected' : ''}>${esc(m.nom)}${m.uid === CTX.me.uid ? ' (moi)' : ''}${memFn(m.uid) ? ' — ' + esc(memFn(m.uid)) : ''}</option>`).join('')}</select><small class="muted">Il gère l'événement et reçoit les alertes (bénévoles à placer, tournées, absents).</small></label>
+      <details ${co.length ? 'open' : ''}><summary class="small"><b>Co-responsables</b> (facultatif) ${co.length ? '· ' + co.length : ''}</summary><div class="row small" style="gap:10px;flex-wrap:wrap;margin-top:6px">${M.map(m => `<label><input type="checkbox" name="co_${m.uid}" ${co.includes(m.uid) ? 'checked' : ''}> ${esc(m.nom)}${memFn(m.uid) ? ` <small class="muted">(${esc(memFn(m.uid))})</small>` : ''}</label>`).join('')}</div><small class="muted">Mêmes droits que le responsable sur cet événement.</small></details>`; })()}
     <span class="eyebrow" style="margin-top:4px">Publication</span>
     <label class="opt-card"><input type="radio" name="statut" value="brouillon" ${e.statut === 'brouillon' ? 'checked' : ''}><span><b>Brouillon</b><small>Visible des responsables seulement</small></span></label>
     <label class="opt-card"><input type="radio" name="statut" value="publie" ${e.statut !== 'brouillon' ? 'checked' : ''}><span><b>Publié</b><small>Visible de tout le club, les membres sont prévenus</small></span></label>
@@ -2027,7 +2040,7 @@ document.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-a]'); if (!t) return;
   const a = t.dataset.a;
   if (a === 'closesheet'){ if (ev.target !== t) return; V.sheet = null; renderSheet(); return; }
-  if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin','vtouv','vtslot','vtslotf','vtremise','vtoslot','vtbenset','suvhrs','prveh','prforce','pmphoto','pmkick','pmon','pmfrom','pmto','pmfreq','pmbtn'].includes(a)) return;
+  if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin','vtouv','vtslot','vtslotf','vtremise','vtoslot','vtbenset','suvhrs','crtp','prveh','prforce','pmphoto','pmkick','pmon','pmfrom','pmto','pmfreq','pmbtn'].includes(a)) return;
   if (a === 'back'){ V.delAsk = false; if (V.view === 'drive') { navStop(); V.view = 'event'; V.tab = 'livraison'; render(); return; } if (V.view === 'shop') { V.view = 'event'; V.tab = 'vente'; render(); return; } V.view = V.view === 'event' ? 'list' : 'home'; render(); scrollTo(0,0); return; }
   if (a === 'pmclose' && t.classList.contains('pm-ov') && ev.target !== t) return;
   if (a.startsWith('pm') && await promoClick(a, t, V.id ? evGet(V.id) : null)) return;
@@ -2049,6 +2062,7 @@ document.addEventListener('click', async ev => {
   if (a === 'rgt' && CTX.isAdmin){ const u = t.dataset.u, c = evCfg(), m = CTX.members().find(x => x.uid === u), on = !canCreateUid(u);
     c.add = c.add.filter(x => x !== u); c.del = c.del.filter(x => x !== u); if (on && !byRole(m)) c.add.push(u); if (!on && byRole(m)) c.del.push(u);
     await CTX.set('clubcfg/evcreators', c); syncRights(); renderSheet(); render(); toast(on ? '✅ ' + m.nom + ' peut créer des événements.' : m.nom + ' ne peut plus créer d\'événements.'); return; }
+  if (a === 'crtpauto' && CTX.canEdit){ const e = evGet(V.id), r = e && tourRange(e); if (!r) return; const d = Object.assign({}, e, { creneaux: e.creneaux.map(c => c.id === t.dataset.cr ? Object.assign({}, c, { tp1: r[0], tp2: r[1] }) : c) }); delete d.id; await save('clubev/' + e.id, d, '⏱️ Temps à prévoir repris des tournées.'); return; }
   if (a === 'new' && CTX.canCreate){ V.sheet = 'form'; V.sheetArg = null; renderSheet(); return; }
   if (a === 'edit' && evCan(evGet(t.dataset.id))){ V.sheet = 'form'; V.sheetArg = t.dataset.id; renderSheet(); return; }
   if (a === 'publish' && CTX.canEdit && e){ const d = Object.assign({}, e, { statut:'publie' }); delete d.id; await save('clubev/' + e.id, d, '📣 Publié : le club est prévenu.'); CTX.notify(`🎉 Nouvel événement du club : ${e.titre} le ${fmtShort(e.date)}.`); return; }
@@ -2084,6 +2098,7 @@ document.addEventListener('change', async ev => {
   if (t.dataset.a && t.dataset.a.startsWith('vt') && await venteChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a && t.dataset.a.startsWith('pr') && await pairChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a === 'suvhrs' && await volChange(t, V.id ? evGet(V.id) : null)) return;
+  if (t.dataset.a === 'crtp' && CTX.canEdit){ const e = evGet(V.id); if (!e) return; const d = Object.assign({}, e, { creneaux: e.creneaux.map(c => { if (c.id !== t.dataset.cr) return c; const n = Object.assign({}, c); n[t.name] = +t.value || 0; if (!n.tp1 && !n.tp2) { delete n.tp1; delete n.tp2; } else { const lo = Math.min(n.tp1 || n.tp2, n.tp2 || n.tp1), hi = Math.max(n.tp1 || 0, n.tp2 || 0); n.tp1 = lo; n.tp2 = hi; } return n; }) }); delete d.id; await save('clubev/' + e.id, d, '⏱️ Temps à prévoir enregistré.'); return; }
   if (t.dataset.a && t.dataset.a.startsWith('pm') && await promoChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a === 'role'){ setRole(t.value); if (V.filter === 'draft' && !CTX.canEdit) V.filter = 'up'; if (V.view === 'event' && !visible(evGet(V.id) || {})) V.view = 'list'; render(); return; }
   if (t.dataset.a === 'kind' && !V.sheetArg){ const def = KIND_DEF_TABS[t.value] || []; OPT_TABS.forEach(o => { const c = document.querySelector(`[name="tab_${o[0]}"]`); if (c) c.checked = def.includes(o[0]); }); }
@@ -2134,6 +2149,8 @@ document.addEventListener('submit', async ev => {
     return;
   }
   if (f.id === 'f-cr' && CTX.canEdit && e){ const c = { id: uid(), poste: g('poste') || 'autre', lib: g('lib').slice(0,40), de: g('de'), a: g('a'), besoin: Math.max(1, Math.min(50, +g('besoin') || 1)) };
+    const t1 = +g('tp1') || 0, t2 = +g('tp2') || 0; if (t1 || t2) { c.tp1 = Math.min(t1 || t2, t2 || t1); c.tp2 = Math.max(t1, t2); }
+    if (!c.de && !c.tp1) { toast('Indique une heure (de / rendez-vous) ou un temps à prévoir.'); return; }
     const d = Object.assign({}, e, { creneaux: e.creneaux.concat([c]) }); delete d.id; await save('clubev/' + e.id, d, 'Créneau ajouté.'); return; }
   if (f.id === 'f-line' && CTX.canEdit && e){ const mt = Math.round(parseFloat(g('mt').replace(',','.')) * 100) / 100; if (!g('lib') || isNaN(mt) || !mt) return;
     const d = Object.assign({}, e, { bilan: Object.assign({}, e.bilan, { lignes: (e.bilan.lignes || []).concat([{ id: uid(), lib: g('lib').slice(0,50), mt }]) }) }); delete d.id; await save('clubev/' + e.id, d, 'Ligne ajoutée.'); return; }
