@@ -226,6 +226,17 @@ h1,h2,h3{letter-spacing:-.015em;font-weight:700}
 .eyebrow{font:600 .72rem var(--body);letter-spacing:.09em}
 .evc .dt b,.kpi b{font-family:var(--display);font-weight:700}
 
+.pa-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.pa-kpi div{background:var(--c-pl,#eef2f8);border-radius:12px;padding:8px 2px}.pa-kpi b{display:block;font-size:1.45rem;color:var(--c-p,#0a2a6e);line-height:1.1}.pa-kpi small{font-size:.72rem;color:#5b6577}
+.pa-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 10px}.pa-seg button{border:1.5px solid #d6dbe4;background:#fff;border-radius:12px;padding:10px 4px;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}.pa-seg button.on{border-color:var(--c-p,#0a2a6e);background:var(--c-p,#0a2a6e);color:var(--c-onp,#fff)}
+.pa-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0}.pa-step{display:flex;align-items:center;gap:10px}.pa-step button{width:36px;height:36px;border-radius:50%;border:1.5px solid #d6dbe4;background:#fff;font-size:1.2rem;cursor:pointer}.pa-step button:disabled{opacity:.35}.pa-step b{min-width:22px;text-align:center;font-size:1.15rem}
+.pa-q{border-top:1px solid #eceff4;padding-top:8px;margin-top:8px}.pa-q>b{display:block;margin-bottom:4px}.pa-opt{display:flex;align-items:center;gap:10px;padding:7px 0;cursor:pointer}.pa-opt>span{flex:1}.pa-opt input[type=checkbox],.pa-opt input[type=radio]{width:20px;height:20px;accent-color:var(--c-p,#0a2a6e)}
+.pa-qte{width:64px!important;text-align:center;padding:6px!important}.pa-lib input[type=text]{flex:1}.pa-tot{margin:10px 0 0;padding:10px;border-radius:10px;background:var(--c-as,#fff7dc);text-align:center}
+.pa-res{margin:8px 0 12px}.pa-bar{display:grid;grid-template-columns:1fr 34% auto;align-items:center;gap:8px;font-size:.88rem;margin:5px 0}.pa-bar i{display:block;height:10px;border-radius:5px;background:var(--c-a,#d4af37);min-width:3px}.pa-bar em{font-style:normal;font-weight:700;min-width:38px;text-align:right}
+.pa-li{display:flex;gap:10px;padding:8px 0;border-top:1px solid #eceff4}.pa-li:first-of-type{border-top:0}.pa-rep{font-size:1.1rem}
+.pa-msgs{display:flex;flex-direction:column;gap:6px;max-height:380px;overflow:auto;padding:8px;background:#efe9df;border-radius:12px;margin:6px 0}
+.pa-b{position:relative;align-self:flex-start;max-width:82%;background:#fff;border-radius:4px 14px 14px 14px;padding:6px 10px 16px;box-shadow:0 1px 1px rgba(0,0,0,.08);font-size:.92rem}.pa-b b{display:block;font-size:.76rem;color:var(--c-at,#8a6d00)}.pa-b.org b{color:var(--c-p,#0a2a6e)}.pa-b span{white-space:pre-wrap;word-break:break-word}
+.pa-b small{position:absolute;right:8px;bottom:2px;font-size:.66rem;color:#8a93a3}.pa-b.me{align-self:flex-end;background:#d9fdd3;border-radius:14px 4px 14px 14px}.pa-del{position:absolute;top:0;right:2px;border:0;background:none;color:#a0a7b4;cursor:pointer;font-size:.9rem;padding:2px 4px;display:none}.pa-b:hover .pa-del,.pa-b:focus-within .pa-del{display:block}
+.pa-send{display:flex;gap:8px;align-items:flex-end}.pa-send textarea{flex:1;border-radius:20px;padding:10px 14px;resize:none;min-height:42px}.pa-send .btn{border-radius:50%;width:44px;height:44px;padding:0}
 </style>
 </head>
 <body>
@@ -245,7 +256,7 @@ h1,h2,h3{letter-spacing:-.015em;font-weight:700}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-24';
+const VERSION = 'evts-25';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -261,9 +272,10 @@ const POSTES = [
 /* onglets à activer par événement */
 const OPT_TABS = [
   ['vente','🛒','Vente','Articles, boutique avec ou sans compte, commandes, paiement'],
-  ['livraison','🚚','Livraison','Seulement si vous livrez à domicile : véhicules, équipages, tournées automatiques, GPS, signature. Pas pour une vente sur place ou un marché de Noël.']
+  ['livraison','🚚','Livraison','Seulement si vous livrez à domicile : véhicules, équipages, tournées automatiques, GPS, signature. Pas pour une vente sur place ou un marché de Noël.'],
+  ['part','🙋','Participation','Qui vient ? Oui / peut-être / non, nombre de personnes et d\'invités, soirée complète ou partielle, questions à cocher avec quantité, discussion façon WhatsApp']
 ];
-const KIND_DEF_TABS = { vente:['vente'], repas:['vente'], loto:['vente'] };   /* evts-08 : 🚚 Livraison seulement si on la coche */
+const KIND_DEF_TABS = { vente:['vente'], repas:['part'], fete:['part'], loto:['vente'] };   /* evts-08 : 🚚 Livraison seulement si on la coche */
 const lbl = (L,k) => L.find(x => x[0] === k) || L[L.length - 1];
 
 /* ---------- outils ---------- */
@@ -309,6 +321,9 @@ function load(){ if (MEM) return MEM; try { const r = localStorage.getItem(STORE
   try { const v = MEM.clubvente && MEM.clubvente.sapins, e = MEM.clubev && MEM.clubev.sapins; if (v && e && !v.slots) { v.ouv = v.ouv || todayStr(); v.slots = demoSlots(migrate(e)); persist(); }
     if (v && e && v.prepay === undefined) { v.prepay = true; (v.orders || []).forEach(o => { o.paid = true; }); persist(); }
     if (e && e.kind === 'vente' && !e.liv) { const ny = +String(e.date).slice(0, 4); e.liv = { du: ny + '-12-03', au: ny + '-12-05', de: '09:00', a: '13:00' }; e.dateFin = (v && v.fin) || ny + '-11-28'; e.date = (v && v.ouv) || todayStr(); e.heure = '09:00'; e.fin = '20:00'; persist(); } } catch(er){}
+  /* evts-25 : la démo existante reçoit la soirée avec l'onglet Participation */
+  try { if (MEM.clubev && !MEM.clubev.soiree && !MEM._soiree) { const S0 = seed(); MEM.clubev.soiree = S0.clubev.soiree; MEM.clubins = MEM.clubins || {}; MEM.clubmsg = MEM.clubmsg || {};
+      Object.keys(S0.clubins).filter(k => k.startsWith('soiree')).forEach(k => { MEM.clubins[k] = S0.clubins[k]; }); Object.assign(MEM.clubmsg, S0.clubmsg); MEM._soiree = 1; persist(); } } catch(er){}
   return MEM; }
 function persist(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(MEM)); } catch(e){} }
 const DEMO_MEMBERS = [
@@ -339,6 +354,12 @@ function seed(){
   add('ag', { titre:'Assemblée générale', kind:'ag', date: y + '-06-20', heure:'18:30', fin:'21:00', lieu:'Club-house',
     desc:'Bilan de la saison, élection du bureau, verre de l\'amitié.', creneaux:[cr('install','17:30','18:30',3)],
     bilan:{ lignes:[{ id:uid(), lib:'Apéritif', mt:-120 }, { id:uid(), lib:'Cotisations encaissées', mt:860 }], notes:'Prévoir plus de chaises (75 présents).' } });
+  add('soiree', { titre:'Soirée de Noël du club', kind:'repas', date: y + '-12-19', heure:'19:00', fin:'01:00', lieu:'Salle des fêtes',
+    desc:'Apéro, repas et soirée dansante pour toutes les familles du club. Venez avec vos amis !', infos:'Parking derrière la salle. Animation enfants jusqu\'à 22 h.',
+    tabs:['part'], creneaux:[cr('install','16:00','19:00',4), cr('buvette','19:00','23:00',3)],
+    part:{ maxInv:4, partiel:true, formules:[{ id:'fapero', nom:'Apéro seul' }, { id:'frepas', nom:'Repas seul (sans soirée dansante)' }],
+      questions:[{ id:'qmenu', titre:'Menu', libre:true, opts:[{ id:'om1', nom:'Menu adulte', prix:18 }, { id:'om2', nom:'Menu enfant (- 12 ans)', prix:8 }, { id:'om3', nom:'Menu végétarien', prix:18 }] },
+        { id:'qapp', titre:'Je peux apporter', libre:true, opts:[{ id:'oa1', nom:'Un dessert', prix:0 }, { id:'oa2', nom:'Des boissons (pack)', prix:0 }] }] } });
   /* inscriptions fictives */
   const put = (evId, idx, u) => { const c = ev[evId].creneaux[idx]; const m = DEMO_MEMBERS.find(x => x.uid === u); const k = evId + '_' + c.id + '_' + u; ins[k] = { id:k, ev:evId, cr:c.id, uid:u, nom:m.nom, at:Date.now() }; };
   put('sapins',0,'u-m2'); put('sapins',0,'u-m3'); put('sapins',1,'u-m4'); put('sapins',1,'u-m5'); put('sapins',1,'u-m6'); put('sapins',1,'u-resp');
@@ -349,7 +370,13 @@ function seed(){
   put('tournoi',0,'u-m3'); put('tournoi',0,'u-m7'); put('tournoi',2,'u-m2');
   put('ag',0,'u-m5'); put('ag',0,'u-m6'); put('ag',0,'u-resp');
   const vente = { sapins: { articles: [{ id:'a1', nom:'Sapin Nordmann 1 m', prix:20, stock:80 }, { id:'a2', nom:'Sapin Nordmann 1,20 m', prix:30, stock:80 }, { id:'a3', nom:'Sapin Nordmann 1,50 m', prix:35, stock:120 }, { id:'a4', nom:'Sapin Nordmann 2 m', prix:45, stock:60 }, { id:'a5', nom:'Pied en bois', prix:6, stock:0, place:false }], modes:{ liv:true, ret:true }, ouv: todayStr(), fin: ny + '-11-28', slots: demoSlots(ev.sapins), orders: [], prepay: true } };
-  return { clubev: ev, clubins: ins, clubvente: vente };
+  const pr = (u, rep, n, formule, ch, note) => { const m = DEMO_MEMBERS.find(x => x.uid === u); ins['soiree__p__' + u] = { ev:'soiree', part:true, uid:u, nom:m.nom, rep, n, formule, ch, lib:{}, note: note || '', at:Date.now() }; };
+  pr('u-m2', 'oui', 4, 'complete', { qmenu:{ om1:2, om2:2 }, qapp:{ oa1:1 } }); pr('u-m3', 'oui', 2, 'complete', { qmenu:{ om1:2 } });
+  pr('u-m4', 'oui', 3, 'frepas', { qmenu:{ om1:1, om3:1, om2:1 } }, 'Allergie aux fruits à coque pour Chloé'); pr('u-m5', 'peut', 2, 'fapero', {}); pr('u-m7', 'non', 0, '', {});
+  const msg = {}, mm = (k, u, txt, min) => { const m = DEMO_MEMBERS.find(x => x.uid === u); msg['soiree__c__' + k] = { ev:'soiree', chat:true, uid:u, nom:m.nom, txt, at:Date.now() - min * 60000, org: u === 'u-resp' }; };
+  mm('a', 'u-resp', 'Bonsoir à tous ! Les réponses sont ouvertes jusqu\'au 15 décembre. Pensez à indiquer vos invités 🎄', 300); mm('b', 'u-m2', 'Super ! On sera 4. Je ramène un gâteau au chocolat.', 240);
+  mm('c', 'u-m4', 'Est-ce qu\'il y a un menu sans fruits à coque ?', 120); mm('d', 'u-resp', 'Oui, je préviens le traiteur, c\'est noté dans ta réponse 👍', 90);
+  return { clubev: ev, clubins: ins, clubvente: vente, clubmsg: msg };
 }
 const DEMO_CTX = {
   club: { nom:'FC Démo', court:'FCD' },
@@ -437,7 +464,7 @@ const V = { view:'home', id:null, tab:'pres', filter:'up', sheet:null, sheetArg:
 
 const evAll = () => CTX.list('clubev').map(e => Object.assign(migrate(e), { id:e.id })).filter(e => e.date);
 const evGet = id => { const e = CTX.get('clubev', id); return e ? Object.assign(migrate(e), { id }) : null; };
-const insOf = (ev, cr) => CTX.list('clubins').filter(x => x.ev === ev && (cr == null || x.cr === cr));
+const insOf = (ev, cr) => CTX.list('clubins').filter(x => x.ev === ev && !x.part && (cr == null || x.cr === cr));   /* evts-25 : les réponses « Participation » ne sont pas des créneaux */
 const visible = e => e.statut !== 'brouillon' || evCan(e);
 const endDate = e => { const d = e.dateFin || e.date; if (!(e.kind === 'vente' && (e.tabs || []).includes('livraison'))) return d; try { const L = livSlots(e).map(x => x.d).sort(); return L.length && L[L.length - 1] > d ? L[L.length - 1] : d; } catch(er){ return d; } };
 /* evts-14 : vente = période de commande (du … à … au … à …) ; livraison = jours + heures ; départ des bénévoles */
@@ -455,6 +482,7 @@ async function evPurge(id){ for (const x of insOf(id)) { try { await CTX.del('cl
   for (const k of ['clubvente', 'clubpromo']) { try { if (CTX.get(k, id)) await CTX.del(k + '/' + id); } catch(er){} }
   try { CTX.list('clublivr').filter(d => d.id === id || d.id.startsWith(id + '__')).forEach(d => CTX.del('clublivr/' + d.id)); } catch(er){}
   try { CTX.list('clubcmd').filter(d => d.ev === id).forEach(d => CTX.del('clubcmd/' + d.id)); } catch(er){}
+  try { CTX.list('clubins').filter(d => d.ev === id && d.part).forEach(d => CTX.del('clubins/' + d.id)); CTX.list('clubmsg').filter(d => d.ev === id && d.chat).forEach(d => CTX.del('clubmsg/' + d.id)); } catch(er){}
   await CTX.del('clubev/' + id); }
 const evDraft = () => evAll().filter(e => e.statut === 'brouillon' && evCan(e)).sort((a,b) => a.date.localeCompare(b.date));
 const need = e => e.creneaux.reduce((s,c) => s + Math.max(0, (+c.besoin||0) - insOf(e.id, c.id).length), 0);
@@ -540,7 +568,7 @@ function viewEvent(e){
     ${CTX.canEdit ? `<div class="row"><button type="button" class="btn sm" style="background:#fff" data-a="edit" data-id="${e.id}">✏️ Modifier</button>${e.statut === 'brouillon' ? `<button type="button" class="btn sm pri" data-a="publish" data-id="${e.id}">📣 Publier</button>` : ''}</div>` : ''}
   </section>
   <nav class="tabs">${tabs.map(([key, l, opt]) => `<button type="button" class="${V.tab === key ? 'on' : ''} ${opt ? 'opt' : ''}" data-a="tab" data-t="${key}">${l}</button>`).join('')}</nav>`;
-  b += ({ pres:tabPres, infos:tabInfos, benev:tabBenev, vente:tabVente, livraison:tabLivraison, suivi:tabSuivi, bilan:tabBilan }[V.tab] || tabPres)(e);
+  b += ({ pres:tabPres, infos:tabInfos, benev:tabBenev, vente:tabVente, livraison:tabLivraison, part:tabPart, suivi:tabSuivi, bilan:tabBilan }[V.tab] || tabPres)(e);
   return b;
 }
 
@@ -2157,6 +2185,7 @@ document.addEventListener('click', async ev => {
   if (a.startsWith('su') && await suiviClick(a, t, e)) return;
   if (a.startsWith('nv') && await navClick(a, t, e)) return;
   if (a.startsWith('trk') && await trackClick(a, t, e)) return;
+  if (a.startsWith('pa') && await partClick(a, t, e)) return;
   if (a === 'appclose' && BRIDGE){ BRIDGE.close(); return; }
   if (a === 'rights' && CTX.isAdmin){ V.sheet = 'rights'; renderSheet(); return; }
   if (a === 'rgt' && CTX.isAdmin){ const u = t.dataset.u, c = evCfg(), m = CTX.members().find(x => x.uid === u), on = !canCreateUid(u);
@@ -2304,6 +2333,157 @@ function applyPalette(){ const P = clubPalette(); let p = P.p, a = P.s;
   r.setProperty('--c-onp', contrast(p, '#ffffff') >= 3 ? '#ffffff' : '#111111'); r.setProperty('--c-ona', contrast(a, '#ffffff') >= 3 ? '#ffffff' : mixHx(p, '#000000', .2));
   r.setProperty('--bg', mixHx(a, '#ffffff', .95)); r.setProperty('--ink', mixHx('#161b26', p, .12));
   CTX.club.c1 = p; CTX.club.c2 = a; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = p; }
+
+/* =====================================================================
+   🙋 Participation (evts-25) — soirées, repas, fêtes, tournois…
+   Onglet à cocher dans l'événement, comme 🛒 Vente.
+   Réglages de l'organisateur (dans l'événement, champ part) :
+     part = { maxInv, partiel, formules:[{id,nom}], questions:[{id, titre, opts:[{id,nom,prix}], libre}] }
+   Réponse d'un membre : clubins/{ev}__p__{uid} = { ev, part:true, uid, nom, rep:'oui'|'peut'|'non', n, formule, ch:{q:{o:qte}}, lib:{q:[{t,q}]}, note, at }
+     (même collection que les inscriptions bénévoles : chacun n'écrit que sa fiche ; insOf() les ignore)
+   Discussion façon WhatsApp : un document par message, clubmsg/{ev}__c__{id} = { ev, chat:true, uid, nom, txt, at, org }
+   ===================================================================== */
+const PA = { edit: false, draft: null, form: null };
+const partCfg = e => Object.assign({ maxInv: 3, partiel: false, formules: [], questions: [] }, e.part || {});
+const partId = (e, u) => e.id + '__p__' + u;
+const partAll = e => CTX.list('clubins').filter(x => x.ev === e.id && x.part);
+const partMine = e => CTX.get('clubins', partId(e, CTX.me.uid));
+const chatAll = e => CTX.list('clubmsg').filter(x => x.ev === e.id && x.chat).sort((a, b) => (a.at || 0) - (b.at || 0));
+const eur2 = n => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + ' €';
+const paHm = ms => { const d = new Date(ms), t = pad(d.getHours()) + ':' + pad(d.getMinutes()); return d.toDateString() === new Date().toDateString() ? t : pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + t; };
+function partPrice(e, r){ const P = partCfg(e); let t = 0;
+  P.questions.forEach(q => { const c = (r.ch || {})[q.id] || {}; q.opts.forEach(o => { if (c[o.id] && +o.prix) t += c[o.id] * +o.prix; }); });
+  return t; }
+function partStats(e){ const P = partCfg(e), R = partAll(e), S = { oui: 0, peut: 0, non: 0, pers: 0, inv: 0, persPeut: 0, form: {}, q: {}, lib: {}, eur: 0 };
+  R.forEach(r => { if (r.rep === 'oui') { S.oui++; S.pers += +r.n || 1; S.inv += Math.max(0, (+r.n || 1) - 1); if (P.partiel) S.form[r.formule || 'complete'] = (S.form[r.formule || 'complete'] || 0) + (+r.n || 1); S.eur += partPrice(e, r); }
+    else if (r.rep === 'peut') { S.peut++; S.persPeut += +r.n || 1; } else if (r.rep === 'non') S.non++;
+    if (r.rep === 'non') return;
+    P.questions.forEach(q => { const c = (r.ch || {})[q.id] || {}; S.q[q.id] = S.q[q.id] || {}; q.opts.forEach(o => { if (c[o.id]) { const x = S.q[q.id][o.id] = S.q[q.id][o.id] || { qte: 0, pers: 0 }; x.qte += +c[o.id]; x.pers++; } });
+      ((r.lib || {})[q.id] || []).filter(l => l.t).forEach(l => { (S.lib[q.id] = S.lib[q.id] || []).push({ t: l.t, q: +l.q || 1, nom: r.nom }); }); }); });
+  return S; }
+const formNom = (P, id) => !id || id === 'complete' ? 'Soirée complète' : ((P.formules.find(f => f.id === id) || {}).nom || '—');
+
+function tabPart(e){
+  const P = partCfg(e), S = partStats(e), mine = partMine(e);
+  let b = '';
+  if (CTX.canEdit && PA.edit) return b + partEditor(e, P);
+  /* résumé pour tous */
+  b += `<section class="card"><span class="eyebrow">Qui vient ?</span>
+    <div class="pa-kpi"><div><b>${S.pers}</b><small>personne${S.pers > 1 ? 's' : ''}</small></div><div><b>${S.oui}</b><small>réponse${S.oui > 1 ? 's' : ''} oui</small></div><div><b>${S.inv}</b><small>invité${S.inv > 1 ? 's' : ''}</small></div><div><b>${S.peut}</b><small>peut-être${S.persPeut ? ' (' + S.persPeut + ' pers.)' : ''}</small></div></div>
+    ${P.partiel ? `<p class="small" style="margin:8px 0 0">${['complete'].concat(P.formules.map(f => f.id)).map(id => `<span class="pill">${esc(formNom(P, id))} : <b>${S.form[id] || 0}</b></span>`).join(' ')}</p>` : ''}
+    ${CTX.canEdit ? `<div class="row" style="margin-top:10px"><button type="button" class="btn sm" data-a="paedit">⚙️ Réglages et questions</button><button type="button" class="btn sm ghost" data-a="paxls">📋 Copier la liste (Excel)</button>${S.eur ? `<span class="pill gold">💶 ${eur2(S.eur)} à encaisser</span>` : ''}</div>` : ''}</section>`;
+  /* ma réponse */
+  b += partForm(e, P, mine);
+  /* résultats des questions */
+  if (P.questions.length) b += `<section class="card"><span class="eyebrow">Résultats des questions</span>${P.questions.map(q => { const T = S.q[q.id] || {}, max = Math.max(1, ...q.opts.map(o => (T[o.id] || {}).qte || 0));
+      return `<div class="pa-res"><b>${esc(q.titre)}</b>${q.opts.map(o => { const x = T[o.id] || { qte: 0, pers: 0 }; return `<div class="pa-bar"><span>${esc(o.nom)}${+o.prix ? ' · ' + eur2(+o.prix) : ''}</span><i style="width:${Math.round(x.qte / max * 100)}%"></i><em>${x.qte}${x.pers ? ` <small>(${x.pers} pers.)</small>` : ''}</em></div>`; }).join('')}
+        ${(S.lib[q.id] || []).length ? `<p class="small muted" style="margin:6px 0 0">✍️ Autres : ${S.lib[q.id].map(l => esc(l.t) + ' × ' + l.q + (CTX.canEdit ? ' <small>(' + esc(l.nom) + ')</small>' : '')).join(' · ')}</p>` : ''}</div>`; }).join('')}</section>`;
+  /* liste (organisateur) */
+  if (CTX.canEdit) { const R = partAll(e).sort((a, c) => ({ oui: 0, peut: 1, non: 2 }[a.rep] - { oui: 0, peut: 1, non: 2 }[c.rep]) || String(a.nom).localeCompare(c.nom));
+    const sans = (CTX.members ? CTX.members() : []).filter(m => !R.some(r => r.uid === m.uid));
+    b += `<section class="card"><span class="eyebrow">Réponses (${R.length})</span>${R.length ? R.map(r => `<div class="pa-li"><span class="pa-rep ${r.rep}">${{ oui: '✅', peut: '🤔', non: '❌' }[r.rep] || ''}</span><div><b>${esc(r.nom)}</b>${r.rep !== 'non' ? ` · ${+r.n || 1} pers.${P.partiel ? ' · ' + esc(formNom(P, r.formule)) : ''}${partPrice(e, r) ? ' · ' + eur2(partPrice(e, r)) : ''}` : ''}${partChoixTxt(P, r) ? `<br><small class="muted">${esc(partChoixTxt(P, r))}</small>` : ''}${r.note ? `<br><small>📝 ${esc(r.note)}</small>` : ''}</div></div>`).join('') : '<p class="muted">Pas encore de réponse.</p>'}
+      ${sans.length ? `<p class="small muted" style="margin-top:8px">Sans réponse (${sans.length}) : ${sans.map(m => esc(m.nom)).join(', ')}</p><button type="button" class="btn sm ghost" data-a="parelance">🔔 Relancer ceux qui n'ont pas répondu</button>` : ''}</section>`; }
+  b += partChat(e);
+  return b;
+}
+function partChoixTxt(P, r){ if (r.rep === 'non') return ''; return P.questions.map(q => { const c = (r.ch || {})[q.id] || {}, L = q.opts.filter(o => c[o.id]).map(o => o.nom + ' × ' + c[o.id]).concat(((r.lib || {})[q.id] || []).filter(l => l.t).map(l => l.t + ' × ' + (l.q || 1))); return L.length ? q.titre + ' : ' + L.join(', ') : ''; }).filter(Boolean).join(' · '); }
+
+function partForm(e, P, mine){
+  const r = PA.form && PA.form.ev === e.id && PA.form._u === CTX.me.uid ? PA.form : Object.assign({ _u: CTX.me.uid, ev: e.id, rep: '', n: 1, formule: 'complete', ch: {}, lib: {}, note: '' }, JSON.parse(JSON.stringify(mine || {})), { _u: CTX.me.uid, ev: e.id });
+  PA.form = r; const on = r.rep === 'oui' || r.rep === 'peut', maxN = 1 + (+P.maxInv || 0);
+  let b = `<section class="card" id="pa-form"><span class="eyebrow">${mine ? 'Ma réponse · modifiable' : 'Je réponds'}</span>
+    <div class="pa-seg">${[['oui', '✅ Je viens'], ['peut', '🤔 Peut-être'], ['non', '❌ Je ne viens pas']].map(([k, l]) => `<button type="button" class="${r.rep === k ? 'on' : ''}" data-a="parep" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if (on) {
+    b += `<div class="pa-row"><span>Nombre de personnes <small class="muted">(vous compris${P.maxInv ? ', ' + P.maxInv + ' invité' + (P.maxInv > 1 ? 's' : '') + ' max' : ''})</small></span><span class="pa-step"><button type="button" data-a="pan" data-d="-1" ${r.n <= 1 ? 'disabled' : ''}>−</button><b>${r.n}</b><button type="button" data-a="pan" data-d="1" ${r.n >= maxN ? 'disabled' : ''}>+</button></span></div>
+      ${r.n > 1 ? `<p class="small muted" style="margin:-4px 0 8px">Vous + ${r.n - 1} invité${r.n > 2 ? 's' : ''}</p>` : ''}`;
+    if (P.partiel) b += `<div class="pa-q"><b>Je viens pour</b>${['complete'].concat(P.formules.map(f => f.id)).map(id => `<label class="pa-opt"><input type="radio" name="pa-form" data-pach="form" value="${id}" ${(r.formule || 'complete') === id ? 'checked' : ''}><span>${esc(formNom(P, id))}</span></label>`).join('')}</div>`;
+    P.questions.forEach(q => { const c = r.ch[q.id] || {}, L = (r.lib[q.id] && r.lib[q.id].length ? r.lib[q.id] : [{ t: '', q: 1 }]);
+      b += `<div class="pa-q"><b>${esc(q.titre)}</b>${q.opts.map(o => `<label class="pa-opt"><input type="checkbox" data-pach="opt" data-q="${q.id}" data-o="${o.id}" ${c[o.id] ? 'checked' : ''}><span>${esc(o.nom)}${+o.prix ? ` <small class="muted">${eur2(+o.prix)}</small>` : ''}</span><input type="number" min="1" max="99" inputmode="numeric" class="pa-qte" data-pach="qte" data-q="${q.id}" data-o="${o.id}" value="${c[o.id] || 1}" aria-label="Quantité"></label>`).join('')}
+        ${q.libre ? L.map((l, i) => `<div class="pa-opt pa-lib"><input type="text" maxlength="60" placeholder="Autre (à écrire)" data-pach="libt" data-q="${q.id}" data-i="${i}" value="${esc(l.t)}"><input type="number" min="1" max="99" inputmode="numeric" class="pa-qte" data-pach="libq" data-q="${q.id}" data-i="${i}" value="${l.q || 1}" aria-label="Quantité"></div>`).join('') + `<button type="button" class="btn sm ghost" data-a="palib" data-q="${q.id}">＋ Ajouter une autre ligne</button>` : ''}</div>`; });
+    const px = partPrice(e, r); if (px) b += `<p class="pa-tot">Total à régler sur place : <b id="pa-px">${eur2(px)}</b></p>`;
+  }
+  if (r.rep) b += `<label class="lbl" style="margin-top:8px">Remarque <small class="muted">(allergies, arrivée tardive…)</small></label><textarea rows="2" maxlength="200" data-pach="note">${esc(r.note || '')}</textarea>
+    <button type="button" class="btn pri" style="margin-top:10px;width:100%" data-a="pasave">${mine ? 'Mettre à jour ma réponse' : 'Envoyer ma réponse'}</button>`;
+  return b + '</section>';
+}
+function partChat(e){
+  const M = chatAll(e), me = CTX.me.uid, R = respsOf(e);
+  return `<section class="card pa-chat"><span class="eyebrow">💬 Discussion de l'événement</span>
+    <div class="pa-msgs" id="pa-msgs">${M.length ? M.map(m => `<div class="pa-b ${m.uid === me ? 'me' : ''} ${R.includes(m.uid) ? 'org' : ''}">${m.uid !== me ? `<b>${esc(m.nom)}${R.includes(m.uid) ? ' · organisateur' : ''}</b>` : ''}<span>${esc(m.txt)}</span><small>${paHm(m.at)}</small>${m.uid === me || CTX.canEdit ? `<button type="button" class="pa-del" data-a="padel" data-id="${m.id}" aria-label="Supprimer">×</button>` : ''}</div>`).join('') : '<p class="muted small" style="text-align:center">Pas encore de message. Lancez la conversation !</p>'}</div>
+    <div class="pa-send"><textarea id="pa-txt" rows="1" maxlength="500" placeholder="Écrire un message…"></textarea><button type="button" class="btn pri" data-a="pasend" aria-label="Envoyer">➤</button></div></section>`;
+}
+function partEditor(e, P){
+  const D = PA.draft || (PA.draft = JSON.parse(JSON.stringify(P)));
+  return `<section class="card"><span class="eyebrow">⚙️ Réglages de la participation</span>
+    <div class="pa-row"><span>Invités max par personne</span><input type="number" min="0" max="20" class="pa-qte" data-pach="dmax" value="${D.maxInv}"></div>
+    <label class="pa-opt"><input type="checkbox" data-pach="dpart" ${D.partiel ? 'checked' : ''}><span>Proposer <b>soirée complète ou partielle</b></span></label>
+    ${D.partiel ? `<label class="lbl">Formules partielles <small class="muted">(une par ligne, ex. « Apéro seul », « Repas seul »)</small></label><textarea rows="3" data-pach="dform">${esc(D.formules.map(f => f.nom).join('\n'))}</textarea>` : ''}</section>
+    ${D.questions.map((q, i) => `<section class="card"><span class="eyebrow">Question ${i + 1}</span>
+      <input type="text" maxlength="80" placeholder="Ex. : Quel menu ?" data-pach="dqt" data-i="${i}" value="${esc(q.titre)}">
+      <label class="lbl">Choix proposés <small class="muted">(un par ligne ; prix facultatif après « ; », ex. « Menu adulte ; 15 »)</small></label>
+      <textarea rows="4" data-pach="dqo" data-i="${i}">${esc(q.opts.map(o => o.nom + (+o.prix ? ' ; ' + o.prix : '')).join('\n'))}</textarea>
+      <label class="pa-opt"><input type="checkbox" data-pach="dql" data-i="${i}" ${q.libre ? 'checked' : ''}><span>Ajouter une <b>case à remplir + quantité</b> (« Autre »)</span></label>
+      <button type="button" class="btn sm ghost" data-a="paqdel" data-i="${i}">🗑️ Supprimer la question</button></section>`).join('')}
+    <section class="card"><button type="button" class="btn" style="width:100%" data-a="paqadd">＋ Ajouter une question (case + quantité)</button>
+      <div class="row" style="margin-top:10px"><button type="button" class="btn pri" data-a="pacfg">Enregistrer</button><button type="button" class="btn ghost" data-a="paedcancel">Annuler</button></div></section>`;
+}
+const linesToOpts = (txt, old) => String(txt || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 15).map((s, i) => { const [n, p] = s.split(';'); const nom = n.trim().slice(0, 50), ex = (old || []).find(o => o.nom === nom);
+  return { id: ex ? ex.id : 'o' + uid(), nom, prix: p && !isNaN(parseFloat(p.replace(',', '.'))) ? Math.max(0, parseFloat(p.replace(',', '.'))) : 0 }; });
+
+/* saisies (sans re-dessiner, pour garder le clavier) */
+document.addEventListener('input', ev => { const t = ev.target.closest('[data-pach]'); if (!t) return; partInput(t); });
+document.addEventListener('change', ev => { const t = ev.target.closest('[data-pach]'); if (!t) return; partInput(t, true); });
+function partInput(t, chg){
+  const k = t.dataset.pach, r = PA.form, D = PA.draft, e = V.id ? evGet(V.id) : null; if (!e) return;
+  if (k === 'note' && r) r.note = t.value.slice(0, 200);
+  if (k === 'form' && r && chg) r.formule = t.value;
+  if ((k === 'opt' || k === 'qte') && r) { const q = t.dataset.q, o = t.dataset.o, row = t.closest('.pa-opt'), cb = row.querySelector('[data-pach=opt]'), qi = row.querySelector('[data-pach=qte]');
+    r.ch[q] = r.ch[q] || {}; const n = Math.max(1, Math.min(99, parseInt(qi.value, 10) || 1)); if (k === 'qte' && t.value && !cb.checked) cb.checked = true;
+    if (cb.checked) r.ch[q][o] = n; else delete r.ch[q][o]; }
+  if ((k === 'libt' || k === 'libq') && r) { const q = t.dataset.q, i = +t.dataset.i; r.lib[q] = r.lib[q] && r.lib[q].length ? r.lib[q] : [{ t: '', q: 1 }]; r.lib[q][i] = r.lib[q][i] || { t: '', q: 1 };
+    if (k === 'libt') r.lib[q][i].t = t.value.slice(0, 60); else r.lib[q][i].q = Math.max(1, Math.min(99, parseInt(t.value, 10) || 1)); }
+  if (r) { const px = document.getElementById('pa-px'); if (px) px.textContent = eur2(partPrice(e, r)); else if (chg && partPrice(e, r) && k !== 'note') { const y = scrollY; render(); scrollTo(0, y); } }
+  if (D) { if (k === 'dmax') D.maxInv = Math.max(0, Math.min(20, parseInt(t.value, 10) || 0));
+    if (k === 'dpart' && chg) { D.partiel = t.checked; const y = scrollY; render(); scrollTo(0, y); }
+    if (k === 'dform') D.formules = linesToOpts(t.value, D.formules).map(o => ({ id: o.id, nom: o.nom }));
+    if (k === 'dqt') D.questions[+t.dataset.i].titre = t.value.slice(0, 80);
+    if (k === 'dqo') D.questions[+t.dataset.i].opts = linesToOpts(t.value, D.questions[+t.dataset.i].opts);
+    if (k === 'dql') D.questions[+t.dataset.i].libre = t.checked; }
+}
+async function partClick(a, t, e){
+  if (!e) return false; const P = partCfg(e), r = PA.form, y = scrollY, stay = () => { render(); scrollTo(0, y); };
+  if (a === 'parep') { r.rep = t.dataset.v; if (r.rep !== 'non' && !r.n) r.n = 1; stay(); return true; }
+  if (a === 'pan') { r.n = Math.max(1, Math.min(1 + (+P.maxInv || 0), (r.n || 1) + +t.dataset.d)); stay(); return true; }
+  if (a === 'palib') { const q = t.dataset.q; r.lib[q] = (r.lib[q] && r.lib[q].length ? r.lib[q] : [{ t: '', q: 1 }]).concat([{ t: '', q: 1 }]).slice(0, 10); stay(); return true; }
+  if (a === 'pasave') { if (!r.rep) { toast('Choisis : je viens, peut-être ou je ne viens pas.'); return true; }
+    const lib = {}; Object.keys(r.lib || {}).forEach(q => { const L = r.lib[q].filter(l => l.t && l.t.trim()); if (L.length) lib[q] = L; });
+    const doc = { ev: e.id, part: true, uid: CTX.me.uid, nom: CTX.me.nom, rep: r.rep, n: r.rep === 'non' ? 0 : r.n || 1, formule: P.partiel ? r.formule || 'complete' : '', ch: r.rep === 'non' ? {} : r.ch || {}, lib: r.rep === 'non' ? {} : lib, note: r.note || '', at: Date.now() };
+    PA.form = null; await save('clubins/' + partId(e, CTX.me.uid), doc, r.rep === 'oui' ? '✅ Réponse enregistrée : à bientôt !' : '👍 Réponse enregistrée.'); scrollTo(0, y); return true; }
+  if (a === 'pasend') { const x = document.getElementById('pa-txt'), txt = (x && x.value || '').trim().slice(0, 500); if (!txt) return true;
+    const id = e.id + '__c__' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    await CTX.set('clubmsg/' + id, { ev: e.id, chat: true, uid: CTX.me.uid, nom: CTX.me.nom, txt, at: Date.now(), org: respsOf(e).includes(CTX.me.uid) });
+    const to = partAll(e).filter(p => p.rep !== 'non' && p.uid !== CTX.me.uid).map(p => p.uid).concat(respsOf(e).filter(u => u !== CTX.me.uid));
+    [...new Set(to)].forEach(u => { try { CTX.notifyTo && CTX.notifyTo(u, '💬 ' + (e.titre || 'Événement') + ' — ' + CTX.me.nom.split(' ')[0] + ' : ' + txt.slice(0, 80)); } catch(er){} });
+    render(); const m = document.getElementById('pa-msgs'); if (m) m.scrollTop = m.scrollHeight; const b = document.getElementById('pa-txt'); if (b) b.scrollIntoView({ block: 'center' }); return true; }
+  if (a === 'padel') { const m = CTX.get('clubmsg', t.dataset.id); if (m && (m.uid === CTX.me.uid || CTX.canEdit)) { await CTX.del('clubmsg/' + m.id); stay(); } return true; }
+  if (!CTX.canEdit) return false;
+  if (a === 'paedit') { PA.edit = true; PA.draft = null; render(); scrollTo(0, 0); return true; }
+  if (a === 'paedcancel') { PA.edit = false; PA.draft = null; stay(); return true; }
+  if (a === 'paqadd') { PA.draft.questions.push({ id: 'q' + uid(), titre: '', opts: [], libre: true }); stay(); return true; }
+  if (a === 'paqdel') { PA.draft.questions.splice(+t.dataset.i, 1); stay(); return true; }
+  if (a === 'pacfg') { const D = PA.draft; D.questions = D.questions.filter(q => q.titre.trim() && (q.opts.length || q.libre)).map(q => Object.assign(q, { titre: q.titre.trim() }));
+    const doc = Object.assign({}, e, { part: { maxInv: D.maxInv, partiel: D.partiel && D.formules.length > 0, formules: D.formules, questions: D.questions } }); delete doc.id;
+    PA.edit = false; PA.draft = null; PA.form = null; await save('clubev/' + e.id, doc, '✅ Réglages de la participation enregistrés.'); scrollTo(0, 0); return true; }
+  if (a === 'paxls') { const L = partAll(e), head = ['Nom', 'Réponse', 'Personnes', 'Invités'].concat(P.partiel ? ['Formule'] : []).concat(P.questions.map(q => q.titre)).concat(['Montant', 'Remarque']);
+    const rows = [head].concat(L.map(r => [r.nom, { oui: 'Oui', peut: 'Peut-être', non: 'Non' }[r.rep], r.rep === 'non' ? 0 : +r.n || 1, r.rep === 'non' ? 0 : Math.max(0, (+r.n || 1) - 1)].concat(P.partiel ? [formNom(P, r.formule)] : [])
+      .concat(P.questions.map(q => { const c = (r.ch || {})[q.id] || {}; return q.opts.filter(o => c[o.id]).map(o => o.nom + ' x' + c[o.id]).concat(((r.lib || {})[q.id] || []).map(l => l.t + ' x' + (l.q || 1))).join(', '); }))
+      .concat([String(partPrice(e, r)).replace('.', ','), r.note || ''])));
+    await copy(rows.map(x => x.map(v => String(v == null ? '' : v).replace(/\t|\n/g, ' ')).join('\t')).join('\n'), '📋 Liste copiée : colle-la dans Excel.'); return true; }
+  if (a === 'parelance') { const R = partAll(e), sans = (CTX.members ? CTX.members() : []).filter(m => !R.some(r => r.uid === m.uid));
+    sans.forEach(m => { try { CTX.notifyTo && CTX.notifyTo(m.uid, '🙋 ' + (e.titre || 'Événement') + ' : viens-tu ? Réponds dans l\'appli (onglet Participation).'); } catch(er){} });
+    toast('🔔 ' + sans.length + ' relance' + (sans.length > 1 ? 's' : '') + ' envoyée' + (sans.length > 1 ? 's' : '') + '.'); return true; }
+  return false;
+}
 
 /* démarrage (démo) */
 let r0 = 'resp'; try { r0 = sessionStorage.getItem('mvc-evts-role') || 'resp'; } catch(e){}
