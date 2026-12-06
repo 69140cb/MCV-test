@@ -241,7 +241,7 @@ h1,h2,h3{letter-spacing:-.015em;font-weight:700}
 .to-m{border:1px solid #e6e9f0;border-radius:12px;padding:8px 10px;margin:6px 0;background:#fff}.to-m.encours{border-color:#e03131;box-shadow:0 0 0 2px rgba(224,49,49,.12)}.to-m.fini{background:#f7f8fb}.to-m.mine{border-color:var(--c-a,#d4af37)}
 .to-mh{display:flex;justify-content:space-between;gap:8px;font-size:.74rem;color:#6b7383;margin-bottom:4px}.to-live{color:#e03131}.to-mb{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.to-t{font-weight:600;font-size:.92rem;min-width:0;overflow-wrap:anywhere}.to-t.r{text-align:right}.to-t.w{color:var(--c-p,#0a2a6e);font-weight:800}.to-t.tbd{color:#8a93a3;font-weight:500;font-style:italic}
 .to-sc{font-size:1.15rem;white-space:nowrap}.to-vs{color:#a0a7b4}.to-tab{display:block;font-size:.7rem;color:#6b7383;text-align:center}.to-go{margin-top:6px;width:100%}.to-slot>b{display:block;font-size:.8rem;color:var(--c-at,#8a6d00);margin:10px 0 0}
-.to-tbl{width:100%;border-collapse:collapse;font-size:.86rem}.to-tbl th{font-size:.72rem;color:#6b7383;font-weight:600;padding:4px 3px}.to-tbl td{text-align:center;padding:6px 3px;border-top:1px solid #eef0f4}.to-tbl td small{display:block;color:#8a93a3;font-size:.72rem}.to-tbl tr.q td{background:var(--c-pl,#eef3ff)}
+.to-link{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #eef0f4;font-size:.88rem}.to-tbl{width:100%;border-collapse:collapse;font-size:.86rem}.to-tbl th{font-size:.72rem;color:#6b7383;font-weight:600;padding:4px 3px}.to-tbl td{text-align:center;padding:6px 3px;border-top:1px solid #eef0f4}.to-tbl td small{display:block;color:#8a93a3;font-size:.72rem}.to-tbl tr.q td{background:var(--c-pl,#eef3ff)}
 .to-team{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #eef0f4}.to-team small{display:block;color:#8a93a3}.to-team select{width:56px;padding:6px;border-radius:8px;border:1.5px solid #d6dbe4}.to-paid{border:1.5px solid #d6dbe4;background:#fff;border-radius:999px;padding:4px 8px;font-size:.75rem;cursor:pointer}.to-paid.on{background:#e6f7ec;border-color:#2f9e44;color:#2b8a3e}.to-x{border:0;background:none;font-size:1.2rem;color:#a0a7b4;cursor:pointer}
 .to-cols{display:flex;flex-direction:column;gap:4px}.to-col{display:flex;flex-direction:column}@media(min-width:760px){.to-cols{flex-direction:row;gap:10px}.to-col{flex:1;justify-content:space-around}}.to-ct{font-size:.8rem;color:var(--c-at,#8a6d00);text-align:center}
 .to-podium{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end;text-align:center;margin-top:6px}.to-podium div{border-radius:12px;padding:10px 4px;font-size:1.6rem}.to-podium b{display:block;font-size:.85rem}.to-podium .p1{background:var(--c-as,#fff3c4);padding-top:22px}.to-podium .p2{background:#eef0f4}.to-podium .p3{background:#f6ebe1}
@@ -267,7 +267,7 @@ h1,h2,h3{letter-spacing:-.015em;font-weight:700}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-27';
+const VERSION = 'evts-28';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -455,7 +455,7 @@ function makeAppCtx(B){
    Lecture et commande passent par 3 fonctions sûres de la base (vs_ev_shop, vs_ev_suivi, vs_ev_commande) :
    le client ne voit que l'événement publié, ses articles et SA commande ; jamais les autres clients. */
 const PUB_SB = { url: 'https://vzjmucbrwrhqlwpynnkm.supabase.co', key: 'sb_publishable_66yoVEvXFa9sLJyQ-e9kBQ_6b4nc90Y' };
-const PUB_SLUG = (() => { try { const q = new URLSearchParams(location.search).get('club'); return !BRIDGE && q && /^#(shop|suivi)=/.test(location.hash) && !/^__/.test(PUB_SB.url) ? q.toLowerCase().replace(/[^a-z0-9-]/g, '') : ''; } catch(e){ return ''; } })();
+const PUB_SLUG = (() => { try { const q = new URLSearchParams(location.search).get('club'); return !BRIDGE && q && /^#(shop|suivi|tins|tsuivi|tscore)=/.test(location.hash) && !/^__/.test(PUB_SB.url) ? q.toLowerCase().replace(/[^a-z0-9-]/g, '') : ''; } catch(e){ return ''; } })();
 const loadJs = src => new Promise((ok, ko) => { const x = document.createElement('script'); x.src = src; x.onload = ok; x.onerror = ko; document.head.appendChild(x); });
 function makePubCtx(slug){
   const CACHE = { clubev:{}, clubins:{}, clubvente:{}, clubcmd:{}, clublivr:{}, clubmsg:{}, clubnotif:{}, clubpromo:{}, clubcfg:{}, clubtour:{} }; let sb = null;
@@ -468,6 +468,10 @@ function makePubCtx(slug){
   C.load = async (ev, cmd) => { try { const r = cmd ? await rpc('vs_ev_suivi', { p_ev: ev, p_cmd: cmd }) : await rpc('vs_ev_shop', { p_ev: ev }); if (r.error || !r.data) return false;
       const d = r.data, t = d.theme || {}; C.club = { nom: d.club.nom, court: d.club.court || '', slug, palette: t.p ? { p: t.p, s: t.s || t.p, l: t.l || '#ffffff' } : null };
       CACHE.clubev = { [ev]: d.ev }; CACHE.clubvente = { [ev]: d.vente || {} }; CACHE.clubcmd = d.cmd ? { [cmd]: d.cmd } : {}; CACHE.clublivr = {}; (d.livr || []).forEach(x => { CACHE.clublivr[x.id] = x.data; }); return true; } catch(e){ return false; } };
+  C.loadTour = async ev => { try { const r = await rpc('vs_tour_view', { p_ev: ev }); if (r.error || !r.data) return false; const d = r.data, t = d.theme || {};
+      C.club = { nom: d.club.nom, court: d.club.court || '', slug, palette: t.p ? { p: t.p, s: t.s || t.p, l: t.l || '#ffffff' } : null }; CACHE.clubev = { [ev]: d.ev }; CACHE.clubtour = {}; (d.docs || []).forEach(x => { CACHE.clubtour[x.id] = x.data; }); return true; } catch(e){ return false; } };
+  C.tourInsc = async (ev, d) => { try { const r = await rpc('vs_tour_insc', { p_ev: ev, p_team: d }); if (r.error) { toast('⚠️ ' + (r.error.message || 'Inscription refusée.')); return null; } return r.data; } catch(e){ toast('⚠️ Pas de connexion.'); return null; } };
+  C.tourScore = async (ev, mid, code, doc) => { try { const r = await rpc('vs_tour_score', { p_ev: ev, p_match: mid, p_code: code || '', p_sa: doc.sa, p_sb: doc.sb, p_ta: doc.ta, p_tb: doc.tb, p_st: doc.st }); if (r.error) { toast('⚠️ ' + (r.error.message || 'Score refusé.')); return false; } CACHE.clubtour[mid] = Object.assign({}, CACHE.clubtour[mid], doc); return true; } catch(e){ toast('⚠️ Pas de connexion : score non envoyé.'); return false; } };
   C.order = async (ev, o) => { const d = JSON.parse(JSON.stringify(o)); try { const r = await rpc('vs_ev_commande', { p_ev: ev, p_cmd: d }); if (r.error) { toast('⚠️ ' + (r.error.message || 'Commande refusée, réessayez.')); return null; }
       const x = Object.assign({}, d, { ev, num: r.data.num }); delete x.id; CACHE.clubcmd[o.id] = x; return r.data; } catch(e){ toast('⚠️ Pas de connexion : commande non envoyée.'); return null; } };
   return C;
@@ -517,6 +521,7 @@ function render(){
   let title, sub = '', back = false, body;
   if (V.view === 'drive' && evGet(V.id)){ const e = evGet(V.id); title = '🚚 Ma tournée'; sub = e.titre; back = !e.remote; body = viewDrive(e); }
   else if (V.view === 'track' && evGet(V.id)){ const e = evGet(V.id); title = '📍 Suivi de livraison'; sub = CTX.club.nom; back = false; body = viewTrack(e, V.trk); }
+  else if (['tpub', 'tins', 'tscore'].includes(V.view) && evGet(V.id)){ const e = evGet(V.id); CTX.canEdit = false; title = V.view === 'tins' ? '📝 Inscription' : V.view === 'tscore' ? '⚽ Table de marque' : '🏆 ' + (e.titre || 'Tournoi'); sub = CTX.club.nom; back = false; body = V.view === 'tins' ? viewTIns(e) : V.view === 'tscore' ? viewTScore(e) : viewTPub(e); }
   else if (V.view === 'shop' && evGet(V.id)){ const e = evGet(V.id); title = '🛒 Boutique'; sub = CTX.club.nom; back = CTX.canEdit && !V.shopOnly; body = viewShop(e); }
   else if (V.view === 'event' && evGet(V.id)){ const e = evGet(V.id); title = e.titre || lbl(KINDS, e.kind)[2]; sub = 'Événements du club'; back = true; body = viewEvent(e); }
   else if (V.view === 'list'){ title = 'Événements'; sub = CTX.club.nom; back = true; body = viewList(); }
@@ -2518,7 +2523,7 @@ const tDocs = e => CTX.list('clubtour').filter(x => x.ev === e.id);
 const tTeams = (e, cat) => tDocs(e).filter(x => x.kind === 'team' && (!cat || x.cat === cat)).sort((a, b) => String(a.nom).localeCompare(b.nom, 'fr'));
 const tHm = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60), tMin = h => { const [a, b] = String(h || '09:00').split(':'); return (+a || 0) * 60 + (+b || 0); };
 const tMatches = (e, cat) => tDocs(e).filter(x => x.kind === 'match' && (!cat || x.cat === cat)).sort((a, b) => tMin(a.h) - tMin(b.h) || String(a.t).localeCompare(b.t) || (a.n || 0) - (b.n || 0));
-const tCan = e => CTX.canEdit || (tourCfg(e).scorers || []).includes(CTX.me.uid);
+const tCan = (e, m) => CTX.canEdit || (tourCfg(e).scorers || []).includes(CTX.me.uid) || (!!TO.term && (!m || m.t === TO.term));   /* lien de terrain : seulement les matchs de ce terrain */
 const PH_L = { poule: 'Poule', r8: 'Quart de finale', r4: 'Demi-finale', f: 'Finale', pf: 'Match pour la 3e place' };
 const tCat = (e, id) => tourCfg(e).cats.find(c => c.id === id);
 const tTerr = (e, id) => (tourCfg(e).terrains.find(t => t.id === id) || {}).nom || '—';
@@ -2596,7 +2601,7 @@ function tSchedule(e){   /* chaque match va sur le premier terrain libre ; une �
 /* ---------- affichage ---------- */
 function tabTour(e){
   if (V.tv === e.id) return tTv(e);
-  if (TO.edit) { const m = CTX.get('clubtour', TO.edit); if (m && tCan(e)) return tScoreSheet(e, m); TO.edit = null; }
+  if (TO.edit) { const m = CTX.get('clubtour', TO.edit); if (m && tCan(e, m)) return tScoreSheet(e, m); TO.edit = null; }
   const C = tourCfg(e), ed = CTX.canEdit, subs = TO_SUBS.filter(([k]) => ed || !['eq', 'cfg'].includes(k));
   if (!subs.some(s => s[0] === TO.sub)) TO.sub = ed && !C.cats.length ? 'cfg' : 'plan';
   if (!C.cats.some(c => c.id === TO.cat)) TO.cat = (C.cats[0] || {}).id || '';
@@ -2605,9 +2610,9 @@ function tabTour(e){
   if (!C.cats.length && TO.sub !== 'cfg') return b + `<section class="card"><p class="muted">Le tournoi n'est pas encore préparé.${ed ? ' Commence par <b>⚙️ Réglages</b> : catégories, terrains, durée des matchs.' : ''}</p></section>`;
   return b + ({ plan: tPlanV, clas: tClasV, fin: tFinV, eq: tEqV, cfg: tCfgV }[TO.sub] || tPlanV)(e, C);
 }
-function tMatchRow(e, m, opt){ opt = opt || {}; const A = tSide(e, m, 'a'), B = tSide(e, m, 'b'), w = tWin(m), can = tCan(e) && !A.tbd && !B.tbd && A.id && B.id;
+function tMatchRow(e, m, opt){ opt = opt || {}; const A = tSide(e, m, 'a'), B = tSide(e, m, 'b'), w = tWin(m), can = tCan(e, m) && !A.tbd && !B.tbd && A.id && B.id;
   const sc = m.st === 'avenir' || m.st == null ? '<span class="to-vs">–</span>' : `<b class="to-sc">${+m.sa || 0} – ${+m.sb || 0}</b>${m.ta != null && m.tb != null && m.st === 'fini' && +m.sa === +m.sb ? `<small class="to-tab">tab ${m.ta}–${m.tb}</small>` : ''}`;
-  return `<div class="to-m ${m.st || 'avenir'}${opt.mine && (opt.mine === A.id || opt.mine === B.id) ? ' mine' : ''}">
+  return `<div class="to-m ${m.st || 'avenir'}${(opt.mine || TO.mine) && [A.id, B.id].includes(opt.mine || TO.mine) ? ' mine' : ''}">
     <div class="to-mh"><span>${esc(m.h || '')} · ${esc(tTerr(e, m.t))}</span><span>${m.phase === 'poule' ? 'Poule ' + esc(m.poule) : esc(PH_L[m.phase] + (m.phase === 'r8' || m.phase === 'r4' ? ' ' + m.n : ''))}${m.st === 'encours' ? ' · <b class="to-live">● en cours</b>' : ''}</span></div>
     <div class="to-mb"><span class="to-t ${w === 'a' ? 'w' : ''} ${A.tbd ? 'tbd' : ''}">${esc(A.nom)}</span>${sc}<span class="to-t r ${w === 'b' ? 'w' : ''} ${B.tbd ? 'tbd' : ''}">${esc(B.nom)}</span></div>
     ${can ? `<button type="button" class="btn sm ${m.st === 'fini' ? 'ghost' : 'pri'} to-go" data-a="toscore" data-id="${m.id}">${m.st === 'fini' ? '✏️ Corriger' : m.st === 'encours' ? '⚽ Score' : '▶️ Saisir le score'}</button>` : ''}</div>`; }
@@ -2616,6 +2621,7 @@ function tPlanV(e, C){
   const live = M.filter(m => m.st === 'encours'), next = M.filter(m => m.st !== 'fini' && m.st !== 'encours').slice(0, C.terrains.length), fin = M.filter(m => m.st === 'fini').length;
   let b = `<section class="card"><span class="eyebrow">${esc((tCat(e, TO.cat) || {}).nom || '')} · ${M.length} matchs · ${fin} joué${fin > 1 ? 's' : ''}</span>
     <div class="row">${CTX.canEdit ? `<button type="button" class="btn sm ghost" data-a="toprint">🖨️ Imprimer le planning</button>` : ''}<button type="button" class="btn sm ghost" data-a="totv">📺 Écran géant</button></div></section>`;
+  if (CTX.canEdit && !CTX.pub) b += tLinks(e);
   if (live.length) b += `<section class="card"><span class="eyebrow">● En cours</span>${live.map(m => tMatchRow(e, m)).join('')}</section>`;
   if (next.length && fin < M.length) b += `<section class="card"><span class="eyebrow">À suivre</span>${next.map(m => tMatchRow(e, m)).join('')}</section>`;
   const byH = {}; M.forEach(m => { (byH[m.h] = byH[m.h] || []).push(m); });
@@ -2639,7 +2645,7 @@ function tFinV(e, C){ const c = tCat(e, TO.cat); if (!c) return ''; const M = tM
 function tAwards(e, cat){ const S = tStand(e, cat, null).filter(s => s.j); if (!S.length) return ''; const att = S.slice().sort((a, b) => b.bp - a.bp)[0], def = S.slice().sort((a, b) => a.bc / a.j - b.bc / b.j)[0];
   return `<p class="small" style="margin:8px 0 0">⚽ Meilleure attaque (poules) : <b>${esc(att.t.nom)}</b> (${att.bp} buts) · 🧱 Meilleure défense : <b>${esc(def.t.nom)}</b> (${def.bc} encaissé${def.bc > 1 ? 's' : ''})</p>`; }
 function tEqV(e, C){ const c = tCat(e, TO.cat); if (!c) return ''; const T = tTeams(e, c.id), PL = tPoules(e, c.id), M = tMatches(e, c.id), started = M.some(m => m.st && m.st !== 'avenir');
-  let b = `<section class="card"><span class="eyebrow">${esc(c.nom)} · ${T.length} équipe${T.length > 1 ? 's' : ''}</span>
+  let b = (CTX.canEdit && !CTX.pub ? tLinks(e) : '') + `<section class="card"><span class="eyebrow">${esc(c.nom)} · ${T.length} équipe${T.length > 1 ? 's' : ''}${c.max ? ' / ' + c.max + ' max' : ''}</span>
     <div class="row" style="margin-bottom:8px"><label class="f" style="flex:2"><span>Équipe</span><input id="to-nom" maxlength="40" placeholder="Ex. : FC Genay 1"></label><label class="f" style="flex:2"><span>Club</span><input id="to-club" maxlength="40" placeholder="Ex. : FC Genay"></label></div>
     <div class="row"><button type="button" class="btn sm pri" data-a="toteam">＋ Ajouter</button><button type="button" class="btn sm ghost" data-a="tobulk">📋 Coller une liste</button></div>
     ${TO.bulk ? `<label class="f" style="margin-top:8px"><span>Une équipe par ligne : « Équipe ; Club » (le club est facultatif)</span><textarea id="to-bulk" rows="5" placeholder="FC Genay 1 ; FC Genay&#10;AS Neuville ; AS Neuville&#10;SFL 2 ; Saône Franc Lyonnais"></textarea></label><button type="button" class="btn sm pri" data-a="tobulkok" style="margin-top:6px">Ajouter ces équipes</button>` : ''}</section>`;
@@ -2655,11 +2661,13 @@ function tCfgV(e, C){ const D = TO.draft || (TO.draft = JSON.parse(JSON.stringif
   return `<section class="card"><span class="eyebrow">Terrains et horaires</span>
     <label class="f"><span>Début des matchs</span><input type="time" data-tc="debut" value="${esc(D.debut)}"></label>
     <label class="f" style="margin-top:8px"><span>Terrains (un par ligne)</span><textarea rows="3" data-tc="terr">${esc(D.terrains.map(t => t.nom).join('\n'))}</textarea></label>
+    <label class="pa-opt" style="margin-top:6px"><input type="checkbox" data-tc="insc" ${D.insc ? 'checked' : ''}><span>📝 <b>Inscriptions en ligne ouvertes</b> <small class="muted">(lien sans compte pour les clubs invités)</small></span></label>
+    <label class="pa-opt"><input type="checkbox" data-tc="pub" ${D.pub !== false ? 'checked' : ''}><span>👀 <b>Suivi public</b> <small class="muted">(planning, scores et classements visibles avec le lien, sans compte)</small></span></label>
     <div class="row" style="margin-top:8px"><label class="f" style="flex:1"><span>Pts victoire</span><input type="number" min="0" max="9" data-tc="pv" value="${D.pts.v}"></label><label class="f" style="flex:1"><span>Pts nul</span><input type="number" min="0" max="9" data-tc="pn" value="${D.pts.n}"></label><label class="f" style="flex:1"><span>Pts défaite</span><input type="number" min="0" max="9" data-tc="pd" value="${D.pts.d}"></label></div></section>
   ${D.cats.map((c, i) => `<section class="card"><span class="eyebrow">Catégorie ${i + 1}</span>
     <label class="f"><span>Nom</span><input maxlength="30" data-tc="cnom" data-i="${i}" value="${esc(c.nom)}" placeholder="Ex. : U11"></label>
     <div class="seg" style="margin:8px 0">${[['poules', 'Poules + phase finale'], ['champ', 'Championnat (tous contre tous)']].map(([k, l]) => `<button type="button" class="${c.fmt === k ? 'on' : ''}" data-a="tofmt" data-i="${i}" data-f="${k}">${l}</button>`).join('')}</div>
-    <div class="row">${c.fmt === 'poules' ? `<label class="f" style="flex:1"><span>Poules</span><input type="number" min="1" max="8" data-tc="cnp" data-i="${i}" value="${c.nbPoules}"></label>` : ''}<label class="f" style="flex:1"><span>${c.fmt === 'poules' ? 'Qualifiés / poule' : 'Qualifiés (0 = aucun)'}</span><input type="number" min="0" max="8" data-tc="cq" data-i="${i}" value="${c.qualif}"></label></div>
+    <div class="row">${c.fmt === 'poules' ? `<label class="f" style="flex:1"><span>Poules</span><input type="number" min="1" max="8" data-tc="cnp" data-i="${i}" value="${c.nbPoules}"></label>` : ''}<label class="f" style="flex:1"><span>${c.fmt === 'poules' ? 'Qualifiés / poule' : 'Qualifiés (0 = aucun)'}</span><input type="number" min="0" max="8" data-tc="cq" data-i="${i}" value="${c.qualif}"></label><label class="f" style="flex:1"><span>Équipes max (0 = sans limite)</span><input type="number" min="0" max="64" data-tc="cmax" data-i="${i}" value="${c.max || 0}"></label></div>
     <div class="row" style="margin-top:8px"><label class="f" style="flex:1"><span>Durée d'un match (min)</span><input type="number" min="4" max="90" data-tc="cdur" data-i="${i}" value="${c.dur}"></label><label class="f" style="flex:1"><span>Battement (min)</span><input type="number" min="0" max="30" data-tc="cpau" data-i="${i}" value="${c.pause}"></label><label class="f" style="flex:1"><span>Repos mini équipe</span><input type="number" min="0" max="90" data-tc="crep" data-i="${i}" value="${c.repos}"></label></div>
     <label class="pa-opt"><input type="checkbox" data-tc="cpf" data-i="${i}" ${c.pf ? 'checked' : ''}><span>Match pour la 3e place</span></label>
     ${D.terrains.length > 1 ? `<div class="small muted" style="margin-top:4px">Terrains de cette catégorie :</div><div class="row">${D.terrains.map(t => `<label class="pa-opt" style="padding:2px 0"><input type="checkbox" data-tc="cterr" data-i="${i}" value="${t.id}" ${!c.terr.length || c.terr.includes(t.id) ? 'checked' : ''}><span>${esc(t.nom)}</span></label>`).join('')}</div>` : ''}
@@ -2691,9 +2699,10 @@ function tcInput(t, chg){ const k = t.dataset.tc, D = TO.draft, i = +t.dataset.i
   if (k === 'tta' || k === 'ttb') { if (TO.live) TO.live[k === 'tta' ? 'ta' : 'tb'] = t.value === '' ? null : num(t.value, 0, 30); return; }
   if (!D) return;
   if (k === 'debut') D.debut = t.value || '09:00';
+  if (k === 'insc' && chg) D.insc = t.checked; if (k === 'pub' && chg) D.pub = t.checked;
   if (k === 'terr') { const old = D.terrains; D.terrains = t.value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 12).map((nom, j) => ({ id: (old.find(o => o.nom === nom) || old[j] || {}).id || 'tr' + uid(), nom: nom.slice(0, 30) })); }
   if (k === 'pv') D.pts.v = num(t.value, 0, 9); if (k === 'pn') D.pts.n = num(t.value, 0, 9); if (k === 'pd') D.pts.d = num(t.value, 0, 9);
-  const c = D.cats[i]; if (c) { if (k === 'cnom') c.nom = t.value.slice(0, 30); if (k === 'cnp') c.nbPoules = num(t.value, 1, 8); if (k === 'cq') c.qualif = num(t.value, 0, 8);
+  const c = D.cats[i]; if (c) { if (k === 'cnom') c.nom = t.value.slice(0, 30); if (k === 'cnp') c.nbPoules = num(t.value, 1, 8); if (k === 'cq') c.qualif = num(t.value, 0, 8); if (k === 'cmax') c.max = num(t.value, 0, 64);
     if (k === 'cdur') c.dur = num(t.value, 4, 90); if (k === 'cpau') c.pause = num(t.value, 0, 30); if (k === 'crep') c.repos = num(t.value, 0, 90); if (k === 'cpf') c.pf = t.checked;
     if (k === 'cterr' && chg) { const all = D.terrains.map(x => x.id), cur = c.terr.length ? c.terr.slice() : all.slice(); const j = cur.indexOf(t.value); if (t.checked && j < 0) cur.push(t.value); if (!t.checked && j >= 0) cur.splice(j, 1); c.terr = cur.length === all.length ? [] : cur; } }
   if (k === 'scor' && chg) D.scorers = [...t.selectedOptions].map(o => o.value);
@@ -2705,16 +2714,19 @@ async function tourClick(a, t, e){
   if (a === 'tocat') { TO.cat = t.dataset.c; TO.live = null; stay(); return true; }
   if (a === 'totv') { V.tv = e.id; document.documentElement.classList.add('tv-on'); render(); scrollTo(0, 0); return true; }
   if (a === 'totvx') { V.tv = null; document.documentElement.classList.remove('tv-on'); render(); return true; }
-  if (a === 'toscore') { const m = CTX.get('clubtour', t.dataset.id); if (!m || !tCan(e)) return true; TO.edit = m.id; TO.live = null; render(); scrollTo(0, 0); return true; }
+  if (a === 'toscore') { const m = CTX.get('clubtour', t.dataset.id); if (!m || !tCan(e, m)) return true; TO.edit = m.id; TO.live = null; render(); scrollTo(0, 0); return true; }
   if (a === 'tosc') { if (!TO.live) return true; const k = t.dataset.k; TO.live[k] = Math.max(0, Math.min(99, (TO.live[k] || 0) + +t.dataset.d)); stay(); return true; }
   if (a === 'toscx') { TO.edit = null; TO.live = null; render(); return true; }
-  if (a === 'toscsave' || a === 'toscreset') { const m = CTX.get('clubtour', TO.edit); if (!m || !tCan(e)) return true; const d = TO.live || {};
+  if (a === 'toscsave' || a === 'toscreset') { const m = CTX.get('clubtour', TO.edit); if (!m || !tCan(e, m)) return true; const d = TO.live || {};
     const doc = Object.assign({}, m); delete doc.id;
     if (a === 'toscreset') Object.assign(doc, { st: 'avenir', sa: null, sb: null, ta: null, tb: null });
     else { Object.assign(doc, { sa: d.sa || 0, sb: d.sb || 0, st: t.dataset.st, at: Date.now(), by: CTX.me.uid });
       if (m.phase !== 'poule' && doc.sa === doc.sb) { if (t.dataset.st === 'fini' && (d.ta == null || d.tb == null || d.ta === d.tb)) { toast('Match à élimination : indique les tirs au but (pas d\'égalité).'); return true; } doc.ta = d.ta; doc.tb = d.tb; } else { doc.ta = null; doc.tb = null; } }
+    if (CTX.pub) { const ok = await CTX.tourScore(e.id, m.id, TO.code, doc); if (!ok) return true; TO.edit = null; TO.live = null; toast(a === 'toscreset' ? 'Match remis à jouer.' : '✅ Score envoyé.'); render(); return true; }
     TO.edit = null; TO.live = null; await save('clubtour/' + m.id, doc, a === 'toscreset' ? 'Match remis à jouer.' : t.dataset.st === 'fini' ? '✅ Résultat enregistré : classements à jour.' : '💾 Score enregistré.'); return true; }
+  if (a === 'toinsagain') { TO.insOk = null; render(); return true; }
   if (!CTX.canEdit) return false;
+  if (a === 'tolink') { await copy(t.dataset.u, '📋 Lien copié : envoie-le par WhatsApp, SMS ou e-mail.'); return true; }
   if (a === 'tobulk') { TO.bulk = !TO.bulk; stay(); return true; }
   if (a === 'toteam' || a === 'tobulkok') { const L = a === 'toteam' ? [[($('#to-nom') || {}).value, ($('#to-club') || {}).value]] : String(($('#to-bulk') || {}).value || '').split('\n').map(s => s.split(/[;\t]/));
     const add = L.map(([n, c]) => [String(n || '').trim().slice(0, 40), String(c || '').trim().slice(0, 40)]).filter(([n]) => n); if (!add.length) { toast('Indique le nom de l\'équipe.'); return true; }
@@ -2737,6 +2749,7 @@ async function tourClick(a, t, e){
   if (a === 'tofmt') { const c = TO.draft.cats[+t.dataset.i]; c.fmt = t.dataset.f; if (c.fmt === 'champ' && c.qualif === 2) c.qualif = 4; stay(); return true; }
   if (a === 'tocfgno') { TO.draft = null; TO.sub = 'plan'; render(); return true; }
   if (a === 'tocfgok') { const D = TO.draft; D.cats.forEach(c => { c.nom = (c.nom || '').trim() || 'Catégorie'; }); if (!D.terrains.length) D.terrains = [{ id: 'tr1', nom: 'Terrain 1' }];
+    D.codes = D.codes || {}; D.terrains.forEach(t => { if (!D.codes[t.id]) D.codes[t.id] = tCode(); });
     TO.draft = null; TO.sub = D.cats.length ? 'eq' : 'cfg'; await tSaveCfg(e, D, '✅ Réglages du tournoi enregistrés.'); scrollTo(0, 0); return true; }
   return false;
 }
@@ -2746,7 +2759,7 @@ setInterval(() => { if (V.tv && V.view === 'event' && V.tab === 'tour') render()
 /* démo : le « Tournoi U11 de printemps » arrive prêt (2 catégories, équipes, poules, planning, premiers résultats) */
 async function tDemoSeed(){
   try { const e0 = evGet('tournoi'); if (!e0 || e0.tourn || localStorage.getItem('mvc-evts-tour') === '1') return; localStorage.setItem('mvc-evts-tour', '1');
-    const cfg = { terrains: [{ id: 'tr1', nom: 'Terrain A' }, { id: 'tr2', nom: 'Terrain B' }, { id: 'tr3', nom: 'Terrain C' }], debut: '09:30', pts: { v: 3, n: 1, d: 0 }, scorers: ['u-m3'],
+    const cfg = { terrains: [{ id: 'tr1', nom: 'Terrain A' }, { id: 'tr2', nom: 'Terrain B' }, { id: 'tr3', nom: 'Terrain C' }], debut: '09:30', pts: { v: 3, n: 1, d: 0 }, scorers: ['u-m3'], insc: true, pub: true, codes: { tr1: 'TERA42', tr2: 'TERB57', tr3: 'TERC63' },
       cats: [{ id: 'cu11', nom: 'U11', fmt: 'poules', nbPoules: 2, qualif: 2, dur: 12, pause: 3, repos: 12, pf: true, terr: ['tr1', 'tr2'] }, { id: 'cu9', nom: 'U9', fmt: 'champ', nbPoules: 1, qualif: 0, dur: 10, pause: 2, repos: 10, pf: false, terr: ['tr3'] }] };
     const e = Object.assign({}, e0, { tabs: [...new Set((e0.tabs || []).concat(['tour']))], tourn: cfg }); delete e.id; await CTX.set('clubev/tournoi', e);
     const U11 = [['FC Démo 1', 'FC Démo'], ['FC Démo 2', 'FC Démo'], ['AS Neuville', 'AS Neuville'], ['FC Genay', 'FC Genay'], ['US Ouest Lyonnais', 'US Ouest Lyonnais'], ['Saône FC', 'Saône FC'], ['ES Trévoux', 'ES Trévoux'], ['AS Fontaines', 'AS Fontaines']];
@@ -2759,12 +2772,70 @@ async function tDemoSeed(){
       await CTX.set('clubtour/' + m.id, d); }
   } catch(er){ console.warn(er); } }
 
+/* =====================================================================
+   🔗 Liens publics du tournoi (evts-28), sans compte :
+     #tins=<ev>            inscription d'une équipe par un club invité (si l'organisateur a ouvert les inscriptions)
+     #tsuivi=<ev>          suivi pour les parents et visiteurs : planning, scores, classements, phase finale, « mon équipe »
+     #tscore=<ev>.<terrain>.<code>   saisie des scores d'un terrain par l'arbitre ou la table de marque
+   Dans l'appli réelle, ces pages passent par 3 fonctions sûres de la base (vs_tour_view, vs_tour_insc, vs_tour_score).
+   ===================================================================== */
+const tCode = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+function tLinks(e){ const C = tourCfg(e), base = pubBase();
+  if (CTX.canEdit && !CTX.pub && C.terrains.some(t => !(C.codes || {})[t.id])) { const D = JSON.parse(JSON.stringify(C)); D.codes = D.codes || {}; D.terrains.forEach(t => { if (!D.codes[t.id]) D.codes[t.id] = tCode(); }); setTimeout(() => tSaveCfg(e, D), 0); }
+  const L = [[C.insc ? '📝 Inscription des équipes (clubs invités)' : '', base + '#tins=' + e.id], [C.pub !== false ? '👀 Suivi public (parents, visiteurs, écran)' : '', base + '#tsuivi=' + e.id]].filter(x => x[0])
+    .concat(C.terrains.map(t => ['⚽ Saisie des scores · ' + t.nom + ' (code ' + ((C.codes || {})[t.id] || '—') + ')', base + '#tscore=' + e.id + '.' + t.id + '.' + ((C.codes || {})[t.id] || '')]));
+  return `<section class="card"><span class="eyebrow">🔗 Liens à partager</span>${L.map(([l, u]) => `<div class="to-link"><span>${esc(l)}</span><button type="button" class="btn sm ghost" data-a="tolink" data-u="${esc(u)}">📋 Copier</button></div>`).join('')}
+    <p class="small muted" style="margin:6px 0 0">Ces liens s'ouvrent sans compte. Le lien d'un terrain ne permet de saisir que les scores de ce terrain.${C.insc ? '' : ' Les inscriptions en ligne sont fermées (⚙️ Réglages).'}</p></section>`; }
+function viewTPub(e){ const C = tourCfg(e), T = tTeams(e), mine = TO.mine && T.find(t => t.id === TO.mine);
+  let b = `<section class="hero"><span class="pill gold">🏆 ${esc(CTX.club.nom)}</span><h2>${esc(e.titre)}</h2><div class="meta"><span>📅 ${esc(fmtLong(e.date))}</span>${e.lieu ? `<span>📍 ${esc(e.lieu)}</span>` : ''}</div></section>
+    <section class="card"><label class="f"><span>⭐ Mon équipe (pour la repérer)</span><select data-a="tomine"><option value="">—</option>${C.cats.map(c => `<optgroup label="${esc(c.nom)}">${tTeams(e, c.id).map(t => `<option value="${t.id}" ${TO.mine === t.id ? 'selected' : ''}>${esc(t.nom)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
+  if (mine) { const M = tMatches(e, mine.cat), nx = M.find(m => m.st !== 'fini' && [tSide(e, m, 'a').id, tSide(e, m, 'b').id].includes(mine.id));
+    b += nx ? `<p style="margin:8px 0 0">Prochain match : <b>${esc(nx.h)}</b> · ${esc(tTerr(e, nx.t))}</p>${tMatchRow(e, nx, { mine: mine.id })}` : `<p class="muted" style="margin:8px 0 0">Plus de match prévu pour l'instant.</p>`; }
+  b += '</section>';
+  return b + tabTour(e) + '<p class="small muted" style="text-align:center">🔄 Mise à jour automatique</p>'; }
+function viewTIns(e){ const C = tourCfg(e);
+  let b = `<section class="hero"><span class="pill gold">🏆 ${esc(CTX.club.nom)}</span><h2>${esc(e.titre)}</h2><div class="meta"><span>📅 ${esc(fmtLong(e.date))}</span>${e.lieu ? `<span>📍 ${esc(e.lieu)}</span>` : ''}</div></section>`;
+  if (TO.insOk) return b + `<section class="card" style="text-align:center"><h3>✅ Équipe inscrite</h3><p><b>${esc(TO.insOk)}</b> est bien enregistrée. L'organisateur vous contactera pour la confirmation et le règlement de l'inscription.</p><button type="button" class="btn" data-a="toinsagain">Inscrire une autre équipe</button></section>`;
+  if (!C.insc) return b + `<section class="card"><p>Les inscriptions en ligne sont fermées. Contactez le club organisateur.</p></section>`;
+  const left = c => c.max ? Math.max(0, c.max - tTeams(e, c.id).length) : null;
+  return b + `<section class="card"><span class="eyebrow">Inscrire une équipe</span><form id="f-tins">
+    <label class="f"><span>Catégorie</span><select name="cat" required>${C.cats.map(c => `<option value="${c.id}" ${left(c) === 0 ? 'disabled' : ''}>${esc(c.nom)}${left(c) === null ? '' : left(c) ? ' · ' + left(c) + ' place' + (left(c) > 1 ? 's' : '') : ' · complet'}</option>`).join('')}</select></label>
+    <label class="f" style="margin-top:8px"><span>Nom de l'équipe</span><input name="nom" required maxlength="40" placeholder="Ex. : AS Neuville 1"></label>
+    <label class="f" style="margin-top:8px"><span>Club</span><input name="club" required maxlength="40"></label>
+    <label class="f" style="margin-top:8px"><span>Responsable de l'équipe</span><input name="contact" required maxlength="60"></label>
+    <div class="row" style="margin-top:8px"><label class="f" style="flex:1"><span>Téléphone</span><input name="tel" type="tel" maxlength="20" required></label><label class="f" style="flex:1"><span>E-mail</span><input name="email" type="email" maxlength="120"></label></div>
+    <input name="site" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+    <label class="pa-opt" style="margin-top:8px"><input type="checkbox" name="rgpd" required><span class="small">J'accepte que ces coordonnées servent uniquement à l'organisation du tournoi.</span></label>
+    <button class="btn pri" style="width:100%;margin-top:8px">Inscrire l'équipe</button></form></section>`; }
+function viewTScore(e){ const C = tourCfg(e), tr = C.terrains.find(t => t.id === TO.term);
+  if (!tr) return `<section class="card"><p>Terrain introuvable.</p></section>`;
+  if (TO.edit) { const m = CTX.get('clubtour', TO.edit); if (m) return tScoreSheet(e, m); TO.edit = null; }
+  const M = tMatches(e).filter(m => m.t === tr.id), nx = M.filter(m => m.st !== 'fini');
+  return `<section class="hero"><span class="pill gold">⚽ ${esc(tr.nom)}</span><h2>${esc(e.titre)}</h2><div class="meta"><span>Saisie des scores de ce terrain</span></div></section>
+    ${nx.length ? `<section class="card"><span class="eyebrow">À jouer · ${nx.length}</span>${nx.map(m => tMatchRow(e, m)).join('')}</section>` : ''}
+    ${M.length - nx.length ? `<section class="card"><span class="eyebrow">Terminés</span>${M.filter(m => m.st === 'fini').reverse().map(m => tMatchRow(e, m)).join('')}</section>` : ''}`; }
+document.addEventListener('change', ev => { const t = ev.target.closest('[data-a="tomine"]'); if (!t) return; TO.mine = t.value; try { localStorage.setItem('mvc-tour-mine', t.value); } catch(er){} render(); });
+document.addEventListener('submit', async ev => { const f = ev.target; if (f.id !== 'f-tins') return; ev.preventDefault(); const e = evGet(V.id); if (!e) return; const fd = new FormData(f), g = k => String(fd.get(k) || '').trim();
+  if (g('site')) return; const d = { cat: g('cat'), nom: g('nom').slice(0, 40), club: g('club').slice(0, 40), contact: g('contact').slice(0, 60), tel: g('tel').slice(0, 20), email: g('email').slice(0, 120) };
+  if (!d.nom || !d.tel) return; const btn = f.querySelector('button'); btn.disabled = true;
+  if (CTX.pub) { const r = await CTX.tourInsc(e.id, d); btn.disabled = false; if (!r) return; }
+  else { const C = tourCfg(e), c = C.cats.find(x => x.id === d.cat); if (c && c.max && tTeams(e, c.id).length >= c.max) { toast('Catégorie complète.'); btn.disabled = false; return; }
+    await CTX.set('clubtour/' + e.id + '__t__' + uid(), Object.assign({ ev: e.id, kind: 'team', paid: false, src: 'public', at: Date.now() }, d)); }
+  TO.insOk = d.nom; render(); scrollTo(0, 0); });
+try { TO.mine = localStorage.getItem('mvc-tour-mine') || ''; } catch(er){}
+
 /* démarrage (démo) */
 let r0 = 'resp'; try { r0 = sessionStorage.getItem('mvc-evts-role') || 'resp'; } catch(e){}
 if (BRIDGE) { CTX = makeAppCtx(BRIDGE); document.documentElement.classList.add('in-app'); V.view = 'list'; } else if (PUB_SLUG) { CTX = makePubCtx(PUB_SLUG); document.documentElement.classList.add('in-pub'); } else setRole(r0);
 applyPalette();
 (async () => {
   const hs = location.hash || '';
+  if (CTX.pub && /^#t(ins|suivi|score)=/.test(hs)) { const AP = document.getElementById('app'), k = hs.slice(1, hs.indexOf('=')), [id, terr, code] = hs.slice(hs.indexOf('=') + 1).split('.');
+    AP.innerHTML = '<p style="padding:40px;text-align:center">Chargement…</p>'; const ok = await CTX.loadTour(id); applyPalette();
+    if (!ok) { AP.innerHTML = `<section class="card" style="margin:40px 16px;text-align:center"><h2>Tournoi introuvable</h2><p class="muted">Vérifiez le lien reçu, ou contactez le club.</p></section>`; return; }
+    V.id = id; V.view = k === 'tins' ? 'tins' : k === 'tscore' ? 'tscore' : 'tpub'; V.tab = 'tour'; V.shopOnly = true; TO.sub = 'plan'; if (k === 'tscore') { TO.term = terr; TO.code = code; }
+    if (k !== 'tins') setInterval(async () => { if (TO.edit) return; if (await CTX.loadTour(id)) render(); }, 20000);
+    render(); return; }
   if (CTX.pub) { const sv = hs.startsWith('#suivi='), [id, oid] = hs.slice(sv ? 7 : 6).split('.'); const AP = document.getElementById('app'); AP.innerHTML = '<p style="padding:40px;text-align:center">Chargement…</p>';
     const ok = await CTX.load(id, sv ? oid : ''); applyPalette();
     if (!ok) { AP.innerHTML = `<section class="card" style="margin:40px 16px;text-align:center"><h2>${sv ? 'Suivi introuvable' : 'Boutique fermée ou introuvable'}</h2><p class="muted">Vérifiez le lien reçu, ou contactez le club.</p></section>`; return; }
@@ -2773,6 +2844,8 @@ applyPalette();
   if (CTX === DEMO_CTX) await tDemoSeed();
   if (hs.startsWith('#tour=')) { const r = await tourImport(hs.slice(6)); if (r) { CTX.me = { uid: 'u-tour', nom: 'Équipage' }; V.view = 'drive'; V.id = r.id; V.lvCrew = r.crew; } else toast('Lien de tournée illisible.'); }
   else if (hs.startsWith('#suivi=')) { const [id, oid] = hs.slice(7).split('.'); if (evGet(id)) { V.view = 'track'; V.id = id; V.trk = oid; V.shopOnly = true; } else toast('Suivi introuvable sur cet appareil (démo).'); }
+  else if (/^#t(ins|suivi|score)=/.test(hs)) { const k = hs.slice(1, hs.indexOf('=')), [id, terr, code] = hs.slice(hs.indexOf('=') + 1).split('.'); if (evGet(id)) { V.id = id; V.view = k === 'tins' ? 'tins' : k === 'tscore' ? 'tscore' : 'tpub'; V.tab = 'tour'; V.shopOnly = true; TO.sub = 'plan';
+      if (k === 'tscore') { const C = tourCfg(evGet(id)); if ((C.codes || {})[terr] === code) { TO.term = terr; TO.code = code; } else toast('Code du terrain incorrect.'); } } else toast('Tournoi introuvable sur cet appareil (démo).'); }
   else if (hs.startsWith('#shop=')) { const id = hs.slice(6); if (evGet(id)) { V.view = 'shop'; V.id = id; V.shopOnly = true; VT.step = 'form'; } else toast('Boutique introuvable sur cet appareil (démo).'); }
   render();
   promoBoot();
