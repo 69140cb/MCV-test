@@ -161,6 +161,7 @@ body:has(.nv-wrap) .drive-top{padding:8px 12px;gap:2px}body:has(.nv-wrap) .drive
 .trk-card h2{margin:0;font-size:1.5rem}.trk-card.ok{border-left:6px solid var(--ok,#1f8a4c)}.trk-card.warn{border-left:6px solid var(--bad,#c0392b)}.trk-card.road{border-left:6px solid #1a73e8}.trk-card.next{border-left:6px solid var(--gold,#d4af37);background:#fffbea}
 .trk-eta{font-size:1.25rem;margin:4px 0}.trk-dots{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.trk-dots i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#e8ecf2;font-size:.85rem;font-weight:700}.trk-dots i.me{width:auto;padding:0 10px;border-radius:15px;background:var(--gold,#d4af37);color:#1b2333}
 .trk-map{height:220px;border-radius:12px;overflow:hidden}.su-car span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);font-size:16px}
+.vtag{position:fixed;left:6px;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:900;font-size:10px;line-height:1;padding:3px 6px;border-radius:8px;background:rgba(10,31,77,.55);color:#fff;opacity:.75;pointer-events:none;font-family:system-ui,sans-serif}
 .drive-card{gap:10px}.drive-card h2{margin:0;font-size:1.6rem}.drive-card .addr{font-size:1.15rem;font-weight:600;margin:0}
 .btn.big{padding:14px 16px;font-size:1.1rem;justify-content:center;text-align:center}
 
@@ -199,6 +200,7 @@ details.card summary{cursor:pointer;list-style:none}
 <body>
 <div class="app" id="app"></div>
 <div id="sheet-root"></div>
+<div class="vtag" aria-hidden="true"></div>
 <div id="toast-root"></div>
 
 <script>
@@ -212,7 +214,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-13';
+const VERSION = 'evts-13b';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -376,6 +378,7 @@ async function remove(path, msg){ try { await CTX.del(path); if (msg) toast(msg)
 /* ---------- rendu ---------- */
 function render(){
   const app = $('#app'); syncRights();
+  { const vt = document.querySelector('.vtag'); if (vt) vt.textContent = VERSION; }
   CTX.canEdit = V.id && ['event', 'drive', 'track', 'shop'].includes(V.view) && evGet(V.id) ? evCan(evGet(V.id)) : CTX.canCreate;
   let title, sub = '', back = false, body;
   if (V.view === 'drive' && evGet(V.id)){ const e = evGet(V.id); title = '🚚 Ma tournée'; sub = e.titre; back = !e.remote; body = viewDrive(e); }
