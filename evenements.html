@@ -201,7 +201,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-08';
+const VERSION = 'evts-08b';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -277,7 +277,7 @@ function seed(){
   const add = (id, o) => { ev[id] = migrate(Object.assign({ by:'u-resp', byName:'Claire Martin', at:Date.now() }, o)); };
   const cr = (poste, de, a, besoin, lib) => ({ id:uid(), poste, de, a, besoin, lib: lib || '' });
   add('sapins', { titre:'Vente de sapins ' + ny, kind:'vente', unite:'sapins', date: ny + '-12-04', heure:'08:30', fin:'13:00',
-    lieu:'GAEC des Prés (à côté du stade)', desc:'Grande vente de sapins de Noël au profit des équipes jeunes. Commande en ligne jusqu\'au 28 novembre ; retrait au club le vendredi soir ou le samedi matin, livraison à domicile le samedi matin ou le dimanche matin.',
+    lieu:'GAEC des Prés (à côté du stade)', desc:'Grande vente de sapins de Noël au profit des équipes jeunes. Commande en ligne jusqu\'au 28 novembre, livraison à domicile le vendredi soir, le samedi matin ou le dimanche matin : le club vous indique votre créneau.',
     infos:'Sapins Nordmann 1,50 m et 2 m, pieds bois en option.\nPrévoir des gants et une voiture avec banquette rabattable pour les livreurs.\nCafé et croissants offerts aux bénévoles à 8 h.',
     tabs:['vente','livraison'], depart:{ lieu:'GAEC des Prés', heure:'08:30' },
     creneaux:[cr('prepa','08:00','09:00',4,'Chargement des voitures'), cr('livraison','08:30','12:30',8,'Équipages de livraison'), cr('accueil','09:00','12:00',2,'Retrait au club')] });
@@ -475,10 +475,12 @@ function tabBenev(e){
    ===================================================================== */
 const VT = { cart: {}, step: 'form', last: null };
 const confirmDel = (t, msg) => { if (VT.delAsk === t.dataset.id) { VT.delAsk = null; return true; } VT.delAsk = t.dataset.id; toast(msg); return false; };
-/* evts-08 : la livraison n'existe que si le module 🚚 Livraison est coché sur l'événement (sinon : vente / retrait sur place, sans GPS ni tournée) */
-const livOn = e => !!(e && e.tabs && e.tabs.includes('livraison') && (!e.tabs.includes('vente') || (venteRaw(e).modes || { liv: true }).liv !== false));
+/* evts-08b : l'ORGANISATEUR décide de la remise — 🚚 livraison à domicile (module Livraison coché) OU 🏠 retrait sur place.
+   Le client ne choisit pas. Exception : le responsable peut passer une commande en retrait (o.mode = 'ret'). */
+const livOn = e => !!(e && e.tabs && e.tabs.includes('livraison'));
 const venteRaw = e => CTX.get('clubvente', e.id) || {};
-const modesOf = (e, d) => { const m = Object.assign({ liv: true, ret: true }, d.modes || {}); if (!(e.tabs || []).includes('livraison')) m.liv = false; if (!m.liv && !m.ret) m.ret = true; return m; };
+const modesOf = (e, d) => { const l = livOn(e); return { liv: l, ret: !l }; };
+const shopMode = S => S.modes.liv ? 'liv' : 'ret';
 const venteGet = e => { const d = venteRaw(e); return { articles: d.articles || [], modes: modesOf(e, d), _livMod: (e.tabs || []).includes('livraison'), ouv: d.ouv || '', fin: d.fin || '', slots: (d.slots || []).slice().sort((a, b) => (a.d + a.h1).localeCompare(b.d + b.h1)), orders: d.orders || [] }; };
 async function venteSave(e, S, msg){ await save('clubvente/' + e.id, { articles: S.articles, modes: S.modes, ouv: S.ouv, fin: S.fin, slots: S.slots, orders: S.orders }, msg); }
 /* ---------- dates de commande et créneaux (evts-08) ---------- */
@@ -487,36 +489,38 @@ const dShort = d => { const x = pd(d); return JOURS[x.getDay()].slice(0, 3) + '.
 const slotTxt = s => s ? dShort(s.d) + (s.h1 ? ' · ' + hTxt(s.h1) + (s.h2 ? ' – ' + hTxt(s.h2) : '') : '') : '';
 const slotLong = s => s ? 'le ' + fmtLong(s.d).replace(/ \d{4}$/, '') + (s.h1 ? (s.h2 ? ' entre ' + hTxt(s.h1) + ' et ' + hTxt(s.h2) : ' à partir de ' + hTxt(s.h1)) : '') : '';
 const slotOf = (S, id) => S.slots.find(x => x.id === id) || null;
-const slotsFor = (S, mode) => S.modes[mode] ? S.slots.filter(x => x.d && (mode === 'liv' ? x.liv : x.ret)) : [];
+const slotsFor = (S, mode) => S.modes[mode] ? S.slots.filter(x => x.d) : [];
 const livSlots = e => e && e.tabs && e.tabs.includes('vente') ? slotsFor(venteGet(e), 'liv') : [];
 const shopState = S => { const t = todayStr(); return S.ouv && S.ouv > t ? 'avant' : S.fin && S.fin < t ? 'clos' : 'ouvert'; };
-const periodTxt = S => S.ouv && S.fin ? 'du ' + (S.ouv.slice(0, 4) !== S.fin.slice(0, 4) ? fmtShort(S.ouv) : fmtShort(S.ouv).replace(/ \d{4}$/, '')) + ' au ' + fmtShort(S.fin).replace(/ \d{4}$/, '') : S.fin ? 'jusqu\'au ' + fmtShort(S.fin).replace(/ \d{4}$/, '') : S.ouv ? 'à partir du ' + fmtShort(S.ouv).replace(/ \d{4}$/, '') : '';
-function daysTxt(S, mode, e){ const L = mode ? slotsFor(S, mode) : S.slots.filter(x => x.d); if (!L.length) return e ? fmtLong(e.date).replace(/ \d{4}$/, '') : '';
+const periodTxt = S => S.ouv && S.fin ? 'du ' + (S.ouv.slice(0, 4) !== S.fin.slice(0, 4) ? fmtShort(S.ouv) : fmtShort(S.ouv).replace(/ \d{4}$/, '')) + ' au ' + (S.ouv.slice(0, 4) !== S.fin.slice(0, 4) ? fmtShort(S.fin) : fmtShort(S.fin).replace(/ \d{4}$/, '')) : S.fin ? 'jusqu\'au ' + fmtShort(S.fin).replace(/ \d{4}$/, '') : S.ouv ? 'à partir du ' + fmtShort(S.ouv).replace(/ \d{4}$/, '') : '';
+function daysTxt(S, mode, e, sep){ const L = mode ? slotsFor(S, mode) : S.slots.filter(x => x.d); if (!L.length) return e ? fmtLong(e.date).replace(/ \d{4}$/, '') : '';
   const ds = [...new Set(L.map(x => x.d))].map(pd), m = ds.every(d => d.getMonth() === ds[0].getMonth());
   const one = (d, full) => JOURS[d.getDay()].slice(0, 3) + '. ' + d.getDate() + (full ? ' ' + MOIS[d.getMonth()] : '');
-  const parts = ds.map((d, i) => one(d, !m || i === ds.length - 1)); return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' et ' + parts[parts.length - 1] : parts[0]; }
+  const parts = ds.map((d, i) => one(d, !m || i === ds.length - 1)); return parts.length > 1 ? parts.slice(0, -1).join(', ') + (sep || ' et ') + parts[parts.length - 1] : parts[0]; }
 const HOURS = (() => { const r = []; for (let h = 7; h <= 21; h++) { r.push(pad(h) + ':00'); if (h < 21) r.push(pad(h) + ':30'); } return r; })();
 const hourSel = (id, k, v) => `<select class="mini" data-a="vtslot" data-id="${id}" data-k="${k}" aria-label="${k === 'h1' ? 'De' : 'À'}">${HOURS.map(h => `<option value="${h}" ${h === v ? 'selected' : ''}>${hTxt(h)}</option>`).join('')}</select>`;
 function slotWarn(S, e){ const W = [];
   if (S.ouv && S.fin && S.ouv > S.fin) W.push('L\'ouverture des commandes est après la fin.');
-  S.slots.forEach(x => { if (S.fin && x.d && x.d <= S.fin) W.push(slotTxt(x) + ' : le créneau tombe avant ou le jour de la fin des commandes.'); if (x.h1 && x.h2 && x.h2 <= x.h1) W.push(slotTxt(x) + ' : l\'heure de fin est avant l\'heure de début.'); if (!x.liv && !x.ret) W.push(slotTxt(x) + ' : coche livraison ou retrait.'); });
-  if (S.modes.liv && S.slots.length && !slotsFor(S, 'liv').length) W.push('La livraison est proposée mais aucun créneau n\'est coché 🚚.');
-  if (S.modes.ret && S.slots.length && !slotsFor(S, 'ret').length) W.push('Le retrait est proposé mais aucun créneau n\'est coché 🏠.');
+  S.slots.forEach(x => { if (S.fin && x.d && x.d <= S.fin) W.push(slotTxt(x) + ' : le créneau tombe avant ou le jour de la fin des commandes.'); if (x.h1 && x.h2 && x.h2 <= x.h1) W.push(slotTxt(x) + ' : l\'heure de fin est avant l\'heure de début.'); });
   return W; }
 function datesCard(e, S){
   const ed = CTX.canEdit, st = shopState(S);
-  let b = `<section class="card"><span class="eyebrow">📅 Dates et créneaux</span>
+  const L = S.modes.liv;
+  let b = `<section class="card"><span class="eyebrow">📅 Remise, dates et créneaux</span>
+    ${ed ? `<span class="small"><b>Remise des commandes</b> (c'est vous qui décidez, pas le client)</span><div style="display:flex;flex-direction:column;gap:6px">
+      <label class="opt-card"><input type="radio" name="vt-remise" data-a="vtremise" value="liv" ${L ? 'checked' : ''}><span><b>🚚 Livraison à domicile</b><small>Tout le monde est livré : adresse obligatoire, tournées, GPS.</small></span></label>
+      <label class="opt-card"><input type="radio" name="vt-remise" data-a="vtremise" value="ret" ${L ? '' : 'checked'}><span><b>🏠 Retrait sur place</b><small>Chacun vient chercher sa commande (brioches, marché de Noël…).</small></span></label></div>`
+      : `<p class="small">${L ? '🚚 Livraison à domicile' : '🏠 Retrait sur place'}</p>`}
     <p class="small">🛒 Commandes <b>${esc(periodTxt(S) || 'sans date limite')}</b> · <span class="pill ${st === 'ouvert' ? 'ok' : st === 'avant' ? '' : 'need'}">${st === 'ouvert' ? 'boutique ouverte' : st === 'avant' ? 'pas encore ouverte' : 'commandes closes'}</span></p>`;
   if (ed) b += `<div class="grid2"><label class="f">Commandes du<input type="date" data-a="vtouv" value="${esc(S.ouv)}"></label><label class="f">au<input type="date" data-a="vtfin" value="${esc(S.fin)}"></label></div>`;
-  b += `<span class="small"><b>Créneaux de livraison et de retrait</b></span>`;
-  if (!S.slots.length) b += `<p class="muted small">Aucun créneau : la date de l'événement (${esc(fmtLong(e.date))}) sert de jour de livraison.</p>`;
+  b += `<span class="small"><b>${L ? 'Créneaux de livraison' : 'Créneaux de retrait'}</b></span>`;
+  if (!S.slots.length) b += `<p class="muted small">Aucun créneau : la date de l'événement (${esc(fmtLong(e.date))}) sert de jour de ${L ? 'livraison' : 'retrait'}.</p>`;
   S.slots.forEach(x => { const n = S.orders.filter(o => o.slot === x.id).length;
     b += ed ? `<div class="slotrow"><input type="date" data-a="vtslot" data-id="${x.id}" data-k="d" value="${esc(x.d)}" aria-label="Jour"><span class="small">de</span>${hourSel(x.id, 'h1', x.h1)}<span class="small">à</span>${hourSel(x.id, 'h2', x.h2)}
-      ${S.modes.liv ? `<label class="small"><input type="checkbox" data-a="vtslot" data-id="${x.id}" data-k="liv" ${x.liv ? 'checked' : ''}> 🚚</label>` : ''}${S.modes.ret ? `<label class="small"><input type="checkbox" data-a="vtslot" data-id="${x.id}" data-k="ret" ${x.ret ? 'checked' : ''}> 🏠</label>` : ''}
       <small class="muted">${n} cde${n > 1 ? 's' : ''}</small><button type="button" class="x" data-a="vtsdel" data-id="${x.id}" aria-label="Supprimer le créneau">🗑️</button></div>`
-      : `<div class="money"><span><b>${esc(slotTxt(x))}</b></span><small>${x.liv ? '🚚 livraison' : ''}${x.liv && x.ret ? ' · ' : ''}${x.ret ? '🏠 retrait' : ''}</small></div>`; });
+      : `<div class="money"><span><b>${esc(slotTxt(x))}</b></span><small>${L ? '🚚 livraison' : '🏠 retrait'}</small></div>`; });
   if (ed) { b += `<button type="button" class="btn sm ghost" data-a="vtsadd">＋ Ajouter un créneau</button>
-    <p class="small muted">🚚 = créneau de livraison à domicile · 🏠 = créneau de retrait au club. Le client choisit son créneau en commandant ; l'onglet Livraison calcule une tournée par créneau.</p>`;
+    <p class="small muted">${L ? 'Le client ne choisit pas : l\'appli répartit les commandes sur les créneaux par secteur et selon la place dans les véhicules (bouton « Répartir » dans Commandes). Vous pouvez ensuite déplacer une commande d\'un créneau à l\'autre ; une tournée est calculée par créneau.' : 'Le client choisit son créneau de retrait en commandant.'}</p>`;
     const W = slotWarn(S, e); if (W.length) b += `<div class="banner warn">⚠️ <span>${W.map(esc).join('<br>')}</span></div>`; }
   return b + `</section>`;
 }
@@ -543,7 +547,7 @@ function tabVente(e){
   if (!S.articles.length) b += `<p class="muted small">Aucun article. ${ed ? 'Ajoute par exemple « Sapin Nordmann 1,50 m » à 35 €.' : ''}</p>`;
   S.articles.forEach(a => { const v = sold(S, a.id); b += `<div class="money"><span><b>${esc(a.nom)}</b> · ${eur(a.prix)}<br><small class="muted">${a.place === false ? '🎒 ne prend pas de place · ' : ''}${v} vendu${v > 1 ? 's' : ''}${+a.stock ? ' · stock ' + a.stock + ' (reste ' + Math.max(0, a.stock - v) + ')' : ''}</small></span>${ed ? `<button class="x" data-a="vtadel" data-id="${a.id}" aria-label="Supprimer">🗑️</button>` : ''}</div>`; });
   if (ed) b += `<form id="f-art" class="grid3" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;align-items:end"><label class="f">Article<input name="nom" maxlength="50" required placeholder="Sapin 2 m"></label><label class="f">Prix €<input name="prix" inputmode="decimal" required placeholder="45"></label><label class="f">Stock<input name="stock" type="number" min="0" placeholder="—"></label><button class="btn sm">＋</button><label class="small" style="grid-column:1/-1"><input type="checkbox" name="place" checked> Prend une place dans le véhicule (décocher pour un petit article : pied, guirlande…)</label></form>
-    <div class="row small" style="gap:10px">${S._livMod ? `<label><input type="checkbox" data-a="vtmode" data-k="liv" ${S.modes.liv ? 'checked' : ''}> Livraison à domicile</label>` : ''}<label><input type="checkbox" data-a="vtmode" data-k="ret" ${S.modes.ret ? 'checked' : ''}> Retrait sur place</label></div>${S._livMod ? '' : '<p class="small muted">🚚 Pas de livraison sur cet événement (vente ou retrait sur place). Pour livrer à domicile, coche le module 🚚 Livraison dans ✏️ Modifier : les tournées, le GPS et les équipages apparaîtront.</p>'}`;
+`;
   b += `</section>`;
   /* commandes */
   b += `<section class="card"><span class="eyebrow">🧾 Commandes</span>`;
@@ -551,11 +555,12 @@ function tabVente(e){
   const f = VT.filter || 'all', sf = VT.slotF || '', L = O.filter(o => (f === 'all' || (f === 'liv' && o.mode === 'liv') || (f === 'ret' && o.mode === 'ret') || (f === 'np' && !o.paid)) && (!sf || (sf === 'none' ? !slotOf(S, o.slot) : o.slot === sf)));
   if (O.length) b += `<div class="seg">${[['all', 'Toutes ' + O.length], ['liv', '🚚 ' + liv], ['ret', '🏠 ' + (O.length - liv)], ['np', 'Non payées ' + O.filter(o => !o.paid).length]].map(([k, l]) => `<button type="button" class="${f === k ? 'on' : ''}" data-a="vtfilter" data-f="${k}">${l}</button>`).join('')}</div>`;
   if (O.length && S.slots.length) { const none = O.filter(o => !slotOf(S, o.slot)).length; b += `<label class="small">Créneau <select class="mini" data-a="vtslotf"><option value="">Tous les créneaux</option>${S.slots.map(x => `<option value="${x.id}" ${sf === x.id ? 'selected' : ''}>${esc(slotTxt(x))} (${O.filter(o => o.slot === x.id).length})</option>`).join('')}${none ? `<option value="none" ${sf === 'none' ? 'selected' : ''}>Sans créneau (${none})</option>` : ''}</select></label>`; }
-  L.slice().sort((x, y) => y.at - x.at).slice(0, VT.more ? 999 : 30).forEach(o => { b += `<div class="ord"><div><b>${esc(o.prenom + ' ' + o.nom)}</b> <small class="muted">n° ${o.num}</small><br><small>${esc(ordTxt(S, o))} · ${eur(ordTotal(S, o))} · ${o.mode === 'liv' ? '🚚 ' + esc(o.adr) : '🏠 retrait'}${slotOf(S, o.slot) ? ' · 📅 ' + esc(slotTxt(slotOf(S, o.slot))) : ''}${o.note ? ' · 📝 ' + esc(o.note) : ''}</small></div>
+  L.slice().sort((x, y) => y.at - x.at).slice(0, VT.more ? 999 : 30).forEach(o => { b += `<div class="ord"><div><b>${esc(o.prenom + ' ' + o.nom)}</b> <small class="muted">n° ${o.num}</small><br><small>${esc(ordTxt(S, o))} · ${eur(ordTotal(S, o))} · ${o.mode === 'liv' ? '🚚 ' + esc(o.adr) : '🏠 retrait' + (S.modes.liv ? ' (exception)' : '')}${o.mode === shopMode(S) && slotOf(S, o.slot) && !(ed && S.modes.liv && S.slots.length > 1) ? ' · 📅 ' + esc(slotTxt(slotOf(S, o.slot))) : ''}${o.note ? ' · 📝 ' + esc(o.note) : ''}</small>
+      ${ed && S.modes.liv ? `<div class="row" style="gap:6px;margin-top:3px">${o.mode === 'liv' && S.slots.length > 1 ? `<select class="mini" data-a="vtoslot" data-id="${o.id}" aria-label="Créneau de livraison"><option value="">📅 à répartir</option>${S.slots.map(x => `<option value="${x.id}" ${o.slot === x.id ? 'selected' : ''}>${esc(slotTxt(x))}${o.slot === x.id && o.slotPin ? ' 📌' : ''}</option>`).join('')}</select>` : ''}<button type="button" class="btn sm ghost" data-a="vtoret" data-id="${o.id}">${o.mode === 'liv' ? '🏠 Passer en retrait' : '🚚 Remettre en livraison'}</button></div>` : ''}</div>
     ${ed ? `<button type="button" class="pill ${o.paid ? 'ok' : 'need'}" data-a="vtpaid" data-id="${o.id}">${o.paid ? '✓ payé' : 'à payer'}</button>` : `<span class="pill ${o.paid ? 'ok' : 'need'}">${o.paid ? 'payé' : 'à payer'}</span>`}</div>`; });
   if (L.length > 30 && !VT.more) b += `<button type="button" class="btn sm ghost" data-a="vtmore">Voir les ${L.length - 30} autres</button>`;
-  if (ed) b += `<div class="row" style="gap:6px;margin-top:6px">${O.length ? '<button type="button" class="btn sm ghost" data-a="vtxls">📋 Copier pour Excel</button>' : ''}
-    ${livOn(e) && liv ? `<button type="button" class="btn sm pri" data-a="vttolivr">🚚 Envoyer les ${liv} livraisons vers l'onglet Livraison${slotsFor(S, 'liv').length > 1 ? ' (une tournée par créneau)' : ''}</button>` : ''}</div>
+  if (ed) b += `<div class="row" style="gap:6px;margin-top:6px">${O.length ? '<button type="button" class="btn sm ghost" data-a="vtxls">📋 Copier pour Excel</button>' : ''}${O.some(o => o.mode === 'liv' && slotOf(S, o.slot)) ? '<button type="button" class="btn sm ghost" data-a="vtmsg">💬 Messages « votre créneau » aux clients</button>' : ''}
+    ${livOn(e) && liv ? `<button type="button" class="btn sm pri" data-a="vttolivr">🚚 ${slotsFor(S, 'liv').length > 1 ? 'Répartir les ' + liv + ' livraisons sur les ' + slotsFor(S, 'liv').length + ' créneaux et les envoyer vers Livraison' : 'Envoyer les ' + liv + ' livraisons vers l\'onglet Livraison'}</button>` : ''}</div>
     <details><summary class="small"><b>📥 Importer des commandes</b> (feuille Excel / CSV, export HelloAsso)</summary><form id="f-vimp" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"><textarea name="t" rows="4" placeholder="Nom;Prénom;Adresse;Téléphone;Quantité;Détail;Consigne"></textarea><label class="small"><input type="checkbox" name="paid" checked> Déjà payées (ex. sur HelloAsso)</label><button class="btn sm" style="align-self:flex-start">Importer</button></form></details>
     ${CTX === DEMO_CTX && !O.length ? '<button type="button" class="btn sm ghost" data-a="vtdemo">🧪 Démo : 40 commandes fictives</button>' : ''}`;
   b += `</section>`;
@@ -566,9 +571,9 @@ function tabVente(e){
 function viewShop(e){
   const S = venteGet(e), cart = VT.cart, n = Object.values(cart).reduce((a, b) => a + b, 0), tot = Object.entries(cart).reduce((t, [id, q]) => t + (+artOf(S, id).prix || 0) * q, 0);
   const stt = shopState(S), closed = stt === 'clos', SL = slotsFor(S, 'liv'), SR = slotsFor(S, 'ret');
-  let b = `<section class="hero"><span class="pill gold">🛒 ${esc(CTX.club.nom)}</span><h2>${esc(e.titre)}</h2><div class="meta">${periodTxt(S) ? `<span>🛒 Commandes ${esc(periodTxt(S))}</span>` : ''}${S.modes.liv ? `<span>🚚 Livraison ${esc(daysTxt(S, 'liv', e))}</span>` : ''}${S.modes.ret && (SR.length || !S.modes.liv) ? `<span>🏠 Retrait ${esc(daysTxt(S, 'ret', e))}</span>` : ''}</div>${e.desc ? `<p class="small" style="margin:0">${esc(e.desc)}</p>` : ''}</section>`;
+  let b = `<section class="hero"><span class="pill gold">🛒 ${esc(CTX.club.nom)}</span><h2>${esc(e.titre)}</h2><div class="meta">${periodTxt(S) ? `<span>🛒 Commandes ${esc(periodTxt(S))}</span>` : ''}${S.modes.liv ? `<span>🚚 Livré chez vous ${esc(daysTxt(S, 'liv', e, ' ou '))}</span>` : `<span>🏠 Retrait ${esc(daysTxt(S, 'ret', e, ' ou '))}${e.lieu ? ' · ' + esc(e.lieu) : ''}</span>`}</div>${e.desc ? `<p class="small" style="margin:0">${esc(e.desc)}</p>` : ''}</section>`;
   if (VT.step === 'done' && VT.last) { const o = S.orders.find(x => x.id === VT.last);
-    return b + `<section class="card" style="text-align:center"><h2 style="margin:0">✅ Merci ${esc(o ? o.prenom : '')} !</h2><p>Commande <b>n° ${o ? o.num : ''}</b> enregistrée${o && o.paid ? ' et payée' : ''}.</p><p class="small">${o ? esc(ordTxt(S, o)) + ' · ' + eur(ordTotal(S, o)) : ''}<br>${o ? (() => { const sl = slotOf(S, o.slot), when = sl ? slotLong(sl) : 'le ' + fmtLong(e.date); return o.mode === 'liv' ? '🚚 <b>Livraison ' + esc(when) + '</b><br>au ' + esc(o.adr) : '🏠 <b>Retrait ' + esc(when) + '</b>' + (e.lieu ? '<br>' + esc(e.lieu) : ''); })() : ''}</p>
+    return b + `<section class="card" style="text-align:center"><h2 style="margin:0">✅ Merci ${esc(o ? o.prenom : '')} !</h2><p>Commande <b>n° ${o ? o.num : ''}</b> enregistrée${o && o.paid ? ' et payée' : ''}.</p><p class="small">${o ? esc(ordTxt(S, o)) + ' · ' + eur(ordTotal(S, o)) : ''}<br>${o ? (() => { const sl = slotOf(S, o.slot), when = sl ? slotLong(sl) : 'le ' + fmtLong(e.date); return o.mode === 'liv' ? (sl || S.slots.length < 2 ? '🚚 <b>Livraison ' + esc(when) + '</b>' : '🚚 <b>Livraison à domicile ' + esc(daysTxt(S, 'liv', e, ' ou ')) + '</b><br>Le club vous enverra votre créneau exact.') + '<br>au ' + esc(o.adr) : '🏠 <b>Retrait ' + esc(when) + '</b>' + (e.lieu ? '<br>' + esc(e.lieu) : ''); })() : ''}</p>
       <button type="button" class="btn ghost" data-a="vtnew">Passer une autre commande</button>${CTX.canEdit ? '<button type="button" class="btn ghost" data-a="vtquit">Retour à l\'événement</button>' : ''}</section>`; }
   if (VT.step === 'pay') return b + `<section class="card"><span class="eyebrow">Paiement · démo</span><p>Total à payer : <b style="font-size:1.4rem">${eur(tot)}</b></p><div class="paydemo"><span>💳 Paiement simulé</span><small>Dans l'appli, ce sera le paiement du club (HelloAsso). Ici, rien n'est débité.</small></div>
     <button type="button" class="btn pri big" data-a="vtpay" data-p="factice">Payer ${eur(tot)} (démo)</button><button type="button" class="btn" data-a="vtpay" data-p="place">Je paierai ${VT.form && VT.form.mode === 'liv' ? 'à la livraison' : 'au retrait'}</button><button type="button" class="btn ghost" data-a="vtback">← Modifier</button></section>`;
@@ -583,10 +588,10 @@ function viewShop(e){
   b += `<form id="f-shop" class="card" style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">2 · Mes coordonnées</span>
     <div class="grid2"><label class="f">Prénom<input name="prenom" required maxlength="40" value="${esc(F.prenom || '')}"></label><label class="f">Nom<input name="nom" required maxlength="40" value="${esc(F.nom || '')}"></label></div>
     <div class="grid2"><label class="f">Téléphone<input name="tel" type="tel" required maxlength="20" value="${esc(F.tel || '')}"></label><label class="f">E-mail<input name="email" type="email" maxlength="80" value="${esc(F.email || '')}"></label></div>
-    <span class="eyebrow">3 · ${S.modes.liv && S.modes.ret ? 'Livraison ou retrait' : S.modes.liv ? 'Livraison' : 'Retrait'}</span>
-    ${S.modes.liv ? `<label class="opt-card"><input type="radio" name="mode" value="liv" ${F.mode !== 'ret' ? 'checked' : ''}><span><b>🚚 Livraison à domicile</b><small>${SL.length ? esc(SL.map(slotTxt).join(' · ')) : 'Le ' + esc(fmtLong(e.date)) + (e.depart.heure ? ', à partir de ' + esc(e.depart.heure) : '')}</small></span></label>` : ''}
-    ${S.modes.ret ? `<label class="opt-card"><input type="radio" name="mode" value="ret" ${F.mode === 'ret' || !S.modes.liv ? 'checked' : ''}><span><b>🏠 Retrait sur place</b><small>${esc(e.lieu || '')}${SR.length ? (e.lieu ? ' · ' : '') + esc(SR.map(slotTxt).join(' · ')) : ''}</small></span></label>` : ''}
-    ${SL.length ? `<label class="f sl-liv">Mon créneau<select name="slot_liv">${SL.length > 1 ? '<option value="">Choisir…</option>' : ''}${SL.map(x => `<option value="${x.id}" ${F.slot === x.id ? 'selected' : ''}>${esc(slotTxt(x))}</option>`).join('')}</select></label>` : ''}${SR.length ? `<label class="f sl-ret">Mon créneau<select name="slot_ret">${SR.length > 1 ? '<option value="">Choisir…</option>' : ''}${SR.map(x => `<option value="${x.id}" ${F.slot === x.id ? 'selected' : ''}>${esc(slotTxt(x))}</option>`).join('')}</select></label>` : ''}
+    <span class="eyebrow">3 · ${S.modes.liv ? 'Livraison' : 'Retrait'}</span>
+    ${S.modes.liv ? `<div class="opt-card"><span><b>🚚 Livré chez vous</b><small>${SL.length > 1 ? esc(daysTxt(S, 'liv', e, ' ou ')) + ' : le club vous indiquera votre créneau.' : SL.length ? esc(slotLong(SL[0])) : 'Le ' + esc(fmtLong(e.date)) + (e.depart.heure ? ', à partir de ' + esc(e.depart.heure) : '')}</small></span></div>`
+      : `<div class="opt-card"><span><b>🏠 Retrait sur place</b><small>${esc(e.lieu || '')}</small></span></div>`}
+    ${SR.length ? `<label class="f sl-ret">Mon créneau<select name="slot_ret">${SR.length > 1 ? '<option value="">Choisir…</option>' : ''}${SR.map(x => `<option value="${x.id}" ${F.slot === x.id ? 'selected' : ''}>${esc(slotTxt(x))}</option>`).join('')}</select></label>` : ''}
     ${S.modes.liv ? `<label class="f">Adresse de livraison (numéro, rue, code postal, commune)<input name="adr" maxlength="140" value="${esc(F.adr || '')}" placeholder="12 rue des Lilas 69250 Neuville-sur-Saône"></label><label class="f">Consigne (facultatif)<input name="note" maxlength="80" value="${esc(F.note || '')}" placeholder="Code portail, étage, déposer devant le garage…"></label>` : ''}
     <label class="small"><input type="checkbox" name="rgpd" required> J'accepte que le club utilise mes coordonnées pour cette commande et sa livraison. Elles sont effacées 3 mois après.</label>
     <label class="small"><input type="checkbox" name="news" ${F.news ? 'checked' : ''}> Me prévenir de la prochaine vente du club (facultatif)</label>
@@ -614,31 +619,48 @@ async function venteClick(a, t, e){
     S.orders.push(o); VT.last = o.id; VT.step = 'done'; VT.cart = {}; VT.form = null; await venteSave(e, S); scrollTo(0, 0); return true; }
   if (a === 'vtxls' && CTX.canEdit) { const rows = [['N°', 'Nom', 'Prénom', 'Adresse', 'Téléphone', 'E-mail', 'Articles', 'Quantité', 'Total', 'Mode', 'Créneau', 'Payé', 'Consigne', 'Prévenir']].concat(S.orders.map(o => [o.num, o.nom, o.prenom, o.adr, o.tel, o.email, ordTxt(S, o), ordQty(o), String(ordTotal(S, o)).replace('.', ','), o.mode === 'liv' ? 'Livraison' : 'Retrait', slotTxt(slotOf(S, o.slot)), o.paid ? 'oui' : 'non', o.note, o.news ? 'oui' : '']));
     await copy(rows.map(r => r.map(x => String(x == null ? '' : x).replace(/\t|\n/g, ' ')).join('\t')).join('\n'), '📋 Commandes copiées : colle dans Excel.'); return true; }
-  if (a === 'vttolivr' && CTX.canEdit) { const SLv = slotsFor(S, 'liv'), keys = SLv.length ? SLv.map(x => x.id) : [''], LL = {}; keys.forEach(k => { LL[k] = livrGet(e, k); }); let add = 0, upd = 0, nos = 0;
-    S.orders.filter(o => o.mode === 'liv' && o.adr).forEach(o => { let k = SLv.length ? (SLv.some(x => x.id === o.slot) ? o.slot : SLv[0].id) : ''; if (SLv.length && k !== o.slot) nos++;
+  if (a === 'vttolivr' && CTX.canEdit) { const SLv = slotsFor(S, 'liv'), keys = SLv.length ? SLv.map(x => x.id) : [''], LL = {}; keys.forEach(k => { LL[k] = livrGet(e, k); });
+    const all = [{ _k: e.id }].concat(Object.values(LL)), byOid = {}; Object.keys(LL).forEach(k => LL[k].stops.forEach(s => { if (s.oid) byOid[s.oid] = s; }));
+    const OL = S.orders.filter(o => o.mode === 'liv' && o.adr);
+    /* 1) localiser les adresses (on garde les positions déjà connues) */
+    const pool = OL.map(o => { const ex = byOid[o.id]; return ex && ex.adr === o.adr && ex.lat != null ? { o, adr: o.adr, lat: ex.lat, lon: ex.lon, geo: ex.geo } : { o, adr: o.adr, lat: o.lat != null && o.geoAdr === o.adr ? o.lat : null, lon: o.lon, geo: o.geo || '' }; });
+    LV.busy = '📍 Localisation des adresses…'; V.tab = 'livraison'; render(); await geocodeAll(e, { stops: pool }); pool.forEach(p => { p.o.lat = p.lat; p.o.lon = p.lon; p.o.geo = p.geo; p.o.geoAdr = p.adr; });
+    /* 2) répartition automatique sur les créneaux (A : l'organisateur décide) */
+    let auto = 0; if (SLv.length > 1) auto = assignSlots(e, S, SLv, pool, LL[keys[0]].depot); else if (SLv.length === 1) OL.forEach(o => { o.slot = SLv[0].id; });
+    /* 3) une liste d'arrêts par créneau */
+    let add = 0, upd = 0; const keep = new Set(OL.map(o => o.id));
+    Object.values(LL).forEach(L => { const n0 = L.stops.length; L.stops = L.stops.filter(s => !s.oid || keep.has(s.oid)); if (L.stops.length !== n0) { L.calc = null; L._dirty = 1; } });
+    pool.forEach(p => { const o = p.o, k = SLv.length ? (SLv.some(x => x.id === o.slot) ? o.slot : SLv[0].id) : '';
       Object.keys(LL).forEach(j => { if (j !== k) { const i = LL[j].stops.findIndex(s => s.oid === o.id); if (i >= 0) { LL[j].stops.splice(i, 1); LL[j].calc = null; LL[j]._dirty = 1; } } });
-      const L = LL[k]; L._dirty = 1; const ex = L.stops.find(s => s.oid === o.id);
-      const fields = { nom: o.nom, prenom: o.prenom, adr: o.adr, tel: o.tel, qty: Math.max(1, ordPlaces(S, o)), detail: ordTxt(S, o), note: o.note + (o.paid ? '' : (o.note ? ' · ' : '') + 'À encaisser ' + eur(ordTotal(S, o))) };
-      if (ex) { if (ex.adr !== o.adr) { ex.lat = null; ex.lon = null; ex.geo = ''; } Object.assign(ex, fields); upd++; } else { L.stops.push(Object.assign({ id: uid(), oid: o.id, lat: null, lon: null, geo: '', st: 'todo' }, fields)); add++; } L.calc = null; });
-    LV.busy = '📍 Localisation des adresses…'; V.tab = 'livraison'; render(); const ks = Object.keys(LL).filter(k => LL[k]._dirty);
-    for (const k of ks) { await geocodeAll(e, LL[k]); if (k !== ks[ks.length - 1]) await CTX.set('clublivr/' + LL[k]._k, livrDoc(LL[k])); }
+      const L = LL[k], ex = L.stops.find(s => s.oid === o.id), fields = { nom: o.nom, prenom: o.prenom, adr: o.adr, tel: o.tel, qty: Math.max(1, ordPlaces(S, o)), detail: ordTxt(S, o), note: o.note + (o.paid ? '' : (o.note ? ' · ' : '') + 'À encaisser ' + eur(ordTotal(S, o))), lat: p.lat, lon: p.lon, geo: p.geo };
+      if (ex) { Object.assign(ex, fields); upd++; } else { L.stops.push(Object.assign({ id: uid(), oid: o.id, st: 'todo' }, fields)); add++; } L.calc = null; L._dirty = 1; });
+    await CTX.set('clubvente/' + e.id, { articles: S.articles, modes: S.modes, ouv: S.ouv, fin: S.fin, slots: S.slots, orders: S.orders });
+    const ks = Object.keys(LL).filter(k => LL[k]._dirty); for (const k of ks.slice(0, -1)) await CTX.set('clublivr/' + LL[k]._k, livrDoc(LL[k]));
     LV.busy = ''; if (SLv.length && !SLv.some(x => x.id === LV.slot)) LV.slot = SLv[0].id;
-    const last = LL[ks[ks.length - 1]] || livrGet(e); await livrSave(e, last, `🚚 ${add} livraison${add > 1 ? 's' : ''} ajoutée${add > 1 ? 's' : ''}${upd ? ', ' + upd + ' mise(s) à jour' : ''}${SLv.length > 1 ? ', réparties sur ' + ks.length + ' créneaux' : ''}${nos ? ' (' + nos + ' sans créneau → ' + slotTxt(SLv[0]) + ')' : ''}. Calcule les tournées.`); return true; }
+    const recap = SLv.length > 1 ? ' · ' + SLv.map(x => dShort(x.d) + ' : ' + OL.filter(o => o.slot === x.id).length).join(', ') : '';
+    await livrSave(e, LL[ks[ks.length - 1]] || livrGet(e), `🚚 ${add} livraison${add > 1 ? 's' : ''} ajoutée${add > 1 ? 's' : ''}${upd ? ', ' + upd + ' mise(s) à jour' : ''}${auto ? ', ' + auto + ' réparties automatiquement' : ''}${recap}. Calcule les tournées.`); return true; }
+  if (a === 'vtoret' && CTX.canEdit) { const o = S.orders.find(x => x.id === t.dataset.id); if (!o) return true; o.mode = o.mode === 'liv' ? 'ret' : 'liv'; if (o.mode === 'ret') { o.slot = ''; o.slotPin = false; }
+    await venteSave(e, S, o.mode === 'ret' ? '🏠 Passée en retrait : renvoie vers Livraison pour la retirer des tournées.' : '🚚 Remise en livraison : renvoie vers Livraison pour l\'ajouter à une tournée.'); return true; }
+  if (a === 'vtmsg' && CTX.canEdit) { const lines = S.orders.filter(o => o.mode === 'liv' && slotOf(S, o.slot)).map(o => `${o.prenom} ${o.nom} · ${o.tel || ''}\nBonjour ${o.prenom}, votre commande « ${ordTxt(S, o)} » (${CTX.club.nom}) sera livrée ${slotLong(slotOf(S, o.slot))} au ${o.adr}. Merci !`);
+    await copy(lines.join('\n\n'), `💬 ${lines.length} messages copiés : à envoyer par SMS ou WhatsApp. Dans l'appli branchée, ils partiront tout seuls.`); return true; }
   if (a === 'vtsadd' && CTX.canEdit) { const lastS = S.slots[S.slots.length - 1], nd = lastS ? (() => { const d = pd(lastS.d); d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); })() : e.date;
     S.slots.push({ id: uid(), d: nd, h1: lastS ? lastS.h1 : '09:00', h2: lastS ? lastS.h2 : '12:00', liv: !!S.modes.liv, ret: !S.modes.liv }); await venteSave(e, S, '📅 Créneau ajouté : choisis le jour et les heures.'); return true; }
   if (a === 'vtsdel' && CTX.canEdit) { const n = S.orders.filter(o => o.slot === t.dataset.id).length; if (n && !confirmDel(t, n + ' commande(s) sur ce créneau : touche encore 🗑️ pour supprimer quand même.')) return true;
     S.slots = S.slots.filter(x => x.id !== t.dataset.id); await venteSave(e, S, 'Créneau supprimé' + (n ? ' : ' + n + ' commande(s) à replacer (filtre « Sans créneau »).' : '.')); return true; }
   if (a === 'vtdemo' && CTX.canEdit) { if (!S.slots.length) S.slots = demoSlots(e); if (!S.articles.length) S.articles = [{ id: uid(), nom: 'Sapin Nordmann 1,50 m', prix: 35, stock: 120 }, { id: uid(), nom: 'Sapin Nordmann 2 m', prix: 45, stock: 60 }, { id: uid(), nom: 'Pied en bois', prix: 6, stock: 0, place: false }];
     let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }, pk = A => A[Math.floor(rnd() * A.length)];
-    for (let i = 0; i < 40; i++) { const liv = rnd() < 0.75, big = S.articles.filter(a => a.place !== false), l = [{ a: big[Math.floor(rnd() * big.length)].id, q: rnd() < 0.9 ? 1 : 2 }]; { const pied = S.articles.find(a => a.place === false); if (pied && rnd() < 0.3) l.push({ a: pied.id, q: 1 }); }
-      const cand = slotsFor(S, liv ? 'liv' : 'ret');
-      S.orders.push({ id: uid(), num: i + 1, slot: cand.length ? cand[Math.floor(rnd() * cand.length)].id : '', prenom: pk(PRENOMS), nom: pk(NOMS), adr: liv ? (1 + Math.floor(rnd() * 80)) + ' ' + pk(RUES) + ', ' + pk(VILLES) : '', tel: '06 ' + [0, 0, 0, 0].map(() => pad(Math.floor(rnd() * 100))).join(' '), email: '', lignes: l, mode: liv ? 'liv' : 'ret', note: rnd() < 0.12 ? 'Code portail 1' + Math.floor(rnd() * 900 + 100) : '', news: rnd() < 0.4, rgpd: true, pay: rnd() < 0.8 ? 'factice' : 'place', paid: rnd() < 0.8, at: Date.now() - Math.floor(rnd() * 9e8), src: 'boutique' }); }
+    for (let i = 0; i < 40; i++) { const r0 = rnd(), liv = S.modes.liv ? r0 < 0.9 : false, big = S.articles.filter(a => a.place !== false), l = [{ a: big[Math.floor(rnd() * big.length)].id, q: rnd() < 0.9 ? 1 : 2 }]; { const pied = S.articles.find(a => a.place === false); if (pied && rnd() < 0.3) l.push({ a: pied.id, q: 1 }); }
+      const cand = slotsFor(S, 'ret');
+      S.orders.push({ id: uid(), num: i + 1, slot: !S.modes.liv && cand.length ? cand[Math.floor(rnd() * cand.length)].id : '', prenom: pk(PRENOMS), nom: pk(NOMS), adr: liv ? (1 + Math.floor(rnd() * 80)) + ' ' + pk(RUES) + ', ' + pk(VILLES) : '', tel: '06 ' + [0, 0, 0, 0].map(() => pad(Math.floor(rnd() * 100))).join(' '), email: '', lignes: l, mode: liv ? 'liv' : 'ret', note: rnd() < 0.12 ? 'Code portail 1' + Math.floor(rnd() * 900 + 100) : '', news: rnd() < 0.4, rgpd: true, pay: rnd() < 0.8 ? 'factice' : 'place', paid: rnd() < 0.8, at: Date.now() - Math.floor(rnd() * 9e8), src: 'boutique' }); }
     await venteSave(e, S, '🧪 3 articles et 40 commandes fictives créés.'); return true; }
   return false;
 }
 async function venteChange(t, e){
   if (!e) return false; const S = venteGet(e);
-  if (t.dataset.a === 'vtmode') { S.modes[t.dataset.k] = t.checked; if (!S.modes.liv && !S.modes.ret) S.modes.ret = true; await venteSave(e, S); return true; }
+  if (t.dataset.a === 'vtremise' && CTX.canEdit) { const raw = Object.assign({}, CTX.get('clubev', e.id)); delete raw.id; const tb = (raw.tabs || []).filter(x => x !== 'livraison'); if (t.value === 'liv') tb.push('livraison'); raw.tabs = tb;
+    S.orders.forEach(o => { o.mode = t.value; if (t.value === 'liv') o.slot = o.slotPin ? o.slot : ''; }); await CTX.set('clubvente/' + e.id, { articles: S.articles, modes: S.modes, ouv: S.ouv, fin: S.fin, slots: S.slots, orders: S.orders });
+    await save('clubev/' + e.id, raw, t.value === 'liv' ? '🚚 Livraison à domicile : onglet Livraison activé.' : '🏠 Retrait sur place : pas de tournée ni de GPS.'); return true; }
+  if (t.dataset.a === 'vtoslot' && CTX.canEdit) { const o = S.orders.find(x => x.id === t.dataset.id); if (o) { o.slot = t.value; o.slotPin = !!t.value; } await venteSave(e, S, t.value ? '📌 Créneau fixé à la main : renvoie vers Livraison pour mettre à jour les tournées.' : 'Commande remise « à répartir ».'); return true; }
   if (t.dataset.a === 'vtfin') { S.fin = t.value; await venteSave(e, S, 'Fin des commandes enregistrée.'); return true; }
   if (t.dataset.a === 'vtouv') { S.ouv = t.value; await venteSave(e, S, 'Ouverture des commandes enregistrée.'); return true; }
   if (t.dataset.a === 'vtslotf') { VT.slotF = t.value; render(); return true; }
@@ -649,18 +671,35 @@ async function venteChange(t, e){
 async function venteSubmit(f, e){
   if (!e) return false; const S = venteGet(e), fd = new FormData(f), g = k => String(fd.get(k) || '').trim();
   if (f.id === 'f-art') { const prix = Math.round(parseFloat(g('prix').replace(',', '.')) * 100) / 100; if (!g('nom') || isNaN(prix)) return true; S.articles.push({ id: uid(), nom: g('nom').slice(0, 50), prix, stock: Math.max(0, +g('stock') || 0), place: !!fd.get('place') }); await venteSave(e, S, 'Article ajouté.'); return true; }
-  if (f.id === 'f-shop') { const F = { prenom: g('prenom'), nom: g('nom'), tel: g('tel'), email: g('email'), mode: g('mode') || (S.modes.liv ? 'liv' : 'ret'), adr: g('adr'), note: g('note'), news: !!fd.get('news') };
-    F.slot = g('slot_' + F.mode); if (!F.slot && slotsFor(S, F.mode).length === 1) F.slot = slotsFor(S, F.mode)[0].id;
+  if (f.id === 'f-shop') { const F = { prenom: g('prenom'), nom: g('nom'), tel: g('tel'), email: g('email'), mode: shopMode(S), adr: g('adr'), note: g('note'), news: !!fd.get('news') };
+    F.slot = F.mode === 'ret' ? g('slot_ret') : ''; if (!F.slot && slotsFor(S, F.mode).length === 1) F.slot = slotsFor(S, F.mode)[0].id;
     if (F.mode === 'liv' && F.adr.length < 8) { toast('Indique l\'adresse complète de livraison.'); return true; }
-    if (slotsFor(S, F.mode).length && !F.slot) { toast('Choisis ton créneau de ' + (F.mode === 'liv' ? 'livraison.' : 'retrait.')); return true; }
+    if (F.mode === 'ret' && slotsFor(S, 'ret').length && !F.slot) { toast('Choisis ton créneau de retrait.'); return true; }
     VT.form = F; VT.step = 'pay'; render(); scrollTo(0, 0); return true; }
   if (f.id === 'f-vimp' && CTX.canEdit) { const rows = parseSheet(g('t')); if (!rows.length) { toast('Aucune ligne reconnue.'); return true; } let num = S.orders.reduce((m, o) => Math.max(m, o.num || 0), 0);
     rows.forEach(r => S.orders.push({ id: uid(), num: ++num, nom: r.nom, prenom: r.prenom, adr: r.adr, tel: r.tel, email: '', lignes: [], qtyImp: r.qty, detailImp: r.detail || (r.qty + ' article(s)'), mode: r.adr ? 'liv' : 'ret', note: r.note, news: false, rgpd: true, pay: 'import', paid: !!fd.get('paid'), at: Date.now(), src: 'import' }));
     await venteSave(e, S, `📥 ${rows.length} commandes importées.`); return true; }
   return false;
 }
+/* Répartition des livraisons sur les créneaux : secteurs autour du départ (balayage d'angle),
+   parts proportionnelles à la durée de chaque créneau, et jamais plus que la place des véhicules quand elle est connue. Les commandes 📌 restent. */
+function assignSlots(e, S, SLv, pool, depot){
+  const pts = pool.filter(p => p.lat != null), c = depot && depot.lat != null ? depot : pts.length ? { lat: pts.reduce((t, p) => t + p.lat, 0) / pts.length, lon: pts.reduce((t, p) => t + p.lon, 0) / pts.length } : null;
+  const dur = x => Math.max(30, (hm(x.h2) || 0) - (hm(x.h1) || 0) || 120), cap = x => { const L = livrGet(e, x.id); return L.crews.reduce((t, k) => t + (+k.cap || 0) * Math.max(1, Math.floor(dur(x) / 60)), 0); };
+  const free = pool.filter(p => !(p.o.slotPin && SLv.some(x => x.id === p.o.slot))), Q = p => Math.max(1, ordPlaces(S, p.o));
+  const pinQ = {}; SLv.forEach(x => { pinQ[x.id] = pool.filter(p => p.o.slotPin && p.o.slot === x.id).reduce((t, p) => t + Q(p), 0); });
+  const totQ = pool.reduce((t, p) => t + Q(p), 0), totD = SLv.reduce((t, x) => t + dur(x), 0);
+  const target = SLv.map(x => { let q = totQ * dur(x) / totD; const k = cap(x); if (k) q = Math.min(q, k); return Math.max(0, q - pinQ[x.id]); });
+  const ang = p => p.lat == null || !c ? 99 : Math.atan2(p.lat - c.lat, (p.lon - c.lon) * Math.cos(c.lat * Math.PI / 180));
+  /* départ du balayage dans le plus grand « trou » angulaire, pour que les secteurs soient continus */
+  const A = free.map(ang).filter(v => v < 99).sort((a, b) => a - b); let start = -Math.PI;
+  if (A.length > 1) { let gap = 0; A.forEach((v, i) => { const nx = i < A.length - 1 ? A[i + 1] : A[0] + 2 * Math.PI, g = nx - v; if (g > gap) { gap = g; start = v + g / 2; } }); }
+  const rel = p => { const v = ang(p); return v === 99 ? 99 : ((v - start) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); };
+  free.sort((a, b) => rel(a) - rel(b)); let i = 0, acc = 0;
+  free.forEach(p => { while (i < SLv.length - 1 && acc + Q(p) / 2 > target[i]) { i++; acc = 0; } p.o.slot = SLv[i].id; p.o.slotPin = false; acc += Q(p); });
+  return free.length; }
 function demoSlots(e){ const d0 = pd(e.date), dd = k => { const d = new Date(d0); d.setDate(d.getDate() + k); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
-  return [{ id: 'sl-ven', d: dd(-1), h1: '18:00', h2: '20:00', liv: false, ret: true }, { id: 'sl-sam', d: dd(0), h1: '09:00', h2: '13:00', liv: true, ret: true }, { id: 'sl-dim', d: dd(1), h1: '10:00', h2: '12:00', liv: true, ret: false }]; }
+  return [{ id: 'sl-ven', d: dd(-1), h1: '17:00', h2: '20:00' }, { id: 'sl-sam', d: dd(0), h1: '09:00', h2: '13:00' }, { id: 'sl-dim', d: dd(1), h1: '09:30', h2: '12:30' }]; }
 function vtQrInit(){ const el = document.getElementById('vt-qr'); if (!el || !VT.link || el.dataset.ok) return; el.dataset.ok = '1'; if (window.QRCode) { try { new window.QRCode(el, { text: VT.link, width: 160, height: 160 }); } catch(er){} } }
 
 /* =====================================================================
@@ -1579,7 +1618,7 @@ document.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-a]'); if (!t) return;
   const a = t.dataset.a;
   if (a === 'closesheet'){ if (ev.target !== t) return; V.sheet = null; renderSheet(); return; }
-  if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin','vtouv','vtslot','vtslotf','prveh','prforce','pmphoto','pmkick','pmon','pmfrom','pmto','pmfreq','pmbtn'].includes(a)) return;
+  if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin','vtouv','vtslot','vtslotf','vtremise','vtoslot','prveh','prforce','pmphoto','pmkick','pmon','pmfrom','pmto','pmfreq','pmbtn'].includes(a)) return;
   if (a === 'back'){ V.delAsk = false; if (V.view === 'drive') { V.view = 'event'; V.tab = 'livraison'; render(); return; } if (V.view === 'shop') { V.view = 'event'; V.tab = 'vente'; render(); return; } V.view = V.view === 'event' ? 'list' : 'home'; render(); scrollTo(0,0); return; }
   if (a === 'pmclose' && t.classList.contains('pm-ov') && ev.target !== t) return;
   if (a.startsWith('pm') && await promoClick(a, t, V.id ? evGet(V.id) : null)) return;
