@@ -159,7 +159,7 @@ body:has(.nv-wrap) .drive-top{padding:8px 12px;gap:2px}body:has(.nv-wrap) .drive
 .nv-dest{font-size:26px;line-height:30px;text-align:center}.nv-ext summary{cursor:pointer;color:var(--muted,#667)}.nv-ext[open]{position:absolute;right:14px;background:#fff;z-index:600;padding:8px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .gps3.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.done-card h2{font-size:1.8rem}
 .trk-card h2{margin:0;font-size:1.5rem}.trk-card.ok{border-left:6px solid var(--ok,#1f8a4c)}.trk-card.warn{border-left:6px solid var(--bad,#c0392b)}.trk-card.road{border-left:6px solid #1a73e8}.trk-card.next{border-left:6px solid var(--gold,#d4af37);background:#fffbea}
-.trk-eta{font-size:1.25rem;margin:4px 0}.trk-dots{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.trk-dots i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#e8ecf2;font-size:.85rem;font-weight:700}.trk-dots i.me{width:auto;padding:0 10px;border-radius:15px;background:var(--gold,#d4af37);color:#1b2333}
+.trk-eta{font-size:1.25rem;margin:4px 0}.trk-dots{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.trk-dots i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#e8ecf2;font-size:.85rem;font-weight:700}.trk-dots i.me{width:auto;padding:0 10px;border-radius:15px;background:var(--c-a,#d4af37);color:var(--c-ona,#1b2333)}
 .trk-map{height:220px;border-radius:12px;overflow:hidden}.su-car span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);font-size:16px}
 .vtag{position:fixed;left:6px;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:900;font-size:10px;line-height:1;padding:3px 6px;border-radius:8px;background:rgba(10,31,77,.55);color:#fff;opacity:.75;pointer-events:none;font-family:system-ui,sans-serif}
 #f-ev:has([name=tab_livraison]:checked):has([name=kind] option[value=vente]:checked) .f-lieu{display:none}
@@ -245,7 +245,7 @@ h1,h2,h3{letter-spacing:-.015em;font-weight:700}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-22';
+const VERSION = 'evts-24';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -379,7 +379,7 @@ const memFn = u => { const m = (CTX.members ? CTX.members() : []).find(x => x.ui
 const memWho = u => memName(u) + (memFn(u) ? ' — ' + memFn(u) : '');
 const memName = u => ((CTX.members ? CTX.members() : []).find(x => x.uid === u) || {}).nom || (u === CTX.me.uid ? CTX.me.nom : '—');
 const evCan = e => !!e && (CTX.isAdmin || respsOf(e).includes(CTX.me.uid));
-function syncRights(){ if (CTX !== DEMO_CTX) return; CTX.isAdmin = isAdminUid(CTX.me.uid); CTX.canCreate = canCreateUid(CTX.me.uid); }
+function syncRights(){ if (CTX.app && BRIDGE) { CTX.isAdmin = BRIDGE.isAdmin(); CTX.canCreate = BRIDGE.canCreate(); return; } if (CTX !== DEMO_CTX) return; CTX.isAdmin = isAdminUid(CTX.me.uid); CTX.canCreate = canCreateUid(CTX.me.uid); }
 function setRole(r){
   const m = r === 'resp' ? DEMO_MEMBERS[0] : DEMO_MEMBERS.find(x => x.uid === r && x.uid !== 'u-resp') || DEMO_MEMBERS[1];
   CTX.me = { uid:m.uid, nom:m.nom }; syncRights(); CTX.canEdit = CTX.canCreate;
@@ -390,6 +390,49 @@ function setRole(r){
    Application
    ===================================================================== */
 let CTX = DEMO_CTX;
+/* ---------- mode « dans l'appli » (evts-23) : ouvert depuis la tuile 📅 Événements de Mon Vestiaire Club ----------
+   L'appli mère expose window.MVC_EVTS (pont) : club, moi, droits, membres, base de données partagée (temps réel), notifications. */
+const BRIDGE = (() => { try { return window.parent !== window && window.parent.MVC_EVTS ? window.parent.MVC_EVTS : null; } catch(e){ return null; } })();
+const APP_COLS = ['clubev', 'clubins', 'clubvente', 'clubcmd', 'clublivr', 'clubmsg', 'clubnotif', 'clubpromo', 'clubcfg'];
+function makeAppCtx(B){
+  const CACHE = {}; APP_COLS.forEach(c => { CACHE[c] = {}; }); let lastW = 0, tmr = null;
+  const later = () => { clearTimeout(tmr); tmr = setTimeout(() => { if (Date.now() - lastW < 1500 && V.view === 'drive') return; render(); }, 250); };
+  const C = {
+    club: B.club(), me: B.me(), isAdmin: B.isAdmin(), canCreate: B.canCreate(), canEdit: B.canCreate(), app: true,
+    members(){ return B.members(); },
+    list(col){ const d = CACHE[col] || {}; return Object.keys(d).map(id => Object.assign({ id }, d[id])); },
+    get(col, id){ const d = (CACHE[col] || {})[id]; return d ? Object.assign({ id }, d) : null; },
+    async set(path, doc){ const [col, id] = path.split('/'); const d = JSON.parse(JSON.stringify(doc)); delete d.id; CACHE[col] = CACHE[col] || {}; CACHE[col][id] = d; lastW = Date.now(); await B.set(col, id, d); },
+    async del(path){ const [col, id] = path.split('/'); if (CACHE[col]) delete CACHE[col][id]; lastW = Date.now(); await B.del(col, id); },
+    notify(msg){ try { B.notifyAll(msg); } catch(e){} },
+    notifyTo(uid, msg){ try { B.notifyTo([uid], msg); } catch(e){} },
+    reset(){}
+  };
+  B.subscribe(APP_COLS, (col, docs) => { const o = {}; docs.forEach(d => { const x = Object.assign({}, d); const id = x.id; delete x.id; o[id] = x; }); CACHE[col] = o; later(); });
+  return C;
+}
+/* evts-24 : page publique du club, sans compte (boutique et suivi pour les clients extérieurs).
+   Adresse : evenements-app.html?club=<club>#shop=<événement>  ou  #suivi=<événement>.<commande>
+   Lecture et commande passent par 3 fonctions sûres de la base (vs_ev_shop, vs_ev_suivi, vs_ev_commande) :
+   le client ne voit que l'événement publié, ses articles et SA commande ; jamais les autres clients. */
+const PUB_SB = { url: '__SB_URL__', key: '__SB_KEY__' };
+const PUB_SLUG = (() => { try { const q = new URLSearchParams(location.search).get('club'); return !BRIDGE && q && /^#(shop|suivi)=/.test(location.hash) && !/^__/.test(PUB_SB.url) ? q.toLowerCase().replace(/[^a-z0-9-]/g, '') : ''; } catch(e){ return ''; } })();
+const loadJs = src => new Promise((ok, ko) => { const x = document.createElement('script'); x.src = src; x.onload = ok; x.onerror = ko; document.head.appendChild(x); });
+function makePubCtx(slug){
+  const CACHE = { clubev:{}, clubins:{}, clubvente:{}, clubcmd:{}, clublivr:{}, clubmsg:{}, clubnotif:{}, clubpromo:{}, clubcfg:{} }; let sb = null;
+  const C = { club: { nom: 'Club', court: '' }, me: { uid: '', nom: '' }, isAdmin: false, canCreate: false, canEdit: false, pub: true,
+    members(){ return []; },
+    list(col){ const d = CACHE[col] || {}; return Object.keys(d).map(id => Object.assign({ id }, d[id])); },
+    get(col, id){ const d = (CACHE[col] || {})[id]; return d ? Object.assign({ id }, d) : null; },
+    async set(){}, async del(){}, notify(){}, notifyTo(){}, reset(){} };
+  const rpc = async (fn, a) => { if (!sb) { await loadJs('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'); sb = window.supabase.createClient(PUB_SB.url, PUB_SB.key, { auth: { persistSession: false } }); } return sb.rpc(fn, Object.assign({ p_slug: slug }, a)); };
+  C.load = async (ev, cmd) => { try { const r = cmd ? await rpc('vs_ev_suivi', { p_ev: ev, p_cmd: cmd }) : await rpc('vs_ev_shop', { p_ev: ev }); if (r.error || !r.data) return false;
+      const d = r.data, t = d.theme || {}; C.club = { nom: d.club.nom, court: d.club.court || '', slug, palette: t.p ? { p: t.p, s: t.s || t.p, l: t.l || '#ffffff' } : null };
+      CACHE.clubev = { [ev]: d.ev }; CACHE.clubvente = { [ev]: d.vente || {} }; CACHE.clubcmd = d.cmd ? { [cmd]: d.cmd } : {}; CACHE.clublivr = {}; (d.livr || []).forEach(x => { CACHE.clublivr[x.id] = x.data; }); return true; } catch(e){ return false; } };
+  C.order = async (ev, o) => { const d = JSON.parse(JSON.stringify(o)); try { const r = await rpc('vs_ev_commande', { p_ev: ev, p_cmd: d }); if (r.error) { toast('⚠️ ' + (r.error.message || 'Commande refusée, réessayez.')); return null; }
+      const x = Object.assign({}, d, { ev, num: r.data.num }); delete x.id; CACHE.clubcmd[o.id] = x; return r.data; } catch(e){ toast('⚠️ Pas de connexion : commande non envoyée.'); return null; } };
+  return C;
+}
 const V = { view:'home', id:null, tab:'pres', filter:'up', sheet:null, sheetArg:null, delAsk:false };
 
 const evAll = () => CTX.list('clubev').map(e => Object.assign(migrate(e), { id:e.id })).filter(e => e.date);
@@ -411,6 +454,7 @@ const evPast = () => { const t = todayStr(); return evAll().filter(e => visible(
 async function evPurge(id){ for (const x of insOf(id)) { try { await CTX.del('clubins/' + x.id); } catch(er){} }
   for (const k of ['clubvente', 'clubpromo']) { try { if (CTX.get(k, id)) await CTX.del(k + '/' + id); } catch(er){} }
   try { CTX.list('clublivr').filter(d => d.id === id || d.id.startsWith(id + '__')).forEach(d => CTX.del('clublivr/' + d.id)); } catch(er){}
+  try { CTX.list('clubcmd').filter(d => d.ev === id).forEach(d => CTX.del('clubcmd/' + d.id)); } catch(er){}
   await CTX.del('clubev/' + id); }
 const evDraft = () => evAll().filter(e => e.statut === 'brouillon' && evCan(e)).sort((a,b) => a.date.localeCompare(b.date));
 const need = e => e.creneaux.reduce((s,c) => s + Math.max(0, (+c.besoin||0) - insOf(e.id, c.id).length), 0);
@@ -437,7 +481,7 @@ function render(){
   else if (V.view === 'list'){ title = 'Événements'; sub = CTX.club.nom; back = true; body = viewList(); }
   else { V.view = 'home'; title = 'Mon Vestiaire Club'; sub = CTX.club.nom + ' · accueil (aperçu)'; body = viewHome(); }
   const role = CTX.canEdit ? 'resp' : 'memb';
-  app.innerHTML = `<header class="top">${back ? '<button class="back" data-a="back" aria-label="Retour">‹</button>' : ''}<h1>${esc(title)}<small>${esc(sub)}</small></h1>
+  app.innerHTML = `<header class="top">${back ? '<button class="back" data-a="back" aria-label="Retour">‹</button>' : CTX.app && !V.shopOnly ? '<button class="back" data-a="appclose" aria-label="Revenir à l\'appli">‹</button>' : ''}<h1>${esc(title)}<small>${esc(sub)}</small></h1>
     ${CTX === DEMO_CTX && !V.shopOnly && !(V.view === 'drive' && (evGet(V.id) || {}).remote) ? `<select class="who" data-a="role" aria-label="Voir comme"><option value="resp" ${role==='resp'?'selected':''}>👤 Responsable</option>${DEMO_MEMBERS.slice(1).map(m => `<option value="${m.uid}" ${!CTX.canEdit && CTX.me.uid === m.uid ? 'selected' : ''}>👤 ${esc(m.nom)}</option>`).join('')}</select>` : ''}${!V.shopOnly && !(V.view === 'drive' && (evGet(V.id) || {}).remote) ? bellHtml() : ''}</header>
     <main>${bellPanel()}${body}</main>`;
   renderSheet();
@@ -480,7 +524,7 @@ function evCard(e){
 function viewList(){
   const L = V.filter === 'past' ? evPast() : V.filter === 'draft' ? evDraft() : evUp();
   const segs = [['up','À venir'], ['past','Passés']].concat(CTX.canEdit ? [['draft','Brouillons · ' + evDraft().length]] : []);
-  return `${CTX.canCreate ? '<button type="button" class="btn pri" data-a="new">＋ Nouvel événement</button>' : ''}${CTX.isAdmin ? '<button type="button" class="btn sm ghost" data-a="rights">⚙️ Qui peut créer des événements</button>' : ''}
+  return `${CTX.canCreate ? '<button type="button" class="btn pri" data-a="new">＋ Nouvel événement</button>' : ''}${CTX.isAdmin && !CTX.app ? '<button type="button" class="btn sm ghost" data-a="rights">⚙️ Qui peut créer des événements</button>' : ''}${CTX.isAdmin && CTX.app ? '<p class="small muted">Qui peut créer des événements : Réglages de l\'appli → 📅 Événements : qui peut créer.</p>' : ''}
     <div class="seg">${segs.map(([k,l]) => `<button type="button" class="${V.filter === k ? 'on' : ''}" data-a="filter" data-f="${k}">${l}</button>`).join('')}</div>
     ${V.filter === 'draft' ? '<p class="muted small">Un brouillon n\'est visible que des responsables. Les membres ne sont prévenus qu\'à la publication.</p>' + (L.length ? (V.delDrafts ? `<div class="banner warn">⚠️ <span><b>Effacer ${L.length} brouillon${L.length > 1 ? 's' : ''} ?</b> Leurs inscriptions, commandes et tournées sont effacées aussi. Impossible de revenir en arrière.</span></div><div class="row" style="gap:6px"><button type="button" class="btn sm danger" data-a="drdelok">Oui, tout effacer</button><button type="button" class="btn sm ghost" data-a="drdelno">Annuler</button></div>` : `<button type="button" class="btn sm ghost" data-a="drdel">🗑️ Effacer les brouillons (${L.length})</button>`) : '') : ''}
     ${L.length ? L.map(evCard).join('') : `<div class="card" style="text-align:center"><p class="muted">${V.filter === 'past' ? 'Aucun événement passé.' : V.filter === 'draft' ? 'Aucun brouillon.' : 'Aucun événement à venir.'}</p></div>`}`;
@@ -572,8 +616,14 @@ const venteRaw = e => CTX.get('clubvente', e.id) || {};
 const modesOf = (e, d) => { const l = livOn(e); return { liv: l, ret: !l }; };
 const shopMode = S => S.modes.liv ? 'liv' : 'ret';
 const venteGet = e => { const d = venteRaw(e), sale = e.kind === 'vente'; return { articles: d.articles || [], modes: modesOf(e, d), _livMod: (e.tabs || []).includes('livraison'), _sale: sale,
-    prepay: !!d.prepay, ouv: sale ? e.date : d.ouv || '', fin: sale ? (e.dateFin || e.date) : d.fin || '', ouvH: sale ? e.heure || '' : '', finH: sale ? e.fin || '' : '', slots: (d.slots || []).slice().sort((a, b) => (a.d + a.h1).localeCompare(b.d + b.h1)), orders: d.orders || [] }; };
-async function venteSave(e, S, msg){ await save('clubvente/' + e.id, { articles: S.articles, modes: S.modes, ouv: S.ouv, fin: S.fin, slots: S.slots, orders: S.orders, prepay: !!S.prepay }, msg); }
+    prepay: !!d.prepay, ouv: sale ? e.date : d.ouv || '', fin: sale ? (e.dateFin || e.date) : d.fin || '', ouvH: sale ? e.heure || '' : '', finH: sale ? e.fin || '' : '', slots: (d.slots || []).slice().sort((a, b) => (a.d + a.h1).localeCompare(b.d + b.h1)), orders: ordersOf(e, d) }; };
+/* evts-24 : chaque commande est un document à part (clubcmd/{id}, champ ev) : le client n'écrit que sa commande, jamais les prix ni le stock */
+function ordersOf(e, d){ const m = {}; (d.orders || []).forEach(o => { m[o.id] = o; }); CTX.list('clubcmd').filter(o => o.ev === e.id).forEach(o => { const x = Object.assign({}, o); m[x.id] = x; }); return Object.values(m).sort((a, b) => (a.num || 0) - (b.num || 0)); }
+async function cmdSync(e, S){ const cur = {}, mine = CTX.app && !CTX.canEdit;   /* membre simple : n'écrit que ses propres commandes (règle de la base) */ CTX.list('clubcmd').filter(o => o.ev === e.id).forEach(o => { cur[o.id] = o; });
+  for (const o of S.orders) { if (mine && o.uid !== CTX.me.uid) continue; const d = Object.assign({}, o, { ev: e.id }); delete d.id; const c = cur[o.id]; if (c) { const cc = Object.assign({}, c); delete cc.id; if (JSON.stringify(cc) === JSON.stringify(d)) { delete cur[o.id]; continue; } } delete cur[o.id]; await CTX.set('clubcmd/' + o.id, d); }
+  if (!mine) for (const id of Object.keys(cur)) await CTX.del('clubcmd/' + id); }
+const venteDoc = S => ({ articles: S.articles, modes: S.modes, ouv: S.ouv, fin: S.fin, slots: S.slots, orders: [], prepay: !!S.prepay });
+async function venteSave(e, S, msg){ await cmdSync(e, S); if (CTX.app && !CTX.canEdit) { if (msg) toast(msg); return; } await save('clubvente/' + e.id, venteDoc(S), msg); }
 /* ---------- dates de commande et créneaux (evts-08) ---------- */
 const hTxt = h => { if (!h) return ''; const [H, M] = h.split(':'); return +H + ' h' + (+M ? ' ' + M : ''); };
 const dShort = d => { const x = pd(d); return JOURS[x.getDay()].slice(0, 3) + '. ' + x.getDate() + ' ' + MOIS[x.getMonth()]; };
@@ -670,8 +720,8 @@ function viewShop(e){
     return b + `<section class="card" style="text-align:center"><h2 style="margin:0">✅ Merci ${esc(o ? o.prenom : '')} !</h2><p>Commande <b>n° ${o ? o.num : ''}</b> enregistrée${o && o.paid ? ' et payée' : ''}.</p><p class="small">${o ? esc(ordTxt(S, o)) + ' · ' + eur(ordTotal(S, o)) : ''}<br>${o ? (() => { const sl = slotOf(S, o.slot), when = sl ? slotLong(sl) : 'le ' + fmtLong(e.date); return o.mode === 'liv' ? (sl || S.slots.length < 2 ? '🚚 <b>Livraison ' + esc(when) + '</b>' : '🚚 <b>Livraison à domicile ' + esc(daysTxt(S, 'liv', e, ' ou ')) + '</b><br>Le club vous enverra votre créneau exact.') + '<br>au ' + esc(o.adr) : '🏠 <b>Retrait ' + esc(when) + '</b>' + (e.lieu ? '<br>' + esc(e.lieu) : ''); })() : ''}</p>
       ${o && o.mode === 'liv' ? `<button type="button" class="btn pri" data-a="trkopen" data-id="${o.id}">📍 Suivre ma livraison</button><p class="small muted">Gardez ce lien : le jour J, il indique combien de livraisons passent avant vous et l'heure d'arrivée.</p>` : ''}
       <button type="button" class="btn ghost" data-a="vtnew">Passer une autre commande</button>${CTX.canEdit ? '<button type="button" class="btn ghost" data-a="vtquit">Retour à l\'événement</button>' : ''}</section>`; }
-  if (VT.step === 'pay') return b + `<section class="card"><span class="eyebrow">Paiement · démo</span><p>Total à payer : <b style="font-size:1.4rem">${eur(tot)}</b></p><div class="paydemo"><span>💳 Paiement simulé</span><small>Dans l'appli, ce sera le paiement du club (HelloAsso). Ici, rien n'est débité.</small></div>
-    <button type="button" class="btn pri big" data-a="vtpay" data-p="factice">Payer ${eur(tot)} (démo)</button>${S.prepay ? '<p class="small muted" style="margin:0">💳 Paiement à la commande : votre commande est réglée maintenant.</p>' : `<button type="button" class="btn" data-a="vtpay" data-p="place">Je paierai ${VT.form && VT.form.mode === 'liv' ? 'à la livraison' : 'au retrait'}</button>`}<button type="button" class="btn ghost" data-a="vtback">← Modifier</button></section>`;
+  if (VT.step === 'pay') return b + `<section class="card"><span class="eyebrow">${CTX.pub || CTX.app ? 'Validation' : 'Paiement · démo'}</span><p>Total${CTX.pub || CTX.app ? '' : ' à payer'} : <b style="font-size:1.4rem">${eur(tot)}</b></p>${CTX.pub || CTX.app ? '' : `<div class="paydemo"><span>💳 Paiement simulé</span><small>Dans l'appli, ce sera le paiement du club (HelloAsso). Ici, rien n'est débité.</small></div>`}
+    ${CTX.pub || CTX.app ? `<button type="button" class="btn pri big" data-a="vtpay" data-p="${S.prepay ? 'avance' : 'place'}">Valider ma commande · ${eur(tot)}</button><p class="small muted" style="margin:0">${S.prepay ? '💶 Paiement à l\'avance demandé : le club vous indique comment régler (espèces, chèque, virement). Votre commande est enregistrée dès maintenant.' : '💶 Vous paierez ' + (VT.form && VT.form.mode === 'liv' ? 'à la livraison' : 'au retrait') + '. Pas de paiement en ligne.'}</p><button type="button" class="btn ghost" data-a="vtback">← Modifier</button></section>` : `<button type="button" class="btn pri big" data-a="vtpay" data-p="factice">Payer ${eur(tot)} (démo)</button>${S.prepay ? '<p class="small muted" style="margin:0">💳 Paiement à la commande : votre commande est réglée maintenant.</p>' : `<button type="button" class="btn" data-a="vtpay" data-p="place">Je paierai ${VT.form && VT.form.mode === 'liv' ? 'à la livraison' : 'au retrait'}</button>`}<button type="button" class="btn ghost" data-a="vtback">← Modifier</button></section>`}`;
   if (stt === 'avant') return b + `<section class="card" style="text-align:center"><h3 style="margin:0">⏳ Bientôt !</h3><p>Ouverture des commandes le <b>${esc(fmtLong(S.ouv))}</b>.</p>${CTX.canEdit ? '<button type="button" class="btn ghost" data-a="vtquit">Retour</button>' : ''}</section>`;
   if (closed) return b + `<section class="card"><p>Les commandes sont terminées. Merci !</p>${CTX.canEdit ? '<button type="button" class="btn ghost" data-a="vtquit">Retour</button>' : ''}</section>`;
   if (!S.articles.length) return b + `<section class="card"><p class="muted">La boutique n'a pas encore d'article.</p>${CTX.canEdit ? '<button type="button" class="btn ghost" data-a="vtquit">Retour</button>' : ''}</section>`;
@@ -702,7 +752,7 @@ async function venteClick(a, t, e){
   if (a === 'vtnew') { VT.step = 'form'; VT.cart = {}; VT.form = null; render(); scrollTo(0, 0); return true; }
   if (a === 'vtback') { VT.step = 'form'; render(); return true; }
   if (a === 'vtq') { const id = t.dataset.id; VT.cart[id] = Math.max(0, (VT.cart[id] || 0) + +t.dataset.d); render(); return true; }
-  if (a === 'vtlink') { VT.link = location.origin + location.pathname + '#shop=' + e.id; render(); return true; }
+  if (a === 'vtlink') { VT.link = shopUrl(e); render(); return true; }
   if (a === 'vtlinkx') { VT.link = null; render(); return true; }
   if (a === 'vtcp') { await copy(VT.link, 'Lien de la boutique copié.'); return true; }
   if (a === 'vtfilter') { VT.filter = t.dataset.f; render(); return true; }
@@ -710,7 +760,8 @@ async function venteClick(a, t, e){
   if (a === 'vtadel' && CTX.canEdit) { S.articles = S.articles.filter(x => x.id !== t.dataset.id); await venteSave(e, S, 'Article supprimé.'); return true; }
   if (a === 'vtpaid' && CTX.canEdit) { const o = S.orders.find(x => x.id === t.dataset.id); o.paid = !o.paid; if (o.paid && o.pay === 'place') o.pay = 'place'; await venteSave(e, S); return true; }
   if (a === 'vtpay') { const F = VT.form; if (!F) return true; const num = (S.orders.reduce((m, o) => Math.max(m, o.num || 0), 0) || 0) + 1;
-    const o = { id: uid(), num, nom: F.nom, prenom: F.prenom, adr: F.mode === 'liv' ? F.adr : '', tel: F.tel, email: F.email, lignes: Object.entries(VT.cart).filter(([, q]) => q > 0).map(([a, q]) => ({ a, q })), mode: F.mode, slot: F.slot || '', note: F.note || '', news: !!F.news, rgpd: true, pay: t.dataset.p, paid: S.prepay || (t.dataset.p === 'factice'), at: Date.now(), src: 'boutique' };
+    const o = { id: (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 16) : uid() + uid()), uid: V.shopOnly || CTX.pub ? '' : CTX.me.uid, num, nom: F.nom, prenom: F.prenom, adr: F.mode === 'liv' ? F.adr : '', tel: F.tel, email: F.email, lignes: Object.entries(VT.cart).filter(([, q]) => q > 0).map(([a, q]) => ({ a, q })), mode: F.mode, slot: F.slot || '', note: F.note || '', news: !!F.news, rgpd: true, pay: t.dataset.p, paid: CTX.pub || CTX.app ? false : S.prepay || (t.dataset.p === 'factice'), at: Date.now(), src: CTX.pub ? 'public' : 'boutique' };
+    if (CTX.pub) { if (VT.busy) return true; VT.busy = true; const r = await CTX.order(e.id, o); VT.busy = false; if (!r) return true; VT.last = o.id; VT.step = 'done'; VT.cart = {}; VT.form = null; render(); scrollTo(0, 0); return true; }
     S.orders.push(o); VT.last = o.id; VT.step = 'done'; VT.cart = {}; VT.form = null; await venteSave(e, S); scrollTo(0, 0); return true; }
   if (a === 'vtxls' && CTX.canEdit) { const rows = [['N°', 'Nom', 'Prénom', 'Adresse', 'Téléphone', 'E-mail', 'Articles', 'Quantité', 'Total', 'Mode', 'Créneau', 'Payé', 'Consigne', 'Prévenir']].concat(S.orders.map(o => [o.num, o.nom, o.prenom, o.adr, o.tel, o.email, ordTxt(S, o), ordQty(o), String(ordTotal(S, o)).replace('.', ','), o.mode === 'liv' ? 'Livraison' : 'Retrait', slotTxt(slotOf(S, o.slot)), o.paid ? 'oui' : 'non', o.note, o.news ? 'oui' : '']));
     await copy(rows.map(r => r.map(x => String(x == null ? '' : x).replace(/\t|\n/g, ' ')).join('\t')).join('\n'), '📋 Commandes copiées : colle dans Excel.'); return true; }
@@ -729,7 +780,7 @@ async function venteClick(a, t, e){
       Object.keys(LL).forEach(j => { if (j !== k) { const i = LL[j].stops.findIndex(s => s.oid === o.id); if (i >= 0) { LL[j].stops.splice(i, 1); LL[j].calc = null; LL[j]._dirty = 1; } } });
       const L = LL[k], ex = L.stops.find(s => s.oid === o.id), fields = { nom: o.nom, prenom: o.prenom, adr: o.adr, tel: o.tel, qty: Math.max(1, ordPlaces(S, o)), detail: ordTxt(S, o), note: o.note + (o.paid ? '' : (o.note ? ' · ' : '') + 'À encaisser ' + eur(ordTotal(S, o))), lat: p.lat, lon: p.lon, geo: p.geo };
       if (ex) { Object.assign(ex, fields); upd++; } else { L.stops.push(Object.assign({ id: uid(), oid: o.id, st: 'todo' }, fields)); add++; } L.calc = null; L._dirty = 1; });
-    await CTX.set('clubvente/' + e.id, { articles: S.articles, modes: S.modes, ouv: S.ouv, fin: S.fin, slots: S.slots, orders: S.orders });
+    await cmdSync(e, S); await CTX.set('clubvente/' + e.id, venteDoc(S));
     const ks = Object.keys(LL).filter(k => LL[k]._dirty); for (const k of ks.slice(0, -1)) await CTX.set('clublivr/' + LL[k]._k, livrDoc(LL[k]));
     LV.busy = ''; if (SLv.length && !SLv.some(x => x.id === LV.slot)) LV.slot = SLv[0].id;
     const recap = SLv.length > 1 ? ' · ' + SLv.map(x => dShort(x.d) + ' : ' + OL.filter(o => o.slot === x.id).length).join(', ') : '';
@@ -759,7 +810,7 @@ async function venteClick(a, t, e){
 async function venteChange(t, e){
   if (!e) return false; const S = venteGet(e);
   if (t.dataset.a === 'vtremise' && CTX.canEdit) { const raw = Object.assign({}, CTX.get('clubev', e.id)); delete raw.id; const tb = (raw.tabs || []).filter(x => x !== 'livraison'); if (t.value === 'liv') tb.push('livraison'); raw.tabs = tb;
-    S.orders.forEach(o => { o.mode = t.value; if (t.value === 'liv') o.slot = o.slotPin ? o.slot : ''; }); await CTX.set('clubvente/' + e.id, { articles: S.articles, modes: S.modes, ouv: S.ouv, fin: S.fin, slots: S.slots, orders: S.orders });
+    S.orders.forEach(o => { o.mode = t.value; if (t.value === 'liv') o.slot = o.slotPin ? o.slot : ''; }); await cmdSync(e, S); await CTX.set('clubvente/' + e.id, venteDoc(S));
     await save('clubev/' + e.id, raw, t.value === 'liv' ? '🚚 Livraison à domicile : onglet Livraison activé.' : '🏠 Retrait sur place : pas de tournée ni de GPS.'); return true; }
   if (t.dataset.a === 'vtoslot' && CTX.canEdit) { const o = S.orders.find(x => x.id === t.dataset.id); if (o) { o.slot = t.value; o.slotPin = !!t.value; } await venteSave(e, S, t.value ? '📌 Créneau fixé à la main : renvoie vers Livraison pour mettre à jour les tournées.' : 'Commande remise « à répartir ».'); return true; }
   if (t.dataset.a === 'vtfin') { S.fin = t.value; await venteSave(e, S, 'Fin des commandes enregistrée.'); return true; }
@@ -833,7 +884,7 @@ function livrGet(e, slot){ const sl = slot === undefined ? curSlot(e) : slot, k 
   let d = CTX.get('clublivr', k); if (!d && sl) { const SL = livSlots(e); d = SL.length && SL[0].id === sl && base.stops && base.stops.length ? base : {}; } d = d || {};
   const dep = d.depot && d.depot.lat != null ? d.depot : base.depot || { adr:'', lat:null, lon:null };
   return { _k: k, _slot: sl, depot: dep, crews: d.crews || [], stops: d.stops || [], calc: d.calc || null, left: d.left || [] }; }
-const livrDoc = L => ({ depot:L.depot, crews:L.crews, stops:L.stops, calc:L.calc, left:L.left || [] });
+const livrDoc = L => ({ depot:L.depot, crews:L.crews, stops:L.stops, calc:L.calc, left:L.left || [], uids: [...new Set((L.crews || []).flatMap(c => [c.driver].concat(c.uids || [])).filter(Boolean))] });   /* uids = livreurs autorisés (règle de la base) */
 async function livrSave(e, L, msg){ const k = L._k || e.id;
   if (k !== e.id && L.depot && L.depot.lat != null) { const b = CTX.get('clublivr', e.id); if (!b || !b.depot || b.depot.lat !== L.depot.lat || b.depot.lon !== L.depot.lon) { const nb = Object.assign({ crews: [], stops: [], calc: null, left: [] }, b || {}); delete nb.id; nb.depot = L.depot; try { await CTX.set('clublivr/' + e.id, nb); } catch(er){} } }
   await save('clublivr/' + k, livrDoc(L), msg); }
@@ -1189,13 +1240,13 @@ async function livrClick(a, t, e){
   if (a === 'lvcauto') { const D = driversFor(e, L._slot); if (!D.length) { toast(drivers(e).length ? 'Aucun conducteur disponible sur ce créneau.' : 'Aucun conducteur déclaré : chacun indique son véhicule dans l\'onglet Bénévoles.'); return true; }
     D.forEach(d => { const P = passOf(e, d), mem = [d.nom].concat(P.map(x => x.nom)); let c = L.crews.find(x => x.driver === d.uid);
       if (!c) { const i = L.crews.length; c = { id: uid(), color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }; L.crews.push(c); }
-      Object.assign(c, { driver: d.uid, nom: 'Équipage ' + d.nom.split(' ')[0], membres: mem, veh: 'berline', vtype: d.vtype, cap: +d.cap || 1 }); });
+      Object.assign(c, { driver: d.uid, uids: P.map(x => x.uid), nom: 'Équipage ' + d.nom.split(' ')[0], membres: mem, veh: 'berline', vtype: d.vtype, cap: +d.cap || 1 }); });
     L.crews = L.crews.filter(c => !c.driver || D.some(d => d.uid === c.driver));
     if (L.calc && L.stops.length && await solve(e, L)) { LV.busy = ''; await livrSave(e, L, '👥 Équipages mis à jour et tournées recalculées.'); return true; }
     LV.busy = ''; await livrSave(e, L, `👥 ${D.length} équipage${D.length > 1 ? 's' : ''} créé${D.length > 1 ? 's' : ''} à partir des conducteurs.`); return true; }
   if (a === 'lvc3' && CTX === DEMO_CTX) {
     const T = [['u-m4', 'Lucie Moreau', ['Paul Garnier'], 'berline', 8], ['u-m6', 'Nadia Lefèvre', ['Thomas Petit'], 'suv', 10], ['u-resp', 'Claire Martin', [], 'utilitaire', 15]];
-    L.crews = T.map(([u, n, P, vt, cap], i) => ({ id: uid(), driver: u, nom: 'Équipage ' + n.split(' ')[0], membres: [n].concat(P), veh: vt, vtype: vt, cap, color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }));
+    L.crews = T.map(([u, n, P, vt, cap], i) => ({ id: uid(), driver: u, uids: P.map(nm => (DEMO_MEMBERS.find(m => m.nom === nm) || {}).uid).filter(Boolean), nom: 'Équipage ' + n.split(' ')[0], membres: [n].concat(P), veh: vt, vtype: vt, cap, color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }));
     L.calc = null; L.left = [];
     if (L.stops.length && L.depot.lat != null && L.stops.some(s => s.lat != null)) { LV.busy = '🧮 Calcul des tournées…'; render(); const ok = await solve(e, L); LV.busy = ''; await livrSave(e, L, '🧪 3 équipages de test créés (Lucie 8, Nadia 10, Claire 15)' + (ok ? ' et tournées calculées.' : '.')); return true; }
     await livrSave(e, L, '🧪 3 équipages de test créés : Lucie (berline, 8), Nadia (SUV, 10), Claire (utilitaire, 15). ' + (L.stops.length ? 'Indique le point de départ puis « Calculer ».' : 'Envoie les commandes vers Livraison, puis « Calculer ».')); return true; }
@@ -1305,7 +1356,7 @@ const slotsLbl = (e, x) => { const SL = livSlots(e); if (SL.length < 2) return '
 const passOf = (e, d) => livIns(e).filter(x => x.veh === 'none' && x.with === d.uid);
 const pendOf = (e, d) => livIns(e).filter(x => x.veh === 'none' && x.want === d.uid && x.with !== d.uid);
 const seatsLeft = (e, d) => Math.max(0, (+d.seats || 0) - passOf(e, d).length);
-const memTel = x => x.tel || ((DEMO_MEMBERS.find(m => m.uid === x.uid) || {}).tel || '');
+const memTel = x => x.tel || (((CTX.members ? CTX.members() : DEMO_MEMBERS).find(m => m.uid === x.uid) || {}).tel || '');
 const telLink = t => 'tel:' + String(t).replace(/[^\d+]/g, '');
 const waLink = (t, msg) => { let n = String(t).replace(/\D/g, ''); if (n.startsWith('0')) n = '33' + n.slice(1); return 'https://wa.me/' + n + (msg ? '?text=' + encodeURIComponent(msg) : ''); };
 async function insSave(x, patch, msg){ const d = Object.assign({}, x, patch); const id = d.id; delete d.id; await CTX.set('clubins/' + id, d); if (msg) toast(msg); }
@@ -1511,7 +1562,9 @@ function makePoster(o){
 const PM = { url: {}, busy: false, shown: false };
 const promoGet = e => { const d = CTX.get('clubpromo', e.id) || {}; return { photo: d.photo || '', tpl: d.tpl || 'fete', kicker: d.kicker || 'GRANDE VENTE DU CLUB', on: !!d.on, from: d.from || '', to: d.to || '', freq: d.freq || 'jour', btn: d.btn || 'Je commande', views: d.views || 0, clicks: d.clicks || 0 }; };
 async function promoSave(e, P, msg){ await save('clubpromo/' + e.id, P, msg); }
-const shopUrl = e => location.origin + location.pathname + '#shop=' + e.id;
+/* evts-24 : dans l'appli, le lien client pointe vers la page publique du club (sans compte) */
+const pubBase = () => CTX.app && CTX.club.slug ? location.origin + location.pathname + '?club=' + encodeURIComponent(CTX.club.slug) : location.origin + location.pathname + (CTX.pub ? location.search : '');
+const shopUrl = e => pubBase() + '#shop=' + e.id;
 const clubLook = () => { const cs = getComputedStyle(document.documentElement); return { nom: CTX.club.nom, court: CTX.club.court || '', c1: CTX.club.c1 || cs.getPropertyValue('--navy').trim() || '#0a2a6e', c2: CTX.club.c2 || cs.getPropertyValue('--gold').trim() || '#d4af37', logo: CTX.club.logo || '' }; };
 const loadImg = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
 async function posterFor(e, tpl){
@@ -1863,7 +1916,7 @@ function tourPlan(e, L, c){
 }
 const hhmm = ms => new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
 const rd5 = ms => Math.round(ms / 300000) * 300000;
-const trackUrl = (e, o) => location.origin + location.pathname + '#suivi=' + e.id + '.' + o.id;
+const trackUrl = (e, o) => pubBase() + '#suivi=' + e.id + '.' + o.id;
 /* infos de suivi d'une commande */
 function trackInfo(e, o){
   if (!livOn(e) || o.mode !== 'liv') return { kind: 'ret' };
@@ -2104,6 +2157,7 @@ document.addEventListener('click', async ev => {
   if (a.startsWith('su') && await suiviClick(a, t, e)) return;
   if (a.startsWith('nv') && await navClick(a, t, e)) return;
   if (a.startsWith('trk') && await trackClick(a, t, e)) return;
+  if (a === 'appclose' && BRIDGE){ BRIDGE.close(); return; }
   if (a === 'rights' && CTX.isAdmin){ V.sheet = 'rights'; renderSheet(); return; }
   if (a === 'rgt' && CTX.isAdmin){ const u = t.dataset.u, c = evCfg(), m = CTX.members().find(x => x.uid === u), on = !canCreateUid(u);
     c.add = c.add.filter(x => x !== u); c.del = c.del.filter(x => x !== u); if (on && !byRole(m)) c.add.push(u); if (!on && byRole(m)) c.del.push(u);
@@ -2253,10 +2307,15 @@ function applyPalette(){ const P = clubPalette(); let p = P.p, a = P.s;
 
 /* démarrage (démo) */
 let r0 = 'resp'; try { r0 = sessionStorage.getItem('mvc-evts-role') || 'resp'; } catch(e){}
-setRole(r0);
+if (BRIDGE) { CTX = makeAppCtx(BRIDGE); document.documentElement.classList.add('in-app'); V.view = 'list'; } else if (PUB_SLUG) { CTX = makePubCtx(PUB_SLUG); document.documentElement.classList.add('in-pub'); } else setRole(r0);
 applyPalette();
 (async () => {
   const hs = location.hash || '';
+  if (CTX.pub) { const sv = hs.startsWith('#suivi='), [id, oid] = hs.slice(sv ? 7 : 6).split('.'); const AP = document.getElementById('app'); AP.innerHTML = '<p style="padding:40px;text-align:center">Chargement…</p>';
+    const ok = await CTX.load(id, sv ? oid : ''); applyPalette();
+    if (!ok) { AP.innerHTML = `<section class="card" style="margin:40px 16px;text-align:center"><h2>${sv ? 'Suivi introuvable' : 'Boutique fermée ou introuvable'}</h2><p class="muted">Vérifiez le lien reçu, ou contactez le club.</p></section>`; return; }
+    V.id = id; V.shopOnly = true; if (sv) { V.view = 'track'; V.trk = oid; setInterval(async () => { if (await CTX.load(id, oid)) render(); }, 30000); } else { V.view = 'shop'; VT.step = 'form'; }
+    render(); return; }
   if (hs.startsWith('#tour=')) { const r = await tourImport(hs.slice(6)); if (r) { CTX.me = { uid: 'u-tour', nom: 'Équipage' }; V.view = 'drive'; V.id = r.id; V.lvCrew = r.crew; } else toast('Lien de tournée illisible.'); }
   else if (hs.startsWith('#suivi=')) { const [id, oid] = hs.slice(7).split('.'); if (evGet(id)) { V.view = 'track'; V.id = id; V.trk = oid; V.shopOnly = true; } else toast('Suivi introuvable sur cet appareil (démo).'); }
   else if (hs.startsWith('#shop=')) { const id = hs.slice(6); if (evGet(id)) { V.view = 'shop'; V.id = id; V.shopOnly = true; VT.step = 'form'; } else toast('Boutique introuvable sur cet appareil (démo).'); }
