@@ -217,7 +217,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-17b';
+const VERSION = 'evts-18';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -379,6 +379,11 @@ function livTxt(e){ const L = livSlots(e); if (!L.length) return ''; const d1 = 
 function dateBlock(d1, d2){ const r = []; let d = pd(d1); const end = pd(d2 || d1); let n = 0; while (d <= end && n < 14) { r.push(d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())); d.setDate(d.getDate() + 1); n++; } return r; }
 const evUp = () => { const t = todayStr(); return evAll().filter(e => visible(e) && endDate(e) >= t && e.statut !== 'brouillon').sort((a,b) => (a.date + a.heure).localeCompare(b.date + b.heure)); };
 const evPast = () => { const t = todayStr(); return evAll().filter(e => visible(e) && endDate(e) < t && e.statut !== 'brouillon').sort((a,b) => b.date.localeCompare(a.date)); };
+/* efface un événement et tout ce qui lui est rattaché (inscriptions, vente, tournées, affiche) */
+async function evPurge(id){ for (const x of insOf(id)) { try { await CTX.del('clubins/' + x.id); } catch(er){} }
+  for (const k of ['clubvente', 'clubpromo']) { try { if (CTX.get(k, id)) await CTX.del(k + '/' + id); } catch(er){} }
+  try { CTX.list('clublivr').filter(d => d.id === id || d.id.startsWith(id + '__')).forEach(d => CTX.del('clublivr/' + d.id)); } catch(er){}
+  await CTX.del('clubev/' + id); }
 const evDraft = () => evAll().filter(e => e.statut === 'brouillon' && evCan(e)).sort((a,b) => a.date.localeCompare(b.date));
 const need = e => e.creneaux.reduce((s,c) => s + Math.max(0, (+c.besoin||0) - insOf(e.id, c.id).length), 0);
 const total = e => e.creneaux.reduce((s,c) => s + (+c.besoin||0), 0);
@@ -448,7 +453,7 @@ function viewList(){
   const segs = [['up','À venir'], ['past','Passés']].concat(CTX.canEdit ? [['draft','Brouillons · ' + evDraft().length]] : []);
   return `${CTX.canCreate ? '<button type="button" class="btn pri" data-a="new">＋ Nouvel événement</button>' : ''}${CTX.isAdmin ? '<button type="button" class="btn sm ghost" data-a="rights">⚙️ Qui peut créer des événements</button>' : ''}
     <div class="seg">${segs.map(([k,l]) => `<button type="button" class="${V.filter === k ? 'on' : ''}" data-a="filter" data-f="${k}">${l}</button>`).join('')}</div>
-    ${V.filter === 'draft' ? '<p class="muted small">Un brouillon n\'est visible que des responsables. Les membres ne sont prévenus qu\'à la publication.</p>' : ''}
+    ${V.filter === 'draft' ? '<p class="muted small">Un brouillon n\'est visible que des responsables. Les membres ne sont prévenus qu\'à la publication.</p>' + (L.length ? (V.delDrafts ? `<div class="banner warn">⚠️ <span><b>Effacer ${L.length} brouillon${L.length > 1 ? 's' : ''} ?</b> Leurs inscriptions, commandes et tournées sont effacées aussi. Impossible de revenir en arrière.</span></div><div class="row" style="gap:6px"><button type="button" class="btn sm danger" data-a="drdelok">Oui, tout effacer</button><button type="button" class="btn sm ghost" data-a="drdelno">Annuler</button></div>` : `<button type="button" class="btn sm ghost" data-a="drdel">🗑️ Effacer les brouillons (${L.length})</button>`) : '') : ''}
     ${L.length ? L.map(evCard).join('') : `<div class="card" style="text-align:center"><p class="muted">${V.filter === 'past' ? 'Aucun événement passé.' : V.filter === 'draft' ? 'Aucun brouillon.' : 'Aucun événement à venir.'}</p></div>`}`;
 }
 
@@ -2056,7 +2061,7 @@ document.addEventListener('click', async ev => {
   if (a.startsWith('pm') && await promoClick(a, t, V.id ? evGet(V.id) : null)) return;
   if (a === 'prbell'){ await pairClick(a, t, null); return; }
   if (a === 'openlist'){ V.view = 'list'; V.filter = 'up'; render(); return; }
-  if (a === 'filter'){ V.filter = t.dataset.f; render(); return; }
+  if (a === 'filter'){ V.delDrafts = false; V.filter = t.dataset.f; render(); return; }
   if (a === 'open'){ V.view = 'event'; V.id = t.dataset.id; V.tab = 'pres'; V.delAsk = false; render(); scrollTo(0,0); return; }
   if (a === 'tab'){ V.tab = t.dataset.t; V.delAsk = false; render(); return; }
   if (a === 'reset'){ CTX.reset(); V.view = 'home'; render(); toast('Données de départ rechargées.'); return; }
@@ -2093,6 +2098,9 @@ document.addEventListener('click', async ev => {
     delete d.id; await CTX.set('clubev/' + id, d); V.id = id; V.tab = 'pres'; render(); toast('Copie créée en brouillon pour l\'an prochain (sans les inscriptions).'); scrollTo(0,0); return; }
   if (a === 'del'){ V.delAsk = true; render(); return; }
   if (a === 'delno'){ V.delAsk = false; render(); return; }
+  if (a === 'drdel'){ V.delDrafts = true; render(); return; }
+  if (a === 'drdelno'){ V.delDrafts = false; render(); return; }
+  if (a === 'drdelok'){ const D = evDraft(); for (const ev of D) { await evPurge(ev.id); } V.delDrafts = false; render(); toast('🗑️ ' + D.length + ' brouillon' + (D.length > 1 ? 's effacés' : ' effacé') + '.'); return; }
   if (a === 'delok' && CTX.canEdit && e){ for (const x of insOf(e.id)) { try { await CTX.del('clubins/' + x.id); } catch(er){} } V.delAsk = false; V.view = 'list'; await remove('clubev/' + e.id, 'Événement supprimé.'); return; }
 });
 /* evts-12 : unité suggérée d'après le nom de l'événement (modifiable ; vide = « produits ») */
