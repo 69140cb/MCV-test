@@ -576,7 +576,7 @@ function tabVente(e){
   if (ed) b += `<div class="row" style="gap:6px;margin-top:6px">${O.length ? '<button type="button" class="btn sm ghost" data-a="vtxls">📋 Copier pour Excel</button>' : ''}${O.some(o => o.mode === 'liv' && slotOf(S, o.slot)) ? '<button type="button" class="btn sm ghost" data-a="vtmsg">💬 Messages « votre créneau » aux clients</button>' : ''}
     ${livOn(e) && liv ? `<button type="button" class="btn sm pri" data-a="vttolivr">🚚 ${slotsFor(S, 'liv').length > 1 ? 'Répartir les ' + liv + ' livraisons sur les ' + slotsFor(S, 'liv').length + ' créneaux et les envoyer vers Livraison' : 'Envoyer les ' + liv + ' livraisons vers l\'onglet Livraison'}</button>` : ''}</div>
     <details><summary class="small"><b>📥 Importer des commandes</b> (feuille Excel / CSV, export HelloAsso)</summary><form id="f-vimp" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"><textarea name="t" rows="4" placeholder="Nom;Prénom;Adresse;Téléphone;Quantité;Détail;Consigne"></textarea><label class="small"><input type="checkbox" name="paid" checked> Déjà payées (ex. sur HelloAsso)</label><button class="btn sm" style="align-self:flex-start">Importer</button></form></details>
-    ${CTX === DEMO_CTX && !O.length ? '<button type="button" class="btn sm ghost" data-a="vtdemo">🧪 Démo : 40 commandes fictives</button>' : ''}`;
+    ${CTX === DEMO_CTX && O.length < 5 ? '<button type="button" class="btn sm ghost" data-a="vtdemo">🧪 Démo : 40 commandes fictives</button>' : ''}`;
   b += `</section>`;
   return b;
 }
@@ -669,9 +669,9 @@ async function venteClick(a, t, e){
     S.slots = S.slots.filter(x => x.id !== t.dataset.id); await venteSave(e, S, 'Créneau supprimé' + (n ? ' : ' + n + ' commande(s) à replacer (filtre « Sans créneau »).' : '.')); return true; }
   if (a === 'vtdemo' && CTX.canEdit) { if (!S.slots.length) S.slots = demoSlots(e); if (!S.articles.length) S.articles = [{ id: uid(), nom: 'Sapin Nordmann 1,50 m', prix: 35, stock: 120 }, { id: uid(), nom: 'Sapin Nordmann 2 m', prix: 45, stock: 60 }, { id: uid(), nom: 'Pied en bois', prix: 6, stock: 0, place: false }];
     let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }, pk = A => A[Math.floor(rnd() * A.length)];
-    for (let i = 0; i < 40; i++) { const r0 = rnd(), liv = S.modes.liv ? r0 < 0.9 : false, big = S.articles.filter(a => a.place !== false), l = [{ a: big[Math.floor(rnd() * big.length)].id, q: rnd() < 0.9 ? 1 : 2 }]; { const pied = S.articles.find(a => a.place === false); if (pied && rnd() < 0.3) l.push({ a: pied.id, q: 1 }); }
+    const n0 = S.orders.reduce((m, o) => Math.max(m, o.num || 0), 0); for (let i = 0; i < 40; i++) { const r0 = rnd(), liv = S.modes.liv ? r0 < 0.9 : false, big = S.articles.filter(a => a.place !== false), l = [{ a: big[Math.floor(rnd() * big.length)].id, q: rnd() < 0.9 ? 1 : 2 }]; { const pied = S.articles.find(a => a.place === false); if (pied && rnd() < 0.3) l.push({ a: pied.id, q: 1 }); }
       const cand = slotsFor(S, 'ret');
-      S.orders.push({ id: uid(), num: i + 1, slot: !S.modes.liv && cand.length ? cand[Math.floor(rnd() * cand.length)].id : '', prenom: pk(PRENOMS), nom: pk(NOMS), adr: liv ? (1 + Math.floor(rnd() * 80)) + ' ' + pk(RUES) + ', ' + pk(VILLES) : '', tel: '06 ' + [0, 0, 0, 0].map(() => pad(Math.floor(rnd() * 100))).join(' '), email: '', lignes: l, mode: liv ? 'liv' : 'ret', note: rnd() < 0.12 ? 'Code portail 1' + Math.floor(rnd() * 900 + 100) : '', news: rnd() < 0.4, rgpd: true, pay: rnd() < 0.8 ? 'factice' : 'place', paid: rnd() < 0.8, at: Date.now() - Math.floor(rnd() * 9e8), src: 'boutique' }); }
+      S.orders.push({ id: uid(), num: n0 + i + 1, slot: !S.modes.liv && cand.length ? cand[Math.floor(rnd() * cand.length)].id : '', prenom: pk(PRENOMS), nom: pk(NOMS), adr: liv ? (1 + Math.floor(rnd() * 80)) + ' ' + pk(RUES) + ', ' + pk(VILLES) : '', tel: '06 ' + [0, 0, 0, 0].map(() => pad(Math.floor(rnd() * 100))).join(' '), email: '', lignes: l, mode: liv ? 'liv' : 'ret', note: rnd() < 0.12 ? 'Code portail 1' + Math.floor(rnd() * 900 + 100) : '', news: rnd() < 0.4, rgpd: true, pay: rnd() < 0.8 ? 'factice' : 'place', paid: rnd() < 0.8, at: Date.now() - Math.floor(rnd() * 9e8), src: 'boutique' }); }
     if (livOn(e)) [['Lucie', 'Moreau', '06 55 66 77 88'], ['Nadia', 'Lefèvre', '06 77 88 99 00']].forEach(([pr, no, tl], k) => { const o = S.orders[S.orders.length - 3 - k]; if (o) Object.assign(o, { prenom: pr, nom: no, tel: tl, mode: 'liv', adr: o.adr || '5 rue du Stade, Genay' }); });
     await venteSave(e, S, '🧪 3 articles et 40 commandes fictives créés' + (livOn(e) ? ', dont 2 de bénévoles (Lucie, Nadia)' : '') + '.'); return true; }
   return false;
@@ -747,7 +747,7 @@ const LV = { busy:'', open:{}, map:null };
 /* evts-08 : une tournée par créneau de livraison → clublivr/{idÉvénement}__{idCréneau} ; sans créneau → clublivr/{idÉvénement} */
 const curSlot = e => { const SL = livSlots(e); if (!SL.length) return ''; if (!SL.some(x => x.id === LV.slot)) LV.slot = SL[0].id; return LV.slot; };
 function livrGet(e, slot){ const sl = slot === undefined ? curSlot(e) : slot, k = sl ? e.id + '__' + sl : e.id, base = CTX.get('clublivr', e.id) || {};
-  let d = CTX.get('clublivr', k); if (!d && sl) { const SL = livSlots(e); d = SL.length && SL[0].id === sl && base.stops && base.stops.length ? base : {}; }
+  let d = CTX.get('clublivr', k); if (!d && sl) { const SL = livSlots(e); d = SL.length && SL[0].id === sl && base.stops && base.stops.length ? base : {}; } d = d || {};
   const dep = d.depot && d.depot.lat != null ? d.depot : base.depot || { adr:'', lat:null, lon:null };
   return { _k: k, _slot: sl, depot: dep, crews: d.crews || [], stops: d.stops || [], calc: d.calc || null, left: d.left || [] }; }
 const livrDoc = L => ({ depot:L.depot, crews:L.crews, stops:L.stops, calc:L.calc, left:L.left || [] });
