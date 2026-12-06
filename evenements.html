@@ -169,6 +169,7 @@ img.sigmini{height:34px;border:1px solid var(--line);border-radius:6px;margin-to
 .chat p small{display:block;color:var(--muted);font-size:.72rem}.chat p.sys{background:none;color:var(--muted);font-size:.8rem;font-style:italic;align-self:center;text-align:center}
 .bell{position:relative;background:none;border:0;font-size:1.25rem;cursor:pointer;padding:4px 6px}.bell i{position:absolute;top:-2px;right:-2px;background:#d4351c;color:#fff;font:700 .68rem/1 var(--body,sans-serif);font-style:normal;border-radius:9px;padding:2px 5px}
 .notifs p{margin:0;padding:6px 0;border-bottom:1px solid var(--line);font-size:.9rem}.notifs p small{display:block;color:var(--muted);font-size:.74rem}
+.gpsrow{display:flex;flex-direction:column;gap:4px}.gps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.gps3 .btn{justify-content:center;text-align:center;padding:10px 6px;font-size:.92rem}
 </style>
 </head>
 <body>
@@ -187,7 +188,7 @@ img.sigmini{height:34px;border:1px solid var(--line);border-radius:6px;margin-to
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-05';
+const VERSION = 'evts-05b';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -596,6 +597,8 @@ const gpsUrl = (p, kind) => { const k = kind || gpsPref(), ll = p.lat + ',' + p.
   return k === 'gmaps' ? 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + ll
     : k === 'apple' ? 'https://maps.apple.com/?dirflg=d&daddr=' + ll : 'https://waze.com/ul?navigate=yes&ll=' + ll; };
 const gpsName = k => ({ waze:'Waze', gmaps:'Google Maps', apple:'Plans' })[k || gpsPref()];
+function gpsBtns(p, lbl){ const k = gpsPref(); return `<div class="gpsrow"><span class="small muted">${esc(lbl || '🧭 Y aller avec')}</span><div class="gps3">${[['waze', 'Waze'], ['gmaps', 'Google Maps'], ['apple', 'Plans (iPhone)']].map(([x, n]) => `<a class="btn ${x === k ? 'pri' : 'ghost'}" href="${esc(gpsUrl(p, x))}" target="_blank" rel="noopener" data-a="lvgpsuse" data-k="${x}">${n}</a>`).join('')}</div></div>`; }
+function gpsChoice(){ return `<div class="gpsrow"><span class="small muted">Mon GPS (ouvert automatiquement à chaque adresse)</span><div class="gps3">${[['waze', 'Waze'], ['gmaps', 'Google Maps'], ['apple', 'Plans (iPhone)']].map(([x, n]) => `<button type="button" class="btn sm ${x === gpsPref() ? 'pri' : 'ghost'}" data-a="lvgps" data-k="${x}">${n}</button>`).join('')}</div></div>`; }
 function openGps(p){ if (!p || p.lat == null) { toast('Adresse non localisée.'); return; } window.open(gpsUrl(p), '_blank'); }
 
 /* ---------- géocodage (Base Adresse Nationale) ---------- */
@@ -757,7 +760,7 @@ function tabLivraison(e){
   b += `<section class="card"><span class="eyebrow">📍 Départ des tournées</span>
     <p class="small">${esc(e.depart.lieu || 'Lieu à préciser')}${e.depart.heure ? ' · départ à <b>' + esc(e.depart.heure) + '</b>' : ''}${L.depot.lat != null ? ' · <span class="pill ok">localisé</span>' : ' · <span class="pill need">à localiser</span>'}</p>
     ${ed ? `<form id="f-depot" class="row" style="gap:6px;flex-wrap:nowrap"><input name="adr" style="flex:1;min-width:0" placeholder="Adresse exacte du départ (ex. 12 chemin des Prés, Genay)" value="${esc(L.depot.adr || '')}"><button class="btn sm">Localiser</button></form>` : ''}
-    ${L.depot.lat != null ? `<div class="row" style="gap:6px"><a class="btn sm ghost" href="${esc(gpsUrl(L.depot))}" target="_blank" rel="noopener">🧭 Y aller</a></div>` : ''}</section>`;
+    ${L.depot.lat != null ? gpsBtns(L.depot) : ''}</section>`;
   /* conducteurs et passagers */
   if (ed) b += pairTable(e);
   /* équipages */
@@ -801,7 +804,7 @@ function tabLivraison(e){
       ${(L.left || []).length ? `<div class="banner warn">📦 <span><b>${L.left.length} adresse${L.left.length > 1 ? 's' : ''} sans équipage</b> (plus de place dans les véhicules) : ${L.left.map(id => L.stops.find(x => x.id === id)).filter(Boolean).slice(0, 8).map(x => esc(x.prenom + ' ' + x.nom)).join(', ')}${L.left.length > 8 ? '…' : ''}</span></div>` : ''}
       <div id="lv-map" class="lv-map"></div><div class="row small" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm ${V.lvFocus ? 'ghost' : 'pri'}" data-a="lvfocus" data-c="">Tous</button>${crews.map(c => `<button type="button" class="btn sm ${V.lvFocus === c.id ? 'pri' : 'ghost'}" data-a="lvfocus" data-c="${c.id}"><span class="dot" style="background:${c.color}"></span> ${esc(c.nom)}</button>`).join('')}</div></section>`;
   }
-  b += `<section class="card"><span class="eyebrow">⚙️ GPS</span><div class="row" style="gap:6px">${['waze','gmaps','apple'].map(k => `<button type="button" class="btn sm ${gpsPref() === k ? 'pri' : 'ghost'}" data-a="lvgps" data-k="${k}">${gpsName(k)}</button>`).join('')}</div>
+  b += `<section class="card"><span class="eyebrow">⚙️ GPS</span><div class="row" style="gap:6px">${['waze','gmaps','apple'].map(k => `<button type="button" class="btn sm ${gpsPref() === k ? 'pri' : 'ghost'}" data-a="lvgps" data-k="${k}">${k === 'apple' ? 'Plans (iPhone)' : gpsName(k)}</button>`).join('')}</div>
     <label class="small"><input type="checkbox" data-a="lvauto" ${gpsAuto() ? 'checked' : ''}> Ouvrir le GPS vers l'adresse suivante dès que je touche « Livré »</label></section>`;
   return b;
 }
@@ -858,24 +861,24 @@ function viewDrive(e){
     const ab = all.map(id => L.stops.find(s => s.id === id)).filter(s => s && s.st === 'abs');
     b += `<section class="card drive-card"><h2>🏁 Tournée terminée</h2><p>Merci ! ${ok} adresse${ok > 1 ? 's' : ''} traitée${ok > 1 ? 's' : ''}.</p>${ab.length ? `<p><b>${ab.length} absent${ab.length > 1 ? 's' : ''}</b> : ${ab.map(s => esc(s.prenom + ' ' + s.nom)).join(', ')}. Le responsable les recontactera.</p>` : ''}
       <button type="button" class="btn pri big" data-a="lvreport" data-c="${c.id}">📤 Envoyer le compte rendu au responsable</button>
-      <a class="btn big" href="${esc(gpsUrl(L.depot))}" target="_blank" rel="noopener">🧭 Retour au départ</a>${e.remote ? '' : '<button type="button" class="btn ghost" data-a="lvquit">Fermer</button>'}</section>`;
+      ${gpsBtns(L.depot, '🧭 Retour au départ avec')}${e.remote ? '' : '<button type="button" class="btn ghost" data-a="lvquit">Fermer</button>'}</section>`;
     return b;
   }
   if (st.reload) {
     const next = c.trips[st.k].map(id => L.stops.find(s => s.id === id)).filter(Boolean), q = next.reduce((s, x) => s + (+x.qty || 1), 0);
     b += `<section class="card drive-card"><h2>🔄 Retour au départ</h2><p>Tour ${st.k} terminé. Recharge <b>${q} article${q > 1 ? 's' : ''}</b> pour le tour ${st.k + 1} (${next.length} adresses) :</p><p class="small">${esc(loadTxt(next))}</p>
-      <a class="btn big" href="${esc(gpsUrl(L.depot))}" target="_blank" rel="noopener">🧭 Aller au départ (${gpsName()})</a><button type="button" class="btn pri big" data-a="lvreload" data-c="${c.id}">✅ Rechargé, tour suivant</button></section>`;
+      ${gpsBtns(L.depot, '🧭 Aller au départ avec')}<button type="button" class="btn pri big" data-a="lvreload" data-c="${c.id}">✅ Rechargé, tour suivant</button></section>`;
     return b;
   }
   const s = st.stop;
   if (st.pos === 1 && !(c.started && c.started[st.k])) {
     const tr = c.trips[st.k].map(id => L.stops.find(x => x.id === id)).filter(Boolean);
     b += `<section class="card drive-card"><h2>📦 Chargement${c.trips.length > 1 ? ' · tour ' + (st.k + 1) : ''}</h2><p>${tr.length} adresses · <b>${tr.reduce((a, x) => a + (+x.qty || 1), 0)} ${esc(unitOf(e))}</b></p><p class="small">${esc(loadTxt(tr))}</p>
-      <button type="button" class="btn pri big" data-a="lvstart" data-c="${c.id}" data-k="${st.k}">🚀 Départ : GPS vers la 1ʳᵉ adresse</button></section>`;
+      ${gpsChoice()}<button type="button" class="btn pri big" data-a="lvstart" data-c="${c.id}" data-k="${st.k}">🚀 Départ : ${gpsName()} vers la 1ʳᵉ adresse</button></section>`;
   }
   b += `<section class="card drive-card cur"><span class="eyebrow">Arrêt ${st.pos}/${st.tot}</span><h2>${esc((s.prenom ? s.prenom + ' ' : '') + s.nom)}</h2>
     <p class="addr">${esc(s.adr)}</p><p><span class="pill gold">${esc(s.detail || s.qty + ' article(s)')}</span>${s.note ? ` <span class="pill">📝 ${esc(s.note)}</span>` : ''}</p>
-    <a class="btn big" href="${esc(gpsUrl(s))}" target="_blank" rel="noopener">🧭 Y aller avec ${gpsName()}</a>
+    ${gpsBtns(s)}
     ${V.lvSig === s.id ? `<div class="sigbox"><label class="f">Reçu par<input id="lv-recu" value="${esc((s.prenom ? s.prenom + ' ' : '') + s.nom)}"></label><span class="small muted">Signature du client (avec le doigt)</span><canvas id="lv-sig" class="sig"></canvas>
       <div class="row" style="gap:6px"><button type="button" class="btn sm ghost" data-a="lvsigclr">Effacer</button></div>
       <button type="button" class="btn pri big" data-a="lvdone" data-s="${s.id}" data-st="ok" data-sig="1">✅ Valider la livraison</button>
@@ -915,6 +918,7 @@ async function livrClick(a, t, e){
     L.crews = L.crews.filter(c => !c.driver || D.some(d => d.uid === c.driver));
     if (L.calc && L.stops.length && await solve(e, L)) { LV.busy = ''; await livrSave(e, L, '👥 Équipages mis à jour et tournées recalculées.'); return true; }
     LV.busy = ''; await livrSave(e, L, `👥 ${D.length} équipage${D.length > 1 ? 's' : ''} créé${D.length > 1 ? 's' : ''} à partir des conducteurs.`); return true; }
+  if (a === 'lvgpsuse') { try { localStorage.setItem('mvc-gps', t.dataset.k); } catch(er){} setTimeout(render, 300); return false; }
   if (a === 'lvgps') { try { localStorage.setItem('mvc-gps', t.dataset.k); } catch(er){} render(); return true; }
   if (a === 'lvgo') { V.view = 'drive'; V.lvCrew = t.dataset.c; render(); scrollTo(0, 0); return true; }
   if (a === 'lvquit') { V.view = 'event'; V.tab = 'livraison'; render(); return true; }
