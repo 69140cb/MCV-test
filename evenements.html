@@ -212,7 +212,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-12';
+const VERSION = 'evts-13';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -279,7 +279,7 @@ function persist(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(MEM)); 
 const DEMO_MEMBERS = [
   { uid:'u-resp', nom:'Claire Martin', role:'Pôle bénévoles', tel:'06 11 22 33 44' },
   { uid:'u-memb', nom:'Julien Robert', role:'Parent', tel:'06 22 33 44 55' },
-  { uid:'u-m2', nom:'Sophie Bernard', tel:'06 33 44 55 66' }, { uid:'u-m3', nom:'Karim Haddad', tel:'06 44 55 66 77' }, { uid:'u-m4', nom:'Lucie Moreau', tel:'06 55 66 77 88' },
+  { uid:'u-m2', nom:'Sophie Bernard', tel:'06 33 44 55 66' }, { uid:'u-m3', nom:'Karim Haddad', role:'Président / codir', tel:'06 44 55 66 77' }, { uid:'u-m4', nom:'Lucie Moreau', tel:'06 55 66 77 88' },
   { uid:'u-m5', nom:'Thomas Petit', tel:'06 66 77 88 99' }, { uid:'u-m6', nom:'Nadia Lefèvre', tel:'06 77 88 99 00' }, { uid:'u-m7', nom:'Paul Garnier', tel:'06 88 99 00 11' }
 ];
 function seed(){
@@ -319,7 +319,9 @@ function seed(){
 const DEMO_CTX = {
   club: { nom:'FC Démo', court:'FCD' },
   me: { uid:'u-resp', nom:'Claire Martin' },
-  canEdit: true,                         /* droit MVC « clubev » ou propriétaire */
+  canEdit: true,                         /* = peut gérer l'événement affiché (responsable, co-responsable, admin) — recalculé à chaque affichage */
+  isAdmin: true, canCreate: true,        /* MVC : admin du club / tuile Réglages « 📅 Événements : qui peut créer » */
+  members(){ return DEMO_MEMBERS; },
   list(col){ const d = load()[col] || {}; return Object.keys(d).map(id => Object.assign({ id }, d[id])); },
   get(col, id){ const d = load()[col] || {}; return d[id] ? Object.assign({ id }, d[id]) : null; },
   async set(path, doc){ const [col, id] = path.split('/'); load(); MEM[col] = MEM[col] || {}; MEM[col][id] = JSON.parse(JSON.stringify(doc)); persist(); },
@@ -327,9 +329,22 @@ const DEMO_CTX = {
   notify(msg){ /* MVC : frNotify(membres, msg) */ },
   reset(){ MEM = seed(); persist(); }
 };
+/* ---------- droits (evts-13) ----------
+   Créer : admin, ou rôle ayant le droit « Événements » (Président / codir, pôles com / bénévoles / buvette, coordinateur), sauf retiré,
+   ou membre ajouté par l'admin (clubcfg/evcreators = { add:[uid], del:[uid] }, réglé dans Réglages → 📅 Événements : qui peut créer).
+   Gérer un événement : son responsable, ses co-responsables, l'admin. Les autres le voient comme un membre. */
+const EV_ROLES = ['Président / codir', 'Pôle communication', 'Pôle bénévoles', 'Pôle buvette', 'Coordinateur de proximité'];
+const evCfg = () => { const c = CTX.get('clubcfg', 'evcreators') || {}; return { add: c.add || [], del: c.del || [] }; };
+const isAdminUid = u => u === 'u-resp';
+const byRole = m => !!m && EV_ROLES.includes(m.role);
+function canCreateUid(u){ const c = evCfg(), m = (CTX.members ? CTX.members() : []).find(x => x.uid === u); return isAdminUid(u) || c.add.includes(u) || (byRole(m) && !c.del.includes(u)); }
+const respsOf = e => [e.resp || e.by, ...(e.coresp || [])].filter((x, i, a) => x && a.indexOf(x) === i);
+const memName = u => ((CTX.members ? CTX.members() : []).find(x => x.uid === u) || {}).nom || (u === CTX.me.uid ? CTX.me.nom : '—');
+const evCan = e => !!e && (CTX.isAdmin || respsOf(e).includes(CTX.me.uid));
+function syncRights(){ if (CTX !== DEMO_CTX) return; CTX.isAdmin = isAdminUid(CTX.me.uid); CTX.canCreate = canCreateUid(CTX.me.uid); }
 function setRole(r){
   const m = r === 'resp' ? DEMO_MEMBERS[0] : DEMO_MEMBERS.find(x => x.uid === r && x.uid !== 'u-resp') || DEMO_MEMBERS[1];
-  CTX.me = { uid:m.uid, nom:m.nom }; CTX.canEdit = r === 'resp';
+  CTX.me = { uid:m.uid, nom:m.nom }; syncRights(); CTX.canEdit = CTX.canCreate;
   try { sessionStorage.setItem('mvc-evts-role', r); } catch(e){}
 }
 
@@ -342,11 +357,11 @@ const V = { view:'home', id:null, tab:'pres', filter:'up', sheet:null, sheetArg:
 const evAll = () => CTX.list('clubev').map(e => Object.assign(migrate(e), { id:e.id })).filter(e => e.date);
 const evGet = id => { const e = CTX.get('clubev', id); return e ? Object.assign(migrate(e), { id }) : null; };
 const insOf = (ev, cr) => CTX.list('clubins').filter(x => x.ev === ev && (cr == null || x.cr === cr));
-const visible = e => e.statut !== 'brouillon' || CTX.canEdit;
+const visible = e => e.statut !== 'brouillon' || evCan(e);
 const endDate = e => e.dateFin || e.date;
 const evUp = () => { const t = todayStr(); return evAll().filter(e => visible(e) && endDate(e) >= t && e.statut !== 'brouillon').sort((a,b) => (a.date + a.heure).localeCompare(b.date + b.heure)); };
 const evPast = () => { const t = todayStr(); return evAll().filter(e => visible(e) && endDate(e) < t && e.statut !== 'brouillon').sort((a,b) => b.date.localeCompare(a.date)); };
-const evDraft = () => evAll().filter(e => e.statut === 'brouillon' && CTX.canEdit).sort((a,b) => a.date.localeCompare(b.date));
+const evDraft = () => evAll().filter(e => e.statut === 'brouillon' && evCan(e)).sort((a,b) => a.date.localeCompare(b.date));
 const need = e => e.creneaux.reduce((s,c) => s + Math.max(0, (+c.besoin||0) - insOf(e.id, c.id).length), 0);
 const total = e => e.creneaux.reduce((s,c) => s + (+c.besoin||0), 0);
 const tabsOf = e => [['pres','Présentation'], ['infos','Infos'], ['benev','Bénévoles']]
@@ -360,7 +375,8 @@ async function remove(path, msg){ try { await CTX.del(path); if (msg) toast(msg)
 
 /* ---------- rendu ---------- */
 function render(){
-  const app = $('#app');
+  const app = $('#app'); syncRights();
+  CTX.canEdit = V.id && ['event', 'drive', 'track', 'shop'].includes(V.view) && evGet(V.id) ? evCan(evGet(V.id)) : CTX.canCreate;
   let title, sub = '', back = false, body;
   if (V.view === 'drive' && evGet(V.id)){ const e = evGet(V.id); title = '🚚 Ma tournée'; sub = e.titre; back = !e.remote; body = viewDrive(e); }
   else if (V.view === 'track' && evGet(V.id)){ const e = evGet(V.id); title = '📍 Suivi de livraison'; sub = CTX.club.nom; back = false; body = viewTrack(e, V.trk); }
@@ -411,7 +427,7 @@ function evCard(e){
 function viewList(){
   const L = V.filter === 'past' ? evPast() : V.filter === 'draft' ? evDraft() : evUp();
   const segs = [['up','À venir'], ['past','Passés']].concat(CTX.canEdit ? [['draft','Brouillons · ' + evDraft().length]] : []);
-  return `${CTX.canEdit ? '<button type="button" class="btn pri" data-a="new">＋ Nouvel événement</button>' : ''}
+  return `${CTX.canCreate ? '<button type="button" class="btn pri" data-a="new">＋ Nouvel événement</button>' : ''}${CTX.isAdmin ? '<button type="button" class="btn sm ghost" data-a="rights">⚙️ Qui peut créer des événements</button>' : ''}
     <div class="seg">${segs.map(([k,l]) => `<button type="button" class="${V.filter === k ? 'on' : ''}" data-a="filter" data-f="${k}">${l}</button>`).join('')}</div>
     ${V.filter === 'draft' ? '<p class="muted small">Un brouillon n\'est visible que des responsables. Les membres ne sont prévenus qu\'à la publication.</p>' : ''}
     ${L.length ? L.map(evCard).join('') : `<div class="card" style="text-align:center"><p class="muted">${V.filter === 'past' ? 'Aucun événement passé.' : V.filter === 'draft' ? 'Aucun brouillon.' : 'Aucun événement à venir.'}</p></div>`}`;
@@ -420,7 +436,8 @@ function viewList(){
 function viewEvent(e){
   const k = lbl(KINDS, e.kind), tabs = tabsOf(e);
   if (!tabs.some(t => t[0] === V.tab)) V.tab = 'pres';
-  let b = `<section class="hero"><span class="row" style="gap:6px"><span class="pill gold">${k[1]} ${esc(k[2])}</span>${e.statut === 'brouillon' ? '<span class="pill">Brouillon</span>' : ''}</span>
+  let b = !CTX.canEdit && CTX.canCreate ? `<div class="banner info">👁️ <span>Événement géré par <b>${esc(memName(e.resp || e.by))}</b>${(e.coresp || []).length ? ' et ' + e.coresp.length + ' co-responsable(s)' : ''} : tu le vois comme un membre. Pour le modifier, demande à être co-responsable.</span></div>` : '';
+  b += `<section class="hero"><span class="row" style="gap:6px"><span class="pill gold">${k[1]} ${esc(k[2])}</span>${e.statut === 'brouillon' ? '<span class="pill">Brouillon</span>' : ''}</span>
     <h2>${esc(e.titre || k[2])}</h2>
     <div class="meta"><span>📅 ${esc(fmtLong(e.date))}${e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtLong(e.dateFin)) : ''}</span>${e.heure ? `<span>🕘 ${esc(e.heure)}${e.fin ? ' → ' + esc(e.fin) : ''}</span>` : ''}${e.lieu ? `<span>📍 ${esc(e.lieu)}</span>` : ''}${evSaleMeta(e)}</div>
     ${CTX.canEdit ? `<div class="row"><button type="button" class="btn sm" style="background:#fff" data-a="edit" data-id="${e.id}">✏️ Modifier</button>${e.statut === 'brouillon' ? `<button type="button" class="btn sm pri" data-a="publish" data-id="${e.id}">📣 Publier</button>` : ''}</div>` : ''}
@@ -438,6 +455,7 @@ function tabPres(e){
   const t = total(e), n = need(e);
   let b = `<section class="card"><span class="eyebrow">L'événement</span><p style="white-space:pre-wrap">${e.desc ? esc(e.desc) : '<span class="muted">Pas encore de description.</span>'}</p></section>`;
   b += `<section class="card"><span class="eyebrow">Quand et où</span><dl class="dl">
+    <dt>Responsable</dt><dd>👤 ${esc(memName(e.resp || e.by))}${(e.coresp || []).length ? '<br><small class="muted">Co-responsables : ' + e.coresp.map(u => esc(memName(u))).join(', ') + '</small>' : ''}</dd>
     <dt>Date</dt><dd>${esc(fmtLong(e.date))}${e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtLong(e.dateFin)) : ''}</dd>
     <dt>Horaires</dt><dd>${e.heure ? esc(e.heure) + (e.fin ? ' → ' + esc(e.fin) : '') : '—'}</dd>
     ${e.tabs.includes('vente') ? (() => { const S = venteGet(e); return (periodTxt(S) ? `<dt>Commandes</dt><dd>${esc(periodTxt(S))}</dd>` : '') + (S.slots.length ? `<dt>Créneaux</dt><dd>${S.slots.map(x => esc(slotTxt(x)) + (x.liv && S.modes.liv ? ' 🚚' : '') + (x.ret && S.modes.ret ? ' 🏠' : '')).join('<br>')}</dd>` : ''); })() : ''}
@@ -1334,7 +1352,7 @@ async function pairSubmit(f, e){
     else { const want = g('want') || 'resp'; Object.assign(patch, { want, with: me.with && me.with === want ? me.with : null, vtype: null, cap: null, seats: null });
       if (me.veh === 'auto') for (const p of passOf(e, me)) { await insSave(p, { with: null, want: 'resp' }); await notifyTo(p.uid, `${me.nom} ne conduit plus pour « ${e.titre} » : tu vas être replacé(e).`, e.id); }
       if (want !== 'resp' && want !== me.with) { const d = all.find(x => x.uid === want); if (d) await notifyTo(d.uid, `🙋 ${me.nom} demande à partir avec toi pour la livraison « ${e.titre} ». Réponds dans l'onglet Bénévoles.`, e.id); }
-      if (want === 'resp') await notifyTo(e.by, `🚶 ${me.nom} n'a pas de véhicule pour « ${e.titre} » : à placer avec un conducteur.`, e.id); }
+      if (want === 'resp') for (const u of respsOf(e)) await notifyTo(u, `🚶 ${me.nom} n'a pas de véhicule pour « ${e.titre} » : à placer avec un conducteur.`, e.id); }
     await insSave(me, patch); V.prEdit = false; V.prVeh = null; render(); toast(veh === 'auto' ? '🚗 Merci ! Ton véhicule est enregistré.' : patch.want !== 'resp' ? '🙋 Demande envoyée : tu seras prévenu(e) de sa réponse.' : '👍 Le responsable va te placer avec un conducteur.'); return true; }
   if (f.classList.contains('f-msg')) { const d = all.find(x => x.uid === f.dataset.d); if (!d || !g('t')) return true; await thrPost(e, d, g('t'));
     for (const x of [d].concat(passOf(e, d))) await notifyTo(x.uid, `💬 ${CTX.me.nom} (équipage de ${d.nom}) : ${g('t').slice(0, 80)}`, e.id);
@@ -1866,6 +1884,12 @@ function tabBilan(e){
 /* ---------- feuille : créer / modifier ---------- */
 function renderSheet(){
   const root = $('#sheet-root');
+  if (V.sheet === 'rights'){ const c = evCfg();
+    root.innerHTML = `<div class="ov" data-a="closesheet"><div class="sheet"><div class="grab"></div><div class="sheet-h"><h3>📅 Qui peut créer des événements</h3><button type="button" class="x" style="font-size:1.4rem" data-a="closesheet" aria-label="Fermer">✕</button></div>
+      <p class="small muted">Dans l'appli du club : <b>Réglages → 📅 Événements : qui peut créer</b>. Les rôles Président / codir, pôles communication, bénévoles et buvette, et coordinateur de proximité ont le droit d'office ; l'admin peut l'ajouter à n'importe quel membre ou le retirer. Celui qui crée devient responsable de l'événement et peut nommer des co-responsables.</p>
+      ${CTX.members().map(m => { const on = canCreateUid(m.uid), adm = isAdminUid(m.uid); return `<div class="money"><span><b>${esc(m.nom)}</b><br><small class="muted">${esc(m.role || 'Membre')}${adm ? ' · admin' : byRole(m) ? (c.del.includes(m.uid) ? ' · droit du rôle retiré' : ' · droit du rôle') : c.add.includes(m.uid) ? ' · ajouté par l\'admin' : ''}</small></span>
+        ${adm ? '<span class="pill ok">toujours</span>' : `<button type="button" class="pill ${on ? 'ok' : ''}" data-a="rgt" data-u="${m.uid}" aria-pressed="${on}">${on ? '✓ peut créer' : '— non'}</button>`}</div>`; }).join('')}
+    </div></div>`; return; }
   if (V.sheet !== 'form'){ root.innerHTML = ''; return; }
   const e = V.sheetArg ? evGet(V.sheetArg) : migrate({ kind:'vente', statut:'brouillon', tabs:KIND_DEF_TABS.vente.slice() });
   root.innerHTML = `<div class="ov" data-a="closesheet"><form class="sheet" id="f-ev" data-id="${esc(V.sheetArg || '')}">
@@ -1881,6 +1905,10 @@ function renderSheet(){
     ${OPT_TABS.map(o => `<label class="opt-card"><input type="checkbox" name="tab_${o[0]}" ${e.tabs.includes(o[0]) ? 'checked' : ''} data-a="opt"><span><b>${o[1]} ${o[2]}</b><small>${o[3]}</small></span></label>`).join('')}
     <label class="f" id="unit" ${e.tabs.length ? '' : 'hidden'}>On compte en… (unité des produits)<input name="unite" maxlength="20" value="${esc(e.unite)}" placeholder="ex. sapins, brioches, colis"><small class="muted">Rempli tout seul d'après le nom quand c'est possible ; vide = « produits ».</small></label>
     <div id="dep" class="grid2" ${e.tabs.includes('livraison') ? '' : 'hidden'}><label class="f">Lieu de départ des livraisons<input name="depLieu" maxlength="80" value="${esc(e.depart.lieu)}" placeholder="ex. GAEC des Prés"></label><label class="f">Heure de départ<input type="time" name="depHeure" value="${esc(e.depart.heure)}"></label></div>
+    <span class="eyebrow" style="margin-top:4px">Responsable</span>
+    ${(() => { const M = CTX.members ? CTX.members() : [{ uid: CTX.me.uid, nom: CTX.me.nom }], r = e.resp || e.by || CTX.me.uid, co = e.coresp || [];
+      return `<label class="f">Responsable de l'événement<select name="resp">${M.map(m => `<option value="${m.uid}" ${m.uid === r ? 'selected' : ''}>${esc(m.nom)}${m.uid === CTX.me.uid ? ' (moi)' : ''}</option>`).join('')}</select><small class="muted">Il gère l'événement et reçoit les alertes (bénévoles à placer, tournées, absents).</small></label>
+      <details ${co.length ? 'open' : ''}><summary class="small"><b>Co-responsables</b> (facultatif) ${co.length ? '· ' + co.length : ''}</summary><div class="row small" style="gap:10px;flex-wrap:wrap;margin-top:6px">${M.map(m => `<label><input type="checkbox" name="co_${m.uid}" ${co.includes(m.uid) ? 'checked' : ''}> ${esc(m.nom)}</label>`).join('')}</div><small class="muted">Mêmes droits que le responsable sur cet événement.</small></details>`; })()}
     <span class="eyebrow" style="margin-top:4px">Publication</span>
     <label class="opt-card"><input type="radio" name="statut" value="brouillon" ${e.statut === 'brouillon' ? 'checked' : ''}><span><b>Brouillon</b><small>Visible des responsables seulement</small></span></label>
     <label class="opt-card"><input type="radio" name="statut" value="publie" ${e.statut !== 'brouillon' ? 'checked' : ''}><span><b>Publié</b><small>Visible de tout le club, les membres sont prévenus</small></span></label>
@@ -1921,8 +1949,12 @@ document.addEventListener('click', async ev => {
   if (a.startsWith('su') && await suiviClick(a, t, e)) return;
   if (a.startsWith('nv') && await navClick(a, t, e)) return;
   if (a.startsWith('trk') && await trackClick(a, t, e)) return;
-  if (a === 'new' && CTX.canEdit){ V.sheet = 'form'; V.sheetArg = null; renderSheet(); return; }
-  if (a === 'edit' && CTX.canEdit){ V.sheet = 'form'; V.sheetArg = t.dataset.id; renderSheet(); return; }
+  if (a === 'rights' && CTX.isAdmin){ V.sheet = 'rights'; renderSheet(); return; }
+  if (a === 'rgt' && CTX.isAdmin){ const u = t.dataset.u, c = evCfg(), m = CTX.members().find(x => x.uid === u), on = !canCreateUid(u);
+    c.add = c.add.filter(x => x !== u); c.del = c.del.filter(x => x !== u); if (on && !byRole(m)) c.add.push(u); if (!on && byRole(m)) c.del.push(u);
+    await CTX.set('clubcfg/evcreators', c); syncRights(); renderSheet(); render(); toast(on ? '✅ ' + m.nom + ' peut créer des événements.' : m.nom + ' ne peut plus créer d\'événements.'); return; }
+  if (a === 'new' && CTX.canCreate){ V.sheet = 'form'; V.sheetArg = null; renderSheet(); return; }
+  if (a === 'edit' && evCan(evGet(t.dataset.id))){ V.sheet = 'form'; V.sheetArg = t.dataset.id; renderSheet(); return; }
   if (a === 'publish' && CTX.canEdit && e){ const d = Object.assign({}, e, { statut:'publie' }); delete d.id; await save('clubev/' + e.id, d, '📣 Publié : le club est prévenu.'); CTX.notify(`🎉 Nouvel événement du club : ${e.titre} le ${fmtShort(e.date)}.`); return; }
   if (a === 'in' && e){ const c = e.creneaux.find(y => y.id === t.dataset.cr); if (!c) return; if (insOf(e.id, c.id).length >= (+c.besoin||0)){ toast('Ce créneau est complet.'); return; }
     const k = e.id + '_' + c.id + '_' + CTX.me.uid; await save('clubins/' + k, { ev:e.id, cr:c.id, uid:CTX.me.uid, nom:CTX.me.nom, at:Date.now() }, '🙋 Merci ! Tu es inscrit(e) sur ce créneau.'); return; }
@@ -1970,19 +2002,22 @@ document.addEventListener('submit', async ev => {
   if (await livrSubmit(f, e)) return;
   if (await venteSubmit(f, e)) return;
   if (await pairSubmit(f, e)) return;
-  if (f.id === 'f-ev' && CTX.canEdit){
-    const id = f.dataset.id || uid(), old = f.dataset.id ? evGet(f.dataset.id) : null;
+  if (f.id === 'f-ev' && (f.dataset.id ? evCan(evGet(f.dataset.id)) : CTX.canCreate)){
+    const id = f.dataset.id || uid(), old = f.dataset.id ? evGet(f.dataset.id) : null, resp = g('resp') || (old && (old.resp || old.by)) || CTX.me.uid;
+    const coresp = (CTX.members ? CTX.members() : []).map(m => m.uid).filter(u => fd.get('co_' + u) && u !== resp);
     const doc = migrate(Object.assign({}, old || {}, {
       titre: g('titre').slice(0,80), kind: g('kind') || 'autre', date: g('date'), dateFin: g('dateFin') > g('date') ? g('dateFin') : '',
       heure: g('heure'), fin: g('fin'), lieu: g('lieu').slice(0,80), desc: g('desc').slice(0,600), infos: g('infos').slice(0,1000),
       tabs: OPT_TABS.map(o => o[0]).filter(k => fd.get('tab_' + k)), depart: { lieu: g('depLieu').slice(0,80), heure: g('depHeure') }, unite: g('unite').slice(0,20),
       statut: g('statut') === 'publie' ? 'publie' : 'brouillon',
-      by: (old && old.by) || CTX.me.uid, byName: (old && old.byName) || CTX.me.nom, at: (old && old.at) || Date.now()
+      by: (old && old.by) || CTX.me.uid, byName: (old && old.byName) || CTX.me.nom, at: (old && old.at) || Date.now(), resp, coresp
     }));
     delete doc.id; if (!doc.date || !doc.titre) return;
     const wasPub = old && old.statut === 'publie';
     await CTX.set('clubev/' + id, doc);
     V.sheet = null; V.view = 'event'; V.id = id; V.tab = old ? V.tab : 'benev';
+    if (resp !== CTX.me.uid && (!old || (old.resp || old.by) !== resp)) await notifyTo(resp, `👤 Tu es responsable de l'événement « ${doc.titre} » (${fmtShort(doc.date)}).`, id);
+    for (const u of coresp) if (u !== CTX.me.uid && !(old && (old.coresp || []).includes(u))) await notifyTo(u, `👥 Tu es co-responsable de l'événement « ${doc.titre} ».`, id);
     if (doc.statut === 'publie' && !wasPub) CTX.notify(`🎉 Nouvel événement du club : ${doc.titre} le ${fmtShort(doc.date)}.`);
     render(); toast(old ? 'Événement modifié.' : doc.statut === 'publie' ? '🎉 Événement publié : ajoute les créneaux de bénévoles.' : '📝 Brouillon créé : ajoute les créneaux, puis publie.');
     return;
