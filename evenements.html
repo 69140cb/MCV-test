@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noai, noimageai">
 <title>Événements du club · module MVC</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
@@ -127,6 +129,25 @@ label.f{min-width:0}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:.92rem;z-index:80;max-width:92%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .foot{text-align:center;font-size:.78rem;color:var(--muted);padding:6px 0 20px}
 @media (max-width:380px){.tiles{grid-template-columns:repeat(3,1fr)}}
+
+/* 🚚 livraison (evts-02) */
+.crew{border:1px solid var(--line);border-left:5px solid var(--cc);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.crew-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.crew-h small{color:var(--muted)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--cc);vertical-align:middle}
+.crewf{display:flex;flex-direction:column;gap:8px;border:1px dashed var(--line);border-radius:12px;padding:10px;margin-top:6px}
+.lv-map{height:380px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:8px 0;background:#e8edf5}
+.lv-pin{width:22px;height:22px;border-radius:50%;color:#fff;font:700 11px/22px var(--body,sans-serif);text-align:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.lv-pin.ok{opacity:.35}.lv-pin.abs{outline:3px solid #d4351c}
+.lv-depot{font-size:24px;line-height:30px;text-align:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+ol.stops{margin:4px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+ol.stops li{font-size:.9rem;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+ol.stops li.trip{list-style:none;margin-left:-22px;font-weight:700;color:var(--navy);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+ol.stops li.ok span{opacity:.45;text-decoration:line-through}ol.stops li.abs span{color:var(--bad)}
+select.mini{width:auto;font-size:.8rem;padding:2px 4px}
+.drive-top{background:var(--cc);color:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.drive-top span{opacity:.85;font-size:.9rem}.drive-top .prog{height:8px;background:rgba(255,255,255,.3);border-radius:4px;overflow:hidden}.drive-top .prog i{display:block;height:100%;background:#fff}
+.drive-card{gap:10px}.drive-card h2{margin:0;font-size:1.6rem}.drive-card .addr{font-size:1.15rem;font-weight:600;margin:0}
+.btn.big{padding:14px 16px;font-size:1.1rem;justify-content:center;text-align:center}
 </style>
 </head>
 <body>
@@ -145,7 +166,7 @@ label.f{min-width:0}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-01';
+const VERSION = 'evts-02';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -286,7 +307,8 @@ async function remove(path, msg){ try { await CTX.del(path); if (msg) toast(msg)
 function render(){
   const app = $('#app');
   let title, sub = '', back = false, body;
-  if (V.view === 'event' && evGet(V.id)){ const e = evGet(V.id); title = e.titre || lbl(KINDS, e.kind)[2]; sub = 'Événements du club'; back = true; body = viewEvent(e); }
+  if (V.view === 'drive' && evGet(V.id)){ const e = evGet(V.id); title = '🚚 Ma tournée'; sub = e.titre; back = true; body = viewDrive(e); }
+  else if (V.view === 'event' && evGet(V.id)){ const e = evGet(V.id); title = e.titre || lbl(KINDS, e.kind)[2]; sub = 'Événements du club'; back = true; body = viewEvent(e); }
   else if (V.view === 'list'){ title = 'Événements'; sub = CTX.club.nom; back = true; body = viewList(); }
   else { V.view = 'home'; title = 'Mon Vestiaire Club'; sub = CTX.club.nom + ' · accueil (aperçu)'; body = viewHome(); }
   const role = CTX.canEdit ? 'resp' : 'memb';
@@ -294,6 +316,7 @@ function render(){
     ${CTX === DEMO_CTX ? `<select class="who" data-a="role" aria-label="Voir comme"><option value="resp" ${role==='resp'?'selected':''}>👤 Responsable</option><option value="memb" ${role==='memb'?'selected':''}>👤 Membre</option></select>` : ''}</header>
     <main>${body}</main>`;
   renderSheet();
+  if (V.view === 'event' && V.tab === 'livraison' && document.getElementById('lv-map')) setTimeout(() => drawMap(evGet(V.id)), 30); else if (LV.map) { try { LV.map.remove(); } catch(er){} LV.map = null; }
 }
 
 function viewHome(){
@@ -400,14 +423,348 @@ function tabVente(e){
     <li>les coordonnées complètes du client, le consentement RGPD et le paiement (factice dans la démo, HelloAsso plus tard) ;</li>
     <li>la liste des commandes, l'export Excel et l'import d'une feuille ou d'un export HelloAsso.</li></ul></section>`;
 }
-function tabLivraison(e){
-  return `<section class="card soon"><span class="eyebrow">🚚 Livraison · étape suivante (bloc 3)</span>
-    <p>Départ prévu : <b>${esc(e.depart.lieu || 'à renseigner')}</b>${e.depart.heure ? ' à <b>' + esc(e.depart.heure) + '</b>' : ''}.</p>
-    <ul><li>les véhicules (type et nombre d'articles chargés) et les équipages de bénévoles ;</li>
-    <li>le calcul automatique des tournées, sans allers-retours, avec la carte ;</li>
-    <li>un bouton GPS par équipage (Waze, Google Maps, Plans) ;</li>
-    <li>la fiche de livraison avec nom, prénom et signature au doigt.</li></ul></section>`;
+/* =====================================================================
+   🚚 Onglet Livraison — tournées automatiques (evts-02)
+   Données : clublivr/{idEvénement} = { depot{adr,lat,lon}, crews[], stops[], calc{} }
+   - crews : { id, nom, membres[], veh, cap, color, trips[[stopId…]], tripOk }
+   - stops : { id, nom, prenom, adr, tel, qty, detail, note, lat, lon, geo, crew, pin, st('todo'|'ok'|'abs'), at }
+   ===================================================================== */
+const VEH = [['citadine','🚗 Citadine',3], ['berline','🚙 Berline / break',8], ['suv','🚙 SUV / monospace',10], ['utilitaire','🚐 Utilitaire',15], ['remorque','🛻 Remorque / camion',30]];
+const CREW_COL = ['#1f6feb','#d4351c','#2e8540','#b8860b','#7b3fbf','#e36209','#0b7f86','#c0378a','#5a6b00','#6e4b2a','#2b3a67','#a50e5e'];
+const LV = { busy:'', open:{}, map:null };
+const livrGet = e => { const d = CTX.get('clublivr', e.id) || {}; return { depot: d.depot || { adr:'', lat:null, lon:null }, crews: d.crews || [], stops: d.stops || [], calc: d.calc || null }; };
+async function livrSave(e, L, msg){ await save('clublivr/' + e.id, { depot:L.depot, crews:L.crews, stops:L.stops, calc:L.calc }, msg); }
+const vehOf = k => VEH.find(v => v[0] === k) || VEH[1];
+const R = d => d * Math.PI / 180;
+const hav = (a, b) => { const dl = R(b.lat - a.lat), dn = R(b.lon - a.lon), x = Math.sin(dl/2)**2 + Math.cos(R(a.lat))*Math.cos(R(b.lat))*Math.sin(dn/2)**2; return 12742 * Math.asin(Math.sqrt(x)); };
+const ROAD = 1.35, KMH = 32, STOP_MIN = 3;
+const fmtMin = m => m < 60 ? Math.round(m) + ' min' : Math.floor(m/60) + ' h ' + String(Math.round(m % 60)).padStart(2,'0');
+const addMin = (hhmm, m) => { const b = hm(hhmm); if (b == null) return ''; const t = Math.round(b + m); return pad(Math.floor(t/60) % 24) + ':' + pad(t % 60); };
+const gpsPref = () => { try { return localStorage.getItem('mvc-gps') || 'waze'; } catch(e){ return 'waze'; } };
+const gpsAuto = () => { try { return localStorage.getItem('mvc-gps-auto') !== '0'; } catch(e){ return true; } };
+const gpsUrl = (p, kind) => { const k = kind || gpsPref(), ll = p.lat + ',' + p.lon;
+  return k === 'gmaps' ? 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + ll
+    : k === 'apple' ? 'https://maps.apple.com/?dirflg=d&daddr=' + ll : 'https://waze.com/ul?navigate=yes&ll=' + ll; };
+const gpsName = k => ({ waze:'Waze', gmaps:'Google Maps', apple:'Plans' })[k || gpsPref()];
+function openGps(p){ if (!p || p.lat == null) { toast('Adresse non localisée.'); return; } window.open(gpsUrl(p), '_blank'); }
+
+/* ---------- géocodage (Base Adresse Nationale) ---------- */
+async function geocode(q){
+  try { const r = await fetch('https://api-adresse.data.gouv.fr/search/?limit=1&q=' + encodeURIComponent(q)); const j = await r.json(); const f = j.features && j.features[0];
+    if (!f) return null; return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], score: f.properties.score, label: f.properties.label }; } catch(er){ return null; }
 }
+async function geocodeAll(e, L){
+  const todo = L.stops.filter(s => s.lat == null && s.adr);
+  let i = 0, done = 0;
+  const worker = async () => { while (i < todo.length) { const s = todo[i++]; const g = await geocode(s.adr); if (g) { s.lat = g.lat; s.lon = g.lon; s.geo = g.score >= 0.55 ? 'ok' : 'doute'; s.adrOk = g.label; } else s.geo = 'err'; done++; if (done % 10 === 0) { LV.busy = `📍 Localisation des adresses… ${done}/${todo.length}`; render(); } } };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+}
+
+/* ---------- matrice des temps (OSRM si possible, sinon vol d'oiseau × 1,35) ---------- */
+async function matrix(pts){
+  const n = pts.length; let M = null, mode = 'oiseau';
+  if (n <= 100) {
+    try { const c = pts.map(p => p.lon.toFixed(5) + ',' + p.lat.toFixed(5)).join(';');
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 9000);
+      const r = await fetch('https://router.project-osrm.org/table/v1/driving/' + c + '?annotations=duration', { signal: ctl.signal }); clearTimeout(tm);
+      const j = await r.json(); if (j.code === 'Ok' && j.durations) { M = j.durations.map(row => row.map(s => s == null ? 1e6 : s / 60)); mode = 'route'; }
+    } catch(er){}
+  }
+  if (!M) M = pts.map(a => pts.map(b => hav(a, b) * ROAD / KMH * 60));
+  return { M, mode };
+}
+
+/* ---------- calcul des tournées ---------- */
+function routeTrip(ids, M, closed){
+  /* ids = indices dans la matrice (0 = départ). Plus proche voisin puis 2-opt. */
+  if (ids.length <= 1) return ids.slice();
+  const left = new Set(ids), out = []; let cur = 0;
+  while (left.size) { let best = null, bd = Infinity; left.forEach(j => { if (M[cur][j] < bd) { bd = M[cur][j]; best = j; } }); out.push(best); left.delete(best); cur = best; }
+  const cost = r => { let c = M[0][r[0]]; for (let k = 1; k < r.length; k++) c += M[r[k-1]][r[k]]; if (closed) c += M[r[r.length-1]][0]; return c; };
+  let improved = true, r = out, guard = 0;
+  while (improved && guard++ < 60) { improved = false;
+    for (let a = 0; a < r.length - 1; a++) for (let b = a + 1; b < r.length; b++) {
+      const t = r.slice(0, a).concat(r.slice(a, b + 1).reverse(), r.slice(b + 1));
+      if (cost(t) + 1e-9 < cost(r)) { r = t; improved = true; }
+    } }
+  return r;
+}
+function tripCost(r, M, closed){ if (!r.length) return 0; let c = M[0][r[0]]; for (let k = 1; k < r.length; k++) c += M[r[k-1]][r[k]]; if (closed) c += M[r[r.length-1]][0]; return c; }
+
+async function solve(e, L, onlyCrew){
+  const ok = L.stops.filter(s => s.lat != null && s.st === 'todo');
+  const crews = L.crews.filter(c => (+c.cap || 0) > 0);
+  if (!crews.length) { toast('Ajoute au moins un équipage avec une capacité.'); return false; }
+  if (L.depot.lat == null) { toast('Localise d\'abord le lieu de départ.'); return false; }
+  const big = Math.max(...crews.map(c => +c.cap));
+  const pts = [L.depot].concat(ok), idx = {}; ok.forEach((s, i) => { idx[s.id] = i + 1; });
+  LV.busy = '🧮 Calcul des temps de trajet…'; render();
+  const { M, mode } = await matrix(pts);
+  const lat0 = L.depot.lat, cosl = Math.cos(R(lat0));
+  const ang = s => Math.atan2(s.lat - lat0, (s.lon - L.depot.lon) * cosl);
+  const ix = id => idx[id];
+  const pinned = ok.filter(s => s.pin && crews.some(c => c.id === s.pin));
+  const sweep = ok.filter(s => !pinned.includes(s)).sort((a, b) => ang(a) - ang(b));
+  if (sweep.length) { let gi = 0, gmax = -1; for (let k = 0; k < sweep.length; k++) { const a1 = ang(sweep[k]), a0 = k ? ang(sweep[k-1]) : ang(sweep[sweep.length-1]) - 2*Math.PI; if (a1 - a0 > gmax) { gmax = a1 - a0; gi = k; } }
+    const rot = sweep.slice(gi).concat(sweep.slice(0, gi)); sweep.length = 0; rot.forEach(x => sweep.push(x)); }
+  const qOf = x => +x.qty || 1;
+  /* découpe d'un équipage en tours + ordre des arrêts ; renvoie trips (ids) et minutes */
+  const plan = (c, mine) => {
+    mine = mine.slice().sort((a, b) => ang(a) - ang(b)); const cap = +c.cap, groups = []; let g = [], load = 0;
+    for (const s of mine) { const q = qOf(s); if (load + q > cap && g.length) { groups.push(g); g = []; load = 0; } g.push(s); load += q; }
+    if (g.length) groups.push(g);
+    const far = gr => gr.reduce((m, s) => Math.max(m, M[0][idx[s.id]]), 0); groups.sort((a, b) => far(a) - far(b));
+    const trips = groups.map((gr, k) => routeTrip(gr.map(s => idx[s.id]), M, k < groups.length - 1).map(i => pts[i].id));
+    let t = 0; trips.forEach((tr, k) => { t += tripCost(tr.map(ix), M, k < trips.length - 1) + tr.length * STOP_MIN; });
+    return { trips, min: t };
+  };
+  let best = null;
+  if (onlyCrew) {
+    const res = {}; crews.forEach(c => { const mine = ok.filter(s => s.crew === c.id); if (c.id === onlyCrew) res[c.id] = Object.assign(plan(c, mine), { mine }); });
+    best = { res };
+  } else {
+    /* répartition par secteurs : poids = capacité, puis ajustés pour équilibrer les durées (6 essais, on garde le meilleur) */
+    let w = crews.map(c => +c.cap);
+    for (let it = 0; it < 8; it++) {
+      const W = w.reduce((a, b) => a + b, 0), Q = sweep.reduce((a, x) => a + qOf(x), 0) + pinned.reduce((a, x) => a + qOf(x), 0);
+      const assign = crews.map(c => pinned.filter(s => s.pin === c.id));
+      let ci = 0, acc = 0, cum = Q * w[0] / W; const pinQ = assign.map(A => A.reduce((a, x) => a + qOf(x), 0));
+      for (const s of sweep) {
+        while (ci < crews.length - 1 && acc + pinQ[ci] + qOf(s) / 2 > cum) { acc += pinQ[ci]; ci++; cum += Q * w[ci] / W; }
+        let k = ci; if (qOf(s) > +crews[k].cap) { const alt = crews.map((c, j) => [c, j]).filter(([c]) => +c.cap >= qOf(s)).sort((a, b) => +a[0].cap - +b[0].cap)[0]; if (alt) k = alt[1]; }
+        assign[k].push(s); acc += qOf(s);
+      }
+      const res = {}; let mx = 0; crews.forEach((c, j) => { res[c.id] = Object.assign(plan(c, assign[j]), { mine: assign[j] }); mx = Math.max(mx, res[c.id].min); });
+      if (!best || mx < best.mx) best = { res, mx };
+      const avg = crews.reduce((a, c) => a + res[c.id].min, 0) / crews.length;
+      w = w.map((x, j) => Math.max(0.05, x * Math.pow(avg / Math.max(1, res[crews[j].id].min), 0.8)));
+    }
+  }
+  for (const c of crews) { const r = best.res[c.id]; if (!r) continue; c.trips = r.trips; c.tripOk = 0; c.started = {}; r.mine.forEach(s => { s.crew = c.id; }); }
+  /* temps et distances par équipage */
+  for (const c of crews) { let t = 0; (c.trips || []).forEach((tr, k) => { t += tripCost(tr.map(ix).filter(Boolean), M, k < c.trips.length - 1) + tr.length * STOP_MIN; }); c.min = Math.round(t); c.load = (c.trips || []).flat().reduce((s, id) => { const x = L.stops.find(y => y.id === id); return s + (x ? (+x.qty || 1) : 0); }, 0); }
+  L.calc = { at: Date.now(), mode, n: ok.length };
+  return true;
+}
+
+/* ---------- données de démonstration ---------- */
+const PRENOMS = ['Camille','Julie','Thomas','Nicolas','Sarah','Léa','Hugo','Emma','Lucas','Chloé','Antoine','Manon','Julien','Laura','Maxime','Pauline','Romain','Marion','Kevin','Inès','Mathieu','Clara','Paul','Elodie','Yann','Sophie'];
+const NOMS = ['Martin','Bernard','Dubois','Thomas','Robert','Richard','Petit','Durand','Leroy','Moreau','Simon','Laurent','Lefebvre','Michel','Garcia','David','Bertrand','Roux','Vincent','Fournier','Morel','Girard','Andre','Mercier','Blanc','Guerin'];
+const RUES = ['rue des Lilas','chemin des Vignes','allée des Tilleuls','rue du Stade','avenue de la Saône','impasse des Pins','route de Lyon','rue de la Mairie','chemin du Moulin','rue des Écoles','montée des Carrières','rue Pasteur'];
+const VILLES = ['Neuville-sur-Saône','Fontaines-sur-Saône','Genay','Montanay','Fleurieu-sur-Saône','Albigny-sur-Saône','Curis-au-Mont-d\'Or','Rochetaillée-sur-Saône'];
+function demoData(e, L, nStops, nCrews){
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const pick = A => A[Math.floor(rnd() * A.length)];
+  L.depot = { adr: 'GAEC des Prés, Neuville-sur-Saône (démo)', lat: 45.8762, lon: 4.8405 };
+  L.stops = []; for (let i = 0; i < nStops; i++) { const d = 0.6 + rnd() * 8.5, a = rnd() * 2 * Math.PI, q = rnd() < 0.82 ? 1 : 2, big = rnd() < 0.35;
+    L.stops.push({ id: uid(), prenom: pick(PRENOMS), nom: pick(NOMS), adr: (1 + Math.floor(rnd() * 80)) + ' ' + pick(RUES) + ', ' + pick(VILLES), tel: '06 ' + [0,0,0,0].map(() => pad(Math.floor(rnd() * 100))).join(' '),
+      qty: q, detail: q + ' × sapin ' + (big ? '2 m' : '1,50 m'), note: rnd() < 0.15 ? 'Code portail 1' + Math.floor(rnd() * 900 + 100) : '', lat: L.depot.lat + d / 111 * Math.sin(a), lon: L.depot.lon + d / (111 * Math.cos(R(L.depot.lat))) * Math.cos(a), geo: 'demo', st: 'todo' }); }
+  const ins = insOf(e.id).filter(x => { const c = e.creneaux.find(y => y.id === x.cr); return c && c.poste === 'livraison'; });
+  const caps = [3, 8, 10, 15, 8, 10, 3, 15, 8, 10, 8, 10];
+  L.crews = []; for (let i = 0; i < nCrews; i++) { const m = ins[i] ? ins[i].nom : pick(PRENOMS) + ' ' + pick(NOMS); const cap = caps[i % caps.length];
+    L.crews.push({ id: uid(), nom: 'Équipage ' + (i + 1), membres: [m], veh: cap <= 3 ? 'citadine' : cap <= 8 ? 'berline' : cap <= 10 ? 'suv' : 'utilitaire', cap, color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }); }
+  L.calc = null;
+}
+
+/* ---------- import d'une feuille (copier-coller depuis Excel, CSV, export HelloAsso) ---------- */
+function parseSheet(txt){
+  const lines = String(txt || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean); if (!lines.length) return [];
+  const sep = lines[0].includes('\t') ? '\t' : lines[0].split(';').length > 1 ? ';' : ',';
+  const cells = l => l.split(sep).map(x => x.replace(/^"|"$/g, '').trim());
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  let head = cells(lines[0]).map(norm), start = 1;
+  const has = re => head.findIndex(h => re.test(h));
+  if (has(/adresse|address|rue/) < 0) { head = ['nom','prenom','adresse','telephone','quantite','detail','consigne']; start = 0; }
+  const col = { nom: has(/^nom|last|^name/), prenom: has(/prenom|first/), adr: has(/adresse|address|rue/), cp: has(/code ?postal|^cp$|zip/), ville: has(/ville|city|commune/), tel: has(/tel|phone|portable/), qty: has(/quant|qte|nombre|nb/), detail: has(/detail|article|produit|tarif|taille/), note: has(/consigne|note|comment|remarque/) };
+  const out = [];
+  for (const l of lines.slice(start)) { const c = cells(l), g = k => col[k] >= 0 ? (c[col[k]] || '') : '';
+    let adr = g('adr'); if (g('cp') && !adr.includes(g('cp'))) adr += ' ' + g('cp'); if (g('ville') && !adr.toLowerCase().includes(g('ville').toLowerCase())) adr += ' ' + g('ville');
+    if (!adr.trim()) continue;
+    out.push({ id: uid(), nom: g('nom'), prenom: g('prenom'), adr: adr.trim(), tel: g('tel'), qty: Math.max(1, parseInt(g('qty'), 10) || 1), detail: g('detail'), note: g('note'), lat: null, lon: null, geo: '', st: 'todo' }); }
+  return out;
+}
+
+/* ---------- onglet Livraison (responsable) ---------- */
+function tabLivraison(e){
+  const L = livrGet(e), crews = L.crews, stops = L.stops, ed = CTX.canEdit;
+  const Q = stops.reduce((s, x) => s + (+x.qty || 1), 0), C = crews.reduce((s, c) => s + (+c.cap || 0), 0);
+  const done = stops.filter(s => s.st === 'ok').length, abs = stops.filter(s => s.st === 'abs').length, errs = stops.filter(s => s.geo === 'err').length, dout = stops.filter(s => s.geo === 'doute').length;
+  let b = LV.busy ? `<div class="banner info">⏳ ${esc(LV.busy)}</div>` : '';
+  b += `<div class="kpis"><div class="kpi"><b>${stops.length}</b><small>adresses</small></div><div class="kpi"><b>${Q}</b><small>articles</small></div><div class="kpi"><b>${crews.length}</b><small>équipages · ${C} places</small></div><div class="kpi"><b>${done}/${stops.length}</b><small>livrées${abs ? ' · ' + abs + ' absents' : ''}</small></div></div>`;
+  /* départ */
+  b += `<section class="card"><span class="eyebrow">📍 Départ des tournées</span>
+    <p class="small">${esc(e.depart.lieu || 'Lieu à préciser')}${e.depart.heure ? ' · départ à <b>' + esc(e.depart.heure) + '</b>' : ''}${L.depot.lat != null ? ' · <span class="pill ok">localisé</span>' : ' · <span class="pill need">à localiser</span>'}</p>
+    ${ed ? `<form id="f-depot" class="row" style="gap:6px;flex-wrap:nowrap"><input name="adr" style="flex:1;min-width:0" placeholder="Adresse exacte du départ (ex. 12 chemin des Prés, Genay)" value="${esc(L.depot.adr || '')}"><button class="btn sm">Localiser</button></form>` : ''}
+    ${L.depot.lat != null ? `<div class="row" style="gap:6px"><a class="btn sm ghost" href="${esc(gpsUrl(L.depot))}" target="_blank" rel="noopener">🧭 Y aller</a></div>` : ''}</section>`;
+  /* équipages */
+  b += `<section class="card"><span class="eyebrow">🚗 Équipages</span>`;
+  if (!crews.length) b += `<p class="muted small">Pas encore d'équipage. Ceux qui se sont inscrits sur un créneau 🚚 Livraison apparaissent dans « Créer les équipages ».</p>`;
+  crews.forEach(c => { const v = vehOf(c.veh), mine = stops.filter(s => s.crew === c.id), ok = mine.filter(s => s.st !== 'todo').length;
+    b += `<div class="crew" style="--cc:${c.color}"><div class="crew-h"><span class="dot"></span><b>${esc(c.nom)}</b><small>${esc((c.membres || []).join(', ') || 'à compléter')}</small></div>
+      <div class="row small" style="gap:8px"><span>${v[1]} · <b>${+c.cap}</b> places</span>${c.trips && c.trips.length ? `<span>${mine.length} adresses · ${c.load || 0} articles · ${c.trips.length} tour${c.trips.length > 1 ? 's' : ''} · ≈ ${fmtMin(c.min || 0)}${e.depart.heure ? ' → retour vers ' + addMin(e.depart.heure, c.min || 0) : ''}</span>` : ''}${mine.length ? `<span class="pill ${ok === mine.length ? 'ok' : ''}">${ok}/${mine.length}</span>` : ''}</div>
+      <div class="row" style="gap:6px">${c.trips && c.trips.length ? `<button type="button" class="btn sm pri" data-a="lvgo" data-c="${c.id}">🚀 Démarrer la tournée</button><button type="button" class="btn sm ghost" data-a="lvlist" data-c="${c.id}">${LV.open[c.id] ? '▲ Masquer' : '▼ Voir'} les arrêts</button>` : ''}
+      ${ed ? `<button type="button" class="btn sm ghost" data-a="lvcedit" data-c="${c.id}">✏️</button><button type="button" class="x" data-a="lvcdel" data-c="${c.id}" aria-label="Supprimer l'équipage">🗑️</button>` : ''}</div>`;
+    if (LV.open[c.id]) b += crewStops(e, L, c);
+    b += `</div>`; });
+  if (ed) {
+    const ins = insOf(e.id).filter(x => { const cr = e.creneaux.find(y => y.id === x.cr); return cr && cr.poste === 'livraison'; });
+    const used = new Set(crews.flatMap(c => c.membres || []));
+    const freeIns = ins.filter(x => !used.has(x.nom));
+    b += V.lvCrewForm ? crewForm(e, L, V.lvCrewForm === 'new' ? null : crews.find(c => c.id === V.lvCrewForm)) : `<div class="row" style="gap:6px">
+      ${freeIns.length ? `<button type="button" class="btn sm" data-a="lvcauto">👥 Créer les équipages (${freeIns.length} inscrit${freeIns.length > 1 ? 's' : ''} sans équipage)</button>` : ''}
+      <button type="button" class="btn sm ghost" data-a="lvcnew">＋ Équipage</button></div>
+      <p class="muted small">Capacité = nombre d'articles qui rentrent dans le véhicule (ex. 3 sapins dans une citadine, 15 dans un utilitaire). Un équipage peut faire plusieurs tours : il revient au départ recharger.</p>`;
+  }
+  b += `</section>`;
+  /* adresses */
+  b += `<section class="card"><span class="eyebrow">🏠 Adresses à livrer</span>`;
+  if (stops.length) b += `<p class="small">${stops.length} adresses · ${Q} articles${errs ? ` · <span class="pill need">${errs} introuvable${errs > 1 ? 's' : ''}</span>` : ''}${dout ? ` · <span class="pill">${dout} à vérifier</span>` : ''}</p>`;
+  if (ed) b += `<details ${stops.length ? '' : 'open'}><summary class="small"><b>📋 Importer une feuille</b> (copier-coller depuis Excel, CSV ou export HelloAsso)</summary>
+    <form id="f-import" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"><textarea name="t" rows="5" placeholder="Nom;Prénom;Adresse;Téléphone;Quantité;Détail;Consigne&#10;Martin;Julie;12 rue des Lilas 69250 Neuville-sur-Saône;06 12 34 56 78;1;Sapin 2 m;Code 1234"></textarea>
+    <label class="small"><input type="checkbox" name="rep"> Remplacer les adresses déjà importées</label><button class="btn sm pri" style="align-self:flex-start">Importer et localiser</button></form></details>
+    ${CTX === DEMO_CTX ? `<div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn sm ghost" data-a="lvdemo" data-n="100" data-c="10">🧪 Démo : 100 adresses, 10 équipages</button><button type="button" class="btn sm ghost" data-a="lvdemo" data-n="30" data-c="4">🧪 30 adresses, 4 équipages</button></div>` : ''}`;
+  const bad = stops.filter(s => s.geo === 'err' || s.geo === 'doute');
+  bad.slice(0, 12).forEach(s => { b += `<form class="f-fix row small" data-s="${s.id}" style="gap:6px;flex-wrap:nowrap;margin-top:4px"><span class="pill ${s.geo === 'err' ? 'need' : ''}">${s.geo === 'err' ? 'introuvable' : 'à vérifier'}</span><input name="adr" style="flex:1;min-width:0" value="${esc(s.adr)}"><button class="btn sm">OK</button></form>`; });
+  b += `</section>`;
+  /* calcul + carte */
+  if (stops.length && crews.length) {
+    b += `<section class="card"><span class="eyebrow">🧮 Tournées</span>
+      ${L.calc ? `<p class="small">Calculées ${new Date(L.calc.at).toLocaleString('fr-FR', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })} · ${L.calc.mode === 'route' ? 'temps de trajet routiers' : 'temps estimés à vol d\'oiseau × 1,35 (calcul routier indisponible)'} · ${STOP_MIN} min par arrêt</p>` : '<p class="small">Répartition automatique par secteurs, selon la place dans chaque véhicule, puis ordre des arrêts le plus court (sans allers-retours). Les adresses déplacées à la main restent à leur équipage.</p>'}
+      ${ed ? `<button type="button" class="btn pri" data-a="lvsolve" ${LV.busy ? 'disabled' : ''}>${L.calc ? '🔄 Recalculer les tournées' : '🧮 Calculer les tournées'}</button>` : ''}
+      ${Q > C ? `<p class="small">ℹ️ ${Q} articles pour ${C} places : certains équipages feront ${Math.ceil(Q / C)} tours (retour au départ pour recharger).</p>` : ''}
+      <div id="lv-map" class="lv-map"></div><div class="row small" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm ${V.lvFocus ? 'ghost' : 'pri'}" data-a="lvfocus" data-c="">Tous</button>${crews.map(c => `<button type="button" class="btn sm ${V.lvFocus === c.id ? 'pri' : 'ghost'}" data-a="lvfocus" data-c="${c.id}"><span class="dot" style="background:${c.color}"></span> ${esc(c.nom)}</button>`).join('')}</div></section>`;
+  }
+  b += `<section class="card"><span class="eyebrow">⚙️ GPS</span><div class="row" style="gap:6px">${['waze','gmaps','apple'].map(k => `<button type="button" class="btn sm ${gpsPref() === k ? 'pri' : 'ghost'}" data-a="lvgps" data-k="${k}">${gpsName(k)}</button>`).join('')}</div>
+    <label class="small"><input type="checkbox" data-a="lvauto" ${gpsAuto() ? 'checked' : ''}> Ouvrir le GPS vers l'adresse suivante dès que je touche « Livré »</label></section>`;
+  return b;
+}
+function crewStops(e, L, c){
+  let b = '<ol class="stops">'; const others = L.crews.filter(x => x.id !== c.id);
+  (c.trips || []).forEach((tr, k) => { if (c.trips.length > 1) b += `<li class="trip">Tour ${k + 1}${k < c.trips.length - 1 ? ' · retour au départ ensuite' : ''}</li>`;
+    tr.forEach(id => { const s = L.stops.find(x => x.id === id); if (!s) return;
+      b += `<li class="${s.st}"><span><b>${esc((s.prenom ? s.prenom + ' ' : '') + s.nom)}</b> · ${esc(s.detail || s.qty + ' article(s)')}<br><small>${esc(s.adr)}${s.note ? ' · ' + esc(s.note) : ''}${s.pin ? ' · 📌 déplacée à la main' : ''}</small></span>
+        ${CTX.canEdit && others.length ? `<select class="mini" data-a="lvmove" data-s="${s.id}" aria-label="Changer d'équipage"><option value="">↪︎</option>${others.map(o => `<option value="${o.id}">${esc(o.nom)}</option>`).join('')}</select>` : ''}</li>`; }); });
+  return b + '</ol>';
+}
+function crewForm(e, L, c){
+  const x = c || { nom: 'Équipage ' + (L.crews.length + 1), membres: [], veh: 'berline', cap: 8 };
+  const ins = insOf(e.id).filter(i => { const cr = e.creneaux.find(y => y.id === i.cr); return cr && cr.poste === 'livraison'; }).map(i => i.nom);
+  return `<form id="f-crew" data-c="${c ? c.id : ''}" class="crewf"><div class="grid2"><label class="f">Nom<input name="nom" maxlength="30" value="${esc(x.nom)}"></label>
+    <label class="f">Véhicule<select name="veh" data-a="lvveh">${VEH.map(v => `<option value="${v[0]}" data-cap="${v[2]}" ${v[0] === x.veh ? 'selected' : ''}>${v[1]}</option>`).join('')}</select></label></div>
+    <label class="f">Capacité (nombre d'articles)<input name="cap" type="number" min="1" max="60" value="${+x.cap}"></label>
+    <label class="f">Bénévoles (séparés par des virgules)<input name="membres" list="lv-ins" value="${esc((x.membres || []).join(', '))}" placeholder="ex. Lucie Moreau, Thomas Petit"></label><datalist id="lv-ins">${ins.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <div class="row" style="gap:6px"><button class="btn sm pri">${c ? 'Enregistrer' : 'Ajouter l\'équipage'}</button><button type="button" class="btn sm ghost" data-a="lvcx">Annuler</button></div></form>`;
+}
+
+/* ---------- carte (Leaflet) ---------- */
+function drawMap(e){
+  const el = document.getElementById('lv-map'); if (LV.map) { try { LV.map.remove(); } catch(er){} LV.map = null; }
+  if (!el || !window.L) { if (el) el.innerHTML = '<p class="muted small" style="padding:10px">Carte indisponible ici.</p>'; return; }
+  const D = livrGet(e); if (D.depot.lat == null) return;
+  const m = window.L.map(el, { scrollWheelZoom: false, zoomSnap: 0.25 }); LV.map = m;
+  window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(m);
+  const pts = [[D.depot.lat, D.depot.lon]];
+  window.L.marker([D.depot.lat, D.depot.lon], { icon: window.L.divIcon({ className: '', html: '<div class="lv-depot">🏁</div>', iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(m).bindPopup('Départ : ' + esc(D.depot.adr || e.depart.lieu));
+  LV.focusPts = [[D.depot.lat, D.depot.lon]];
+  D.crews.forEach(c => { const dim = V.lvFocus && V.lvFocus !== c.id; (c.trips || []).forEach(tr => { const line = [[D.depot.lat, D.depot.lon]];
+    tr.forEach((id, k) => { const s = D.stops.find(x => x.id === id); if (!s || s.lat == null) return; line.push([s.lat, s.lon]); pts.push([s.lat, s.lon]); if (!dim && V.lvFocus) LV.focusPts.push([s.lat, s.lon]);
+      window.L.marker([s.lat, s.lon], { icon: window.L.divIcon({ className: '', html: `<div class="lv-pin ${s.st}" style="background:${c.color};${dim ? 'opacity:.18' : ''}">${k + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(m)
+        .bindPopup(`<b>${esc(c.nom)}</b> · arrêt ${k + 1}<br>${esc((s.prenom ? s.prenom + ' ' : '') + s.nom)} · ${esc(s.detail || s.qty)}<br>${esc(s.adr)}`); });
+    window.L.polyline(line, { color: c.color, weight: dim ? 2 : 3, opacity: dim ? .15 : .8 }).addTo(m); }); });
+  D.stops.filter(s => s.lat != null && !s.crew).forEach(s => { pts.push([s.lat, s.lon]); window.L.circleMarker([s.lat, s.lon], { radius: 5, color: '#555' }).addTo(m); });
+  const fit = () => { try { m.invalidateSize(); m.fitBounds(LV.focusPts && LV.focusPts.length > 1 ? LV.focusPts : pts, { padding: [24, 24] }); } catch(er){} };
+  fit(); setTimeout(fit, 250);
+}
+
+/* ---------- mode conduite : « 🚀 Démarrer la tournée » ---------- */
+function driveState(L, c){
+  const trips = c.trips || [];
+  for (let k = 0; k < trips.length; k++) { const left = trips[k].map(id => L.stops.find(s => s.id === id)).filter(s => s && s.st === 'todo');
+    if (left.length) { if (k > (c.tripOk || 0)) return { k, reload: true }; return { k, stop: left[0], left: left.length, pos: trips[k].length - left.length + 1, tot: trips[k].length }; } }
+  return { end: true };
+}
+function viewDrive(e){
+  const L = livrGet(e), c = L.crews.find(x => x.id === V.lvCrew); if (!c) { V.view = 'event'; return viewEvent(e); }
+  const st = driveState(L, c), all = (c.trips || []).flat(), ok = all.filter(id => (L.stops.find(s => s.id === id) || {}).st !== 'todo').length;
+  let b = `<section class="drive-top" style="--cc:${c.color}"><b>${esc(c.nom)}</b><span>${esc((c.membres || []).join(', '))}</span><div class="prog"><i style="width:${all.length ? Math.round(ok / all.length * 100) : 0}%"></i></div><small>${ok}/${all.length} adresses${c.trips.length > 1 ? ' · tour ' + Math.min((st.k || 0) + 1, c.trips.length) + '/' + c.trips.length : ''}</small></section>`;
+  if (st.end) {
+    const ab = all.map(id => L.stops.find(s => s.id === id)).filter(s => s && s.st === 'abs');
+    b += `<section class="card drive-card"><h2>🏁 Tournée terminée</h2><p>Merci ! ${ok} adresse${ok > 1 ? 's' : ''} traitée${ok > 1 ? 's' : ''}.</p>${ab.length ? `<p><b>${ab.length} absent${ab.length > 1 ? 's' : ''}</b> : ${ab.map(s => esc(s.prenom + ' ' + s.nom)).join(', ')}. Le responsable les recontactera.</p>` : ''}
+      <a class="btn big" href="${esc(gpsUrl(L.depot))}" target="_blank" rel="noopener">🧭 Retour au départ</a><button type="button" class="btn ghost" data-a="lvquit">Fermer</button></section>`;
+    return b;
+  }
+  if (st.reload) {
+    const next = c.trips[st.k].map(id => L.stops.find(s => s.id === id)).filter(Boolean), q = next.reduce((s, x) => s + (+x.qty || 1), 0);
+    b += `<section class="card drive-card"><h2>🔄 Retour au départ</h2><p>Tour ${st.k} terminé. Recharge <b>${q} article${q > 1 ? 's' : ''}</b> pour le tour ${st.k + 1} (${next.length} adresses) :</p><p class="small">${esc(loadTxt(next))}</p>
+      <a class="btn big" href="${esc(gpsUrl(L.depot))}" target="_blank" rel="noopener">🧭 Aller au départ (${gpsName()})</a><button type="button" class="btn pri big" data-a="lvreload" data-c="${c.id}">✅ Rechargé, tour suivant</button></section>`;
+    return b;
+  }
+  const s = st.stop;
+  if (st.pos === 1 && !(c.started && c.started[st.k])) {
+    const tr = c.trips[st.k].map(id => L.stops.find(x => x.id === id)).filter(Boolean);
+    b += `<section class="card drive-card"><h2>📦 Chargement${c.trips.length > 1 ? ' · tour ' + (st.k + 1) : ''}</h2><p>${tr.length} adresses · <b>${tr.reduce((a, x) => a + (+x.qty || 1), 0)} articles</b></p><p class="small">${esc(loadTxt(tr))}</p>
+      <button type="button" class="btn pri big" data-a="lvstart" data-c="${c.id}" data-k="${st.k}">🚀 Départ : GPS vers la 1ʳᵉ adresse</button></section>`;
+  }
+  b += `<section class="card drive-card cur"><span class="eyebrow">Arrêt ${st.pos}/${st.tot}</span><h2>${esc((s.prenom ? s.prenom + ' ' : '') + s.nom)}</h2>
+    <p class="addr">${esc(s.adr)}</p><p><span class="pill gold">${esc(s.detail || s.qty + ' article(s)')}</span>${s.note ? ` <span class="pill">📝 ${esc(s.note)}</span>` : ''}</p>
+    <a class="btn big" href="${esc(gpsUrl(s))}" target="_blank" rel="noopener">🧭 Y aller avec ${gpsName()}</a>
+    <div class="grid2"><button type="button" class="btn pri big" data-a="lvdone" data-s="${s.id}" data-st="ok">✅ Livré</button><button type="button" class="btn big" data-a="lvdone" data-s="${s.id}" data-st="abs">🚪 Absent</button></div>
+    ${s.tel ? `<a class="btn ghost" href="tel:${esc(s.tel.replace(/\s/g, ''))}">📞 Appeler ${esc(s.prenom || s.nom)}</a>` : ''}</section>`;
+  const nx = c.trips[st.k].map(id => L.stops.find(x => x.id === id)).filter(x => x && x.st === 'todo').slice(1, 4);
+  if (nx.length) b += `<section class="card"><span class="eyebrow">Ensuite</span>${nx.map((x, i) => `<p class="small">${st.pos + i + 1}. ${esc((x.prenom ? x.prenom + ' ' : '') + x.nom)} · ${esc(x.adr)}</p>`).join('')}</section>`;
+  b += `<button type="button" class="btn ghost" data-a="lvquit">Quitter le mode tournée</button>`;
+  return b;
+}
+function loadTxt(list){ const m = {}; list.forEach(s => { const k = (s.detail || 'article').replace(/^\d+\s*×\s*/, ''); m[k] = (m[k] || 0) + (+s.qty || 1); }); return Object.entries(m).map(([k, n]) => n + ' × ' + k).join(' · '); }
+
+/* ---------- actions ---------- */
+async function livrClick(a, t, e){
+  if (!e) return false; const L = livrGet(e);
+  if (a === 'lvdemo') { demoData(e, L, +t.dataset.n, +t.dataset.c); await livrSave(e, L, `🧪 ${t.dataset.n} adresses fictives et ${t.dataset.c} équipages créés.`); return true; }
+  if (a === 'lvsolve') { if (await solve(e, L)) { LV.busy = ''; await livrSave(e, L, '🧮 Tournées calculées.'); } else { LV.busy = ''; render(); } return true; }
+  if (a === 'lvfocus') { V.lvFocus = t.dataset.c || null; render(); return true; }
+  if (a === 'lvlist') { LV.open[t.dataset.c] = !LV.open[t.dataset.c]; render(); return true; }
+  if (a === 'lvcnew') { V.lvCrewForm = 'new'; render(); return true; }
+  if (a === 'lvcedit') { V.lvCrewForm = t.dataset.c; render(); return true; }
+  if (a === 'lvcx') { V.lvCrewForm = null; render(); return true; }
+  if (a === 'lvcdel') { L.crews = L.crews.filter(c => c.id !== t.dataset.c); L.stops.forEach(s => { if (s.crew === t.dataset.c) { s.crew = null; s.pin = null; } }); L.calc = null; await livrSave(e, L, 'Équipage supprimé : recalcule les tournées.'); return true; }
+  if (a === 'lvcauto') { const ins = insOf(e.id).filter(x => { const c = e.creneaux.find(y => y.id === x.cr); return c && c.poste === 'livraison'; }); const used = new Set(L.crews.flatMap(c => c.membres || []));
+    ins.filter(x => !used.has(x.nom)).forEach(x => { const i = L.crews.length; L.crews.push({ id: uid(), nom: 'Équipage ' + (i + 1), membres: [x.nom], veh: 'berline', cap: 8, color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }); });
+    await livrSave(e, L, '👥 Équipages créés : règle le véhicule et la capacité de chacun.'); return true; }
+  if (a === 'lvgps') { try { localStorage.setItem('mvc-gps', t.dataset.k); } catch(er){} render(); return true; }
+  if (a === 'lvgo') { V.view = 'drive'; V.lvCrew = t.dataset.c; render(); scrollTo(0, 0); return true; }
+  if (a === 'lvquit') { V.view = 'event'; V.tab = 'livraison'; render(); return true; }
+  if (a === 'lvstart') { const c = L.crews.find(x => x.id === t.dataset.c); c.started = Object.assign({}, c.started, { [t.dataset.k]: Date.now() }); const s = driveState(L, c).stop; openGps(s); await livrSave(e, L); return true; }
+  if (a === 'lvreload') { const c = L.crews.find(x => x.id === t.dataset.c); c.tripOk = (c.tripOk || 0) + 1; await livrSave(e, L, 'Tour suivant.'); return true; }
+  if (a === 'lvdone') { const s = L.stops.find(x => x.id === t.dataset.s); if (!s) return true; s.st = t.dataset.st; s.at = Date.now(); s.by = CTX.me.nom;
+    const c = L.crews.find(x => x.id === V.lvCrew), nx = c ? driveState(L, c) : null;
+    if (gpsAuto() && nx && nx.stop) openGps(nx.stop);
+    await livrSave(e, L, s.st === 'ok' ? '✅ Livré.' + (nx && nx.stop && gpsAuto() ? ' GPS vers l\'adresse suivante.' : '') : '🚪 Noté absent.'); return true; }
+  return false;
+}
+async function livrChange(t, e){
+  if (!e) return false;
+  if (t.dataset.a === 'lvauto') { try { localStorage.setItem('mvc-gps-auto', t.checked ? '1' : '0'); } catch(er){} return true; }
+  if (t.dataset.a === 'lvveh') { const f = t.form; if (f && f.cap) f.cap.value = t.selectedOptions[0].dataset.cap; return true; }
+  if (t.dataset.a === 'lvmove' && t.value) { const L = livrGet(e), s = L.stops.find(x => x.id === t.dataset.s); const from = s.crew; s.crew = t.value; s.pin = t.value;
+    const okA = await solve(e, L, t.value); if (okA && from) await solve(e, L, from); LV.busy = ''; await livrSave(e, L, 'Adresse déplacée : les deux tournées sont réordonnées.'); return true; }
+  return false;
+}
+async function livrSubmit(f, e){
+  if (!e) return false; const L = livrGet(e), fd = new FormData(f), g = k => String(fd.get(k) || '').trim();
+  if (f.id === 'f-depot') { const q = g('adr') || e.depart.lieu; if (!q) return true; LV.busy = '📍 Localisation du départ…'; render(); const r = await geocode(q); LV.busy = '';
+    if (!r) { toast('Adresse de départ introuvable : précise la rue et la commune.'); render(); return true; } L.depot = { adr: q, lat: r.lat, lon: r.lon }; await livrSave(e, L, '📍 Départ localisé : ' + r.label); return true; }
+  if (f.id === 'f-import') { const add = parseSheet(g('t')); if (!add.length) { toast('Aucune adresse reconnue. Vérifie la feuille (une ligne par client).'); return true; }
+    L.stops = fd.get('rep') ? add : L.stops.concat(add); L.calc = null; LV.busy = `📍 Localisation de ${add.length} adresses…`; render();
+    await geocodeAll(e, L); LV.busy = ''; const bad = add.filter(s => s.geo === 'err').length; await livrSave(e, L, `📋 ${add.length} adresses importées${bad ? ', ' + bad + ' introuvable(s) à corriger' : ''}.`); return true; }
+  if (f.classList.contains('f-fix')) { const s = L.stops.find(x => x.id === f.dataset.s); if (!s) return true; s.adr = g('adr'); const r = await geocode(s.adr); if (r) { s.lat = r.lat; s.lon = r.lon; s.geo = 'ok'; } else s.geo = 'err'; await livrSave(e, L, r ? 'Adresse corrigée.' : 'Toujours introuvable.'); return true; }
+  if (f.id === 'f-crew') { const membres = g('membres').split(',').map(x => x.trim()).filter(Boolean), cap = Math.max(1, Math.min(60, +g('cap') || 1));
+    if (f.dataset.c) { const c = L.crews.find(x => x.id === f.dataset.c); Object.assign(c, { nom: g('nom') || c.nom, veh: g('veh'), cap, membres }); }
+    else { const i = L.crews.length; L.crews.push({ id: uid(), nom: g('nom') || 'Équipage ' + (i + 1), veh: g('veh'), cap, membres, color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }); }
+    V.lvCrewForm = null; await livrSave(e, L, 'Équipage enregistré.'); return true; }
+  return false;
+}
+
 function tabBilan(e){
   const ins = insOf(e.id), people = new Set(ins.map(x => x.uid)).size;
   const mins = ins.reduce((s,x) => { const c = e.creneaux.find(y => y.id === x.cr); if (!c) return s; const a = hm(c.de), z = hm(c.a); return s + (a != null && z != null && z > a ? z - a : 0); }, 0);
@@ -468,14 +825,15 @@ document.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-a]'); if (!t) return;
   const a = t.dataset.a;
   if (a === 'closesheet'){ if (ev.target !== t) return; V.sheet = null; renderSheet(); return; }
-  if (['role','kind','opt'].includes(a)) return;
-  if (a === 'back'){ V.delAsk = false; V.view = V.view === 'event' ? 'list' : 'home'; render(); scrollTo(0,0); return; }
+  if (['role','kind','opt','lvauto','lvveh','lvmove'].includes(a)) return;
+  if (a === 'back'){ V.delAsk = false; if (V.view === 'drive') { V.view = 'event'; V.tab = 'livraison'; render(); return; } V.view = V.view === 'event' ? 'list' : 'home'; render(); scrollTo(0,0); return; }
   if (a === 'openlist'){ V.view = 'list'; V.filter = 'up'; render(); return; }
   if (a === 'filter'){ V.filter = t.dataset.f; render(); return; }
   if (a === 'open'){ V.view = 'event'; V.id = t.dataset.id; V.tab = 'pres'; V.delAsk = false; render(); scrollTo(0,0); return; }
   if (a === 'tab'){ V.tab = t.dataset.t; V.delAsk = false; render(); return; }
   if (a === 'reset'){ CTX.reset(); V.view = 'home'; render(); toast('Données de départ rechargées.'); return; }
   const e = V.id ? evGet(V.id) : null;
+  if (a.startsWith('lv') && await livrClick(a, t, e)) return;
   if (a === 'new' && CTX.canEdit){ V.sheet = 'form'; V.sheetArg = null; renderSheet(); return; }
   if (a === 'edit' && CTX.canEdit){ V.sheet = 'form'; V.sheetArg = t.dataset.id; renderSheet(); return; }
   if (a === 'publish' && CTX.canEdit && e){ const d = Object.assign({}, e, { statut:'publie' }); delete d.id; await save('clubev/' + e.id, d, '📣 Publié : le club est prévenu.'); CTX.notify(`🎉 Nouvel événement du club : ${e.titre} le ${fmtShort(e.date)}.`); return; }
@@ -498,8 +856,9 @@ document.addEventListener('click', async ev => {
   if (a === 'delno'){ V.delAsk = false; render(); return; }
   if (a === 'delok' && CTX.canEdit && e){ for (const x of insOf(e.id)) { try { await CTX.del('clubins/' + x.id); } catch(er){} } V.delAsk = false; V.view = 'list'; await remove('clubev/' + e.id, 'Événement supprimé.'); return; }
 });
-document.addEventListener('change', ev => {
+document.addEventListener('change', async ev => {
   const t = ev.target;
+  if (t.dataset.a && t.dataset.a.startsWith('lv') && await livrChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a === 'role'){ setRole(t.value); if (V.filter === 'draft' && !CTX.canEdit) V.filter = 'up'; if (V.view === 'event' && !visible(evGet(V.id) || {})) V.view = 'list'; render(); return; }
   if (t.dataset.a === 'kind' && !V.sheetArg){ const def = KIND_DEF_TABS[t.value] || []; OPT_TABS.forEach(o => { const c = document.querySelector(`[name="tab_${o[0]}"]`); if (c) c.checked = def.includes(o[0]); }); }
   if (t.dataset.a === 'kind' || t.dataset.a === 'opt'){ const l = document.querySelector('[name="tab_livraison"]'), v = document.querySelector('[name="tab_vente"]');
@@ -511,6 +870,7 @@ document.addEventListener('submit', async ev => {
   const f = ev.target; ev.preventDefault();
   const fd = new FormData(f), g = k => String(fd.get(k) || '').trim();
   const e = V.id ? evGet(V.id) : null;
+  if (await livrSubmit(f, e)) return;
   if (f.id === 'f-ev' && CTX.canEdit){
     const id = f.dataset.id || uid(), old = f.dataset.id ? evGet(f.dataset.id) : null;
     const doc = migrate(Object.assign({}, old || {}, {
