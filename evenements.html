@@ -217,7 +217,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-16';
+const VERSION = 'evts-16b';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -473,12 +473,12 @@ function tabPres(e){
   const t = total(e), n = need(e);
   let b = `<section class="card"><span class="eyebrow">L'événement</span><p style="white-space:pre-wrap">${e.desc ? esc(e.desc) : '<span class="muted">Pas encore de description.</span>'}</p></section>`;
   b += `<section class="card"><span class="eyebrow">Quand et où</span><dl class="dl">
-    <dt>Responsable</dt><dd>👤 ${esc(memName(e.resp || e.by))}${memFn(e.resp || e.by) ? '<br><small class="muted">' + esc(memFn(e.resp || e.by)) + '</small>' : ''}${(e.coresp || []).length ? '<br><small class="muted">Co-responsables : ' + e.coresp.map(u => esc(memWho(u))).join(', ') + '</small>' : ''}</dd>
+    <dt>Responsable</dt><dd>👤 <b>${esc(memName(e.resp || e.by))}</b>${memFn(e.resp || e.by) ? '<br><span class="pill gold" style="margin-top:3px">' + esc(memFn(e.resp || e.by)) + '</span>' : ''}${(e.coresp || []).length ? '<br><small class="muted">Co-responsables : ' + e.coresp.map(u => esc(memWho(u))).join(', ') + '</small>' : ''}</dd>
     ${isSale(e) ? `<dt>Vente</dt><dd>🛒 ${esc(saleTxt(e))}</dd>${livOn(e) ? `<dt>Livraison</dt><dd>🚚 ${esc(livTxt(e) || 'jours à préciser')}</dd>` : ''}` : `<dt>Date</dt><dd>${esc(fmtLong(e.date))}${e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtLong(e.dateFin)) : ''}</dd>
     <dt>Horaires</dt><dd>${e.heure ? esc(e.heure) + (e.fin ? ' → ' + esc(e.fin) : '') : '—'}</dd>`}
     ${e.tabs.includes('vente') && !isSale(e) ? (() => { const S = venteGet(e); return (periodTxt(S) ? `<dt>Commandes</dt><dd>${esc(periodTxt(S))}</dd>` : '') + (S.slots.length ? `<dt>Créneaux</dt><dd>${S.slots.map(x => esc(slotTxt(x)) + (x.liv && S.modes.liv ? ' 🚚' : '') + (x.ret && S.modes.ret ? ' 🏠' : '')).join('<br>')}</dd>` : ''); })() : ''}
     ${isSale(e) && livOn(e) ? '' : `<dt>Lieu</dt><dd>${esc(e.lieu || '—')}</dd>`}</dl>
-    <div class="row">${e.lieu ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${mapsQ(e.lieu)}">🗺️ Google Maps</a><a class="btn sm ghost" target="_blank" rel="noopener" href="https://waze.com/ul?q=${mapsQ(e.lieu)}&navigate=yes">🚗 Waze</a>` : ''}
+    <div class="row">${e.lieu && !(isSale(e) && livOn(e)) ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${mapsQ(e.lieu)}">🗺️ Google Maps</a><a class="btn sm ghost" target="_blank" rel="noopener" href="https://waze.com/ul?q=${mapsQ(e.lieu)}&navigate=yes">🚗 Waze</a>` : ''}
     <button type="button" class="btn sm ghost" data-a="ics" data-id="${e.id}">📅 Ajouter à mon agenda</button>
     <button type="button" class="btn sm ghost" data-a="share" data-id="${e.id}">📤 Partager</button></div></section>`;
   if (t) b += `<section class="card"><span class="eyebrow">Bénévoles</span><p>${n ? `<b>Il manque ${n} bénévole${n>1?'s':''}</b> sur ${t} places.` : `✅ Toutes les places sont prises (${t}).`}</p>
@@ -2015,7 +2015,7 @@ function renderSheet(){
       <small class="muted">Visible des bénévoles seulement (onglet Bénévoles), pas des clients.</small></div>`; })()}
     <span class="eyebrow" style="margin-top:4px">Responsable</span>
     ${(() => { const M = CTX.members ? CTX.members() : [{ uid: CTX.me.uid, nom: CTX.me.nom }], r = e.resp || e.by || CTX.me.uid, co = e.coresp || [];
-      return `<label class="f">Responsable de l'événement<select name="resp">${M.map(m => `<option value="${m.uid}" ${m.uid === r ? 'selected' : ''}>${esc(m.nom)}${m.uid === CTX.me.uid ? ' (moi)' : ''}${memFn(m.uid) ? ' — ' + esc(memFn(m.uid)) : ''}</option>`).join('')}</select><small class="muted">Il gère l'événement et reçoit les alertes (bénévoles à placer, tournées, absents).</small></label>
+      return `<label class="f">Responsable de l'événement<select name="resp">${M.map(m => `<option value="${m.uid}" ${m.uid === r ? 'selected' : ''}>${esc(m.nom)}${m.uid === CTX.me.uid ? ' (moi)' : ''}${memFn(m.uid) ? ' — ' + esc(memFn(m.uid)) : ''}</option>`).join('')}</select><small class="resp-fn"><b>👤 ${esc(memWho(r))}</b></small><small class="muted">Il gère l'événement et reçoit les alertes (bénévoles à placer, tournées, absents).</small></label>
       <details ${co.length ? 'open' : ''}><summary class="small"><b>Co-responsables</b> (facultatif) ${co.length ? '· ' + co.length : ''}</summary><div class="row small" style="gap:10px;flex-wrap:wrap;margin-top:6px">${M.map(m => `<label><input type="checkbox" name="co_${m.uid}" ${co.includes(m.uid) ? 'checked' : ''}> ${esc(m.nom)}${memFn(m.uid) ? ` <small class="muted">(${esc(memFn(m.uid))})</small>` : ''}</label>`).join('')}</div><small class="muted">Mêmes droits que le responsable sur cet événement.</small></details>`; })()}
     <span class="eyebrow" style="margin-top:4px">Publication</span>
     <label class="opt-card"><input type="radio" name="statut" value="brouillon" ${e.statut === 'brouillon' ? 'checked' : ''}><span><b>Brouillon</b><small>Visible des responsables seulement</small></span></label>
@@ -2091,6 +2091,7 @@ const UNIT_GUESS = [[/sapin/, 'sapins'], [/brioche/, 'brioches'], [/chocolat/, '
 const unitGuess = t => { const x = String(t || '').toLowerCase(); const m = UNIT_GUESS.find(([r]) => r.test(x)); return m ? m[1] : ''; };
 document.addEventListener('input', ev => { const t = ev.target; if (t.name !== 'titre' || !t.form || t.form.id !== 'f-ev') return; const u = t.form.querySelector('[name=unite]'); if (!u || (u.value && !u.dataset.auto)) return;
   const g = unitGuess(t.value); u.value = g; u.dataset.auto = g ? '1' : ''; });
+document.addEventListener('change', ev => { const t = ev.target; if (t.name !== 'resp' || !t.form || t.form.id !== 'f-ev') return; const z = t.form.querySelector('.resp-fn'); if (z) z.innerHTML = '<b>👤 ' + esc(memWho(t.value)) + '</b>'; });
 document.addEventListener('input', ev => { const t = ev.target; if (t.name === 'unite' && t.form && t.form.id === 'f-ev') t.dataset.auto = ''; }, true);
 document.addEventListener('change', async ev => {
   const t = ev.target;
