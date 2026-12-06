@@ -170,6 +170,13 @@ img.sigmini{height:34px;border:1px solid var(--line);border-radius:6px;margin-to
 .bell{position:relative;background:none;border:0;font-size:1.25rem;cursor:pointer;padding:4px 6px}.bell i{position:absolute;top:-2px;right:-2px;background:#d4351c;color:#fff;font:700 .68rem/1 var(--body,sans-serif);font-style:normal;border-radius:9px;padding:2px 5px}
 .notifs p{margin:0;padding:6px 0;border-bottom:1px solid var(--line);font-size:.9rem}.notifs p small{display:block;color:var(--muted);font-size:.74rem}
 .gpsrow{display:flex;flex-direction:column;gap:4px}.gps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.gps3 .btn{justify-content:center;text-align:center;padding:10px 6px;font-size:.92rem}
+
+.pm-prev{width:100%;max-width:420px;align-self:center;border-radius:14px;box-shadow:0 3px 14px rgba(0,0,0,.18);background:#e8edf5;min-height:120px}
+hr.sep{border:0;border-top:1px solid var(--line);margin:6px 0;width:100%}
+.pm-ov{position:fixed;inset:0;background:rgba(5,14,35,.72);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+.pm-box{position:relative;width:min(440px,100%);max-height:94vh;overflow:auto;background:#fff;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.pm-box img{width:100%;border-radius:12px;display:block}.pm-x{position:absolute;top:18px;right:18px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:1.1rem;cursor:pointer}
+.pm-hide{align-self:center;font-size:.85rem;text-decoration:underline;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -188,7 +195,7 @@ img.sigmini{height:34px;border:1px solid var(--line);border-radius:6px;margin-to
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-05b';
+const VERSION = 'evts-06';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -286,10 +293,11 @@ function seed(){
   put('loto',0,'u-m2'); put('loto',0,'u-m7'); put('loto',1,'u-m4'); put('loto',1,'u-m5'); put('loto',1,'u-m6'); put('loto',2,'u-m3');
   put('tournoi',0,'u-m3'); put('tournoi',0,'u-m7'); put('tournoi',2,'u-m2');
   put('ag',0,'u-m5'); put('ag',0,'u-m6'); put('ag',0,'u-resp');
-  return { clubev: ev, clubins: ins };
+  const vente = { sapins: { articles: [{ id:'a1', nom:'Sapin Nordmann 1 m', prix:20, stock:80 }, { id:'a2', nom:'Sapin Nordmann 1,20 m', prix:30, stock:80 }, { id:'a3', nom:'Sapin Nordmann 1,50 m', prix:35, stock:120 }, { id:'a4', nom:'Sapin Nordmann 2 m', prix:45, stock:60 }, { id:'a5', nom:'Pied en bois', prix:6, stock:0, place:false }], modes:{ liv:true, ret:true }, fin: ny + '-11-28', orders: [] } };
+  return { clubev: ev, clubins: ins, clubvente: vente };
 }
 const DEMO_CTX = {
-  club: { nom:'FC Démo' },
+  club: { nom:'FC Démo', court:'FCD' },
   me: { uid:'u-resp', nom:'Claire Martin' },
   canEdit: true,                         /* droit MVC « clubev » ou propriétaire */
   list(col){ const d = load()[col] || {}; return Object.keys(d).map(id => Object.assign({ id }, d[id])); },
@@ -344,6 +352,7 @@ function render(){
     <main>${bellPanel()}${body}</main>`;
   renderSheet();
   sigInit(); qrInit(); vtQrInit();
+  { const pv = document.getElementById('pm-prev'); if (pv && !pv.getAttribute('src') && V.id) promoRefresh(evGet(V.id)); }
   if (V.view === 'event' && V.tab === 'livraison' && document.getElementById('lv-map')) setTimeout(() => drawMap(evGet(V.id)), 30); else if (LV.map) { try { LV.map.remove(); } catch(er){} LV.map = null; }
 }
 
@@ -468,6 +477,7 @@ function tabVente(e){
     <div class="row" style="gap:6px"><button type="button" class="btn sm pri" data-a="vtshop">🛍️ Ouvrir la boutique</button>${ed ? '<button type="button" class="btn sm ghost" data-a="vtlink">📤 Lien et QR code</button>' : ''}</div>
     ${VT.link ? `<div class="sharebox"><div id="vt-qr" class="qr"></div><span class="small">${esc(VT.link)}</span><div class="row" style="gap:6px"><button type="button" class="btn sm ghost" data-a="vtcp">Copier</button><a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('🛒 ' + e.titre + ' : commandez ici ' + VT.link)}">WhatsApp</a><button class="x" data-a="vtlinkx">✕</button></div>
       <span class="small muted">Dans cette démo, les commandes restent sur le téléphone qui les passe. Une fois le module branché dans l'appli, elles arrivent ici pour tout le monde.</span></div>` : ''}</section>`;
+  b += promoCard(e);
   /* articles */
   b += `<section class="card"><span class="eyebrow">📦 Articles</span>`;
   if (!S.articles.length) b += `<p class="muted small">Aucun article. ${ed ? 'Ajoute par exemple « Sapin Nordmann 1,50 m » à 35 €.' : ''}</p>`;
@@ -550,7 +560,7 @@ async function venteClick(a, t, e){
     await livrSave(e, L, `🚚 ${add} livraison${add > 1 ? 's' : ''} ajoutée${add > 1 ? 's' : ''}${upd ? ', ' + upd + ' mise(s) à jour' : ''}. Calcule les tournées.`); return true; }
   if (a === 'vtdemo' && CTX.canEdit) { if (!S.articles.length) S.articles = [{ id: uid(), nom: 'Sapin Nordmann 1,50 m', prix: 35, stock: 120 }, { id: uid(), nom: 'Sapin Nordmann 2 m', prix: 45, stock: 60 }, { id: uid(), nom: 'Pied en bois', prix: 6, stock: 0, place: false }];
     let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }, pk = A => A[Math.floor(rnd() * A.length)];
-    for (let i = 0; i < 40; i++) { const liv = rnd() < 0.75, l = [{ a: S.articles[rnd() < 0.65 ? 0 : 1].id, q: rnd() < 0.9 ? 1 : 2 }]; if (rnd() < 0.3) l.push({ a: S.articles[2].id, q: 1 });
+    for (let i = 0; i < 40; i++) { const liv = rnd() < 0.75, big = S.articles.filter(a => a.place !== false), l = [{ a: big[Math.floor(rnd() * big.length)].id, q: rnd() < 0.9 ? 1 : 2 }]; { const pied = S.articles.find(a => a.place === false); if (pied && rnd() < 0.3) l.push({ a: pied.id, q: 1 }); }
       S.orders.push({ id: uid(), num: i + 1, prenom: pk(PRENOMS), nom: pk(NOMS), adr: liv ? (1 + Math.floor(rnd() * 80)) + ' ' + pk(RUES) + ', ' + pk(VILLES) : '', tel: '06 ' + [0, 0, 0, 0].map(() => pad(Math.floor(rnd() * 100))).join(' '), email: '', lignes: l, mode: liv ? 'liv' : 'ret', note: rnd() < 0.12 ? 'Code portail 1' + Math.floor(rnd() * 900 + 100) : '', news: rnd() < 0.4, rgpd: true, pay: rnd() < 0.8 ? 'factice' : 'place', paid: rnd() < 0.8, at: Date.now() - Math.floor(rnd() * 9e8), src: 'boutique' }); }
     await venteSave(e, S, '🧪 3 articles et 40 commandes fictives créés.'); return true; }
   return false;
@@ -1142,6 +1152,167 @@ async function pairSubmit(f, e){
   return false;
 }
 
+/* =====================================================================
+   🖼️ Affiche automatique de l'événement (evts-06)
+   makePoster({ img, tpl, club{nom, c1, c2, logo}, e, S, unit, url }) → canvas 1080 × 1350 (format 4:5)
+   ===================================================================== */
+const POSTER_TPL = [['fete', '🎉 Fête'], ['epure', '📰 Épuré'], ['prix', '💶 Grand prix']];
+function pRound(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function pCover(g, img, x, y, w, h, enhance){ if (!img) { g.fillStyle = '#123'; g.fillRect(x, y, w, h); return; } const s = Math.max(w / img.width, h / img.height), iw = img.width * s, ih = img.height * s;
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); if (enhance !== false) g.filter = 'brightness(1.06) contrast(1.12) saturate(1.22)'; g.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); g.restore(); }
+function pFit(g, txt, maxW, size, weight, family){ let s = size; do { g.font = `${weight} ${s}px ${family}`; if (g.measureText(txt).width <= maxW) break; s -= 2; } while (s > 14); return s; }
+function pWrap(g, txt, maxW){ const w = String(txt).split(/\s+/), out = []; let l = ''; w.forEach(x => { const t = l ? l + ' ' + x : x; if (g.measureText(t).width > maxW && l) { out.push(l); l = x; } else l = t; }); if (l) out.push(l); return out; }
+function pQR(url, size){ if (!window.QRCode || !url) return null; const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(box);
+  try { new window.QRCode(box, { text: url, width: size, height: size, correctLevel: window.QRCode.CorrectLevel.M }); const c = box.querySelector('canvas'); document.body.removeChild(box); return c; } catch(er){ document.body.removeChild(box); return null; } }
+function pPrice(n){ return (Math.round(n * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0 }) + ' €'; }
+function pInfo(e, S){
+  const L = [];
+  if (S.fin) L.push('Commandez avant le ' + fmtShort(S.fin).replace(/ \d{4}$/, ''));
+  if (S.modes.liv && S.modes.ret) L.push('Livraison à domicile ou retrait'); else if (S.modes.liv) L.push('Livraison à domicile'); else L.push('Retrait sur place');
+  L.push((S.modes.liv ? 'Le ' : 'Le ') + fmtLong(e.date).replace(/ \d{4}$/, ''));
+  return L;
+}
+function pLogo(g, club, x, y, r){ g.save(); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
+  if (club.logoImg) { g.clip(); g.drawImage(club.logoImg, x - r * .8, y - r * .8, r * 1.6, r * 1.6); }
+  else { g.fillStyle = club.c1; g.font = `800 ${r * .78}px 'Barlow Condensed', 'Arial Narrow', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((club.court || club.nom.split(/\s+/).map(w => w[0]).join('')).slice(0, 4).toUpperCase(), x, y + 2); }
+  g.restore(); }
+function makePoster(o){
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  const C = "'Barlow Condensed', 'Arial Narrow', sans-serif", B = "'Barlow', Arial, sans-serif", c1 = o.club.c1 || '#0a2a6e', c2 = o.club.c2 || '#d4af37';
+  const arts = (o.S.articles || []).filter(a => a.place !== false || o.S.articles.length < 5).slice(0, 6), info = pInfo(o.e, o.S), title = (o.title || o.e.titre || '').replace(/\s+20\d\d$/, '');
+  const qr = pQR(o.url, 260);
+  g.textBaseline = 'alphabetic';
+  if (o.tpl === 'epure') {
+    g.fillStyle = '#f6f4ef'; g.fillRect(0, 0, W, H);
+    g.save(); pRound(g, 40, 40, W - 80, 720, 36); g.clip(); pCover(g, o.img, 40, 40, W - 80, 720, o.enhance); g.restore();
+    pLogo(g, o.club, 120, 120, 50);
+    g.fillStyle = c2; pRound(g, 760, 700, 260, 64, 32); g.fill(); g.fillStyle = c1; g.font = `700 30px ${B}`; g.textAlign = 'center'; g.fillText(fmtShort(o.e.date).replace(/ \d{4}$/, ''), 890, 743);
+    g.textAlign = 'left'; g.fillStyle = c1; const ts = pFit(g, title.toUpperCase(), W - 120, 96, 800, C); g.fillText(title.toUpperCase(), 60, 870);
+    g.fillStyle = '#5a6375'; g.font = `600 30px ${B}`; g.fillText(o.club.nom, 62, 912);
+    let y = 975; arts.forEach((a, i) => { const x = 60, yy = y + i * 54, w = qr ? W - 120 - 300 : W - 120;
+      g.fillStyle = '#1b2333'; const s = pFit(g, a.nom, w - 150, 34, 600, B); g.fillText(a.nom, x, yy); g.fillStyle = c1; g.font = `800 40px ${C}`; g.textAlign = 'right'; g.fillText(pPrice(a.prix), x + w, yy); g.textAlign = 'left';
+      g.strokeStyle = '#d5d9e2'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, yy + 18); g.lineTo(x + w, yy + 18); g.stroke(); });
+    const ib = 975 + Math.min(arts.length, 6) * 54 + 30; g.fillStyle = '#5a6375'; g.font = `600 28px ${B}`; info.forEach((t, i) => g.fillText('• ' + t, 60, ib + i * 40));
+    if (qr) { g.fillStyle = '#fff'; pRound(g, W - 300, H - 330, 250, 250, 20); g.fill(); g.drawImage(qr, W - 285, H - 315, 220, 220); g.fillStyle = c1; g.font = `700 24px ${B}`; g.textAlign = 'center'; g.fillText('Commandez ici', W - 175, H - 50); g.textAlign = 'left'; }
+    return cv;
+  }
+  /* fête et grand prix : photo plein cadre */
+  pCover(g, o.img, 0, 0, W, H, o.enhance);
+  const grd = g.createLinearGradient(0, o.tpl === 'prix' ? 0 : H * 0.28, 0, H); grd.addColorStop(0, 'rgba(5,14,35,' + (o.tpl === 'prix' ? 0.35 : 0) + ')'); grd.addColorStop(0.45, 'rgba(5,14,35,.72)'); grd.addColorStop(1, 'rgba(5,14,35,.94)'); g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  pLogo(g, o.club, 100, 100, 54); g.fillStyle = '#fff'; g.font = `700 32px ${B}`; g.textAlign = 'left'; g.fillText(o.club.nom, 172, 112);
+  if (o.tpl === 'prix') {
+    const min = Math.min(...arts.map(a => +a.prix || 0)); g.save(); g.translate(W - 210, 300); g.rotate(-0.12); g.fillStyle = c2; g.beginPath(); for (let k = 0; k < 24; k++) { const r = k % 2 ? 150 : 170, an = k * Math.PI / 12; g.lineTo(Math.cos(an) * r, Math.sin(an) * r); } g.closePath(); g.fill();
+    g.fillStyle = c1; g.textAlign = 'center'; g.font = `700 40px ${B}`; g.fillText('dès', 0, -40); g.font = `800 110px ${C}`; g.fillText(pPrice(min), 0, 60); g.restore();
+    g.textAlign = 'left'; g.fillStyle = '#fff'; const ts = pFit(g, title.toUpperCase(), W - 120, 150, 800, C); const lines = ts < 96 ? pWrap(g, title.toUpperCase(), W - 120) : [title.toUpperCase()];
+    g.font = `800 ${Math.max(ts, 96)}px ${C}`; const L2 = pWrap(g, title.toUpperCase(), W - 120); L2.slice(0, 2).forEach((l, i) => g.fillText(l, 60, 700 + i * 120 - (L2.length > 1 ? 60 : 0)));
+    let y = 820; arts.forEach((a, i) => { g.fillStyle = 'rgba(255,255,255,.12)'; pRound(g, 60, y + i * 76 - 50, W - (qr ? 380 : 120), 64, 16); g.fill(); g.fillStyle = '#fff'; g.font = `600 34px ${B}`; g.fillText(a.nom, 86, y + i * 76 - 6); g.fillStyle = c2; g.font = `800 44px ${C}`; g.textAlign = 'right'; g.fillText(pPrice(a.prix), W - (qr ? 340 : 86), y + i * 76 - 4); g.textAlign = 'left'; });
+    g.fillStyle = c2; g.fillRect(0, H - 110, W, 110); g.fillStyle = c1; g.font = `700 32px ${B}`; g.fillText(info.slice(0, 2).join('  ·  '), 50, H - 44, W - 100);
+    if (qr) { g.fillStyle = '#fff'; pRound(g, W - 300, H - 400, 250, 250, 20); g.fill(); g.drawImage(qr, W - 285, H - 385, 220, 220); }
+    return cv;
+  }
+  /* fête */
+  g.fillStyle = c2; g.font = `800 34px ${C}`; g.fillText('★  ' + (o.kicker || 'GRANDE VENTE DU CLUB') + '  ★', 60, 640);
+  g.fillStyle = '#fff'; const ts = pFit(g, title.toUpperCase(), W - 120, 130, 800, C); g.fillText(title.toUpperCase(), 60, 640 + ts * .95);
+  const cardY = 640 + ts + 40, cardH = Math.max(150, arts.length * 62 + 40), cw = W - 120 - (qr ? 0 : 0);
+  g.fillStyle = 'rgba(255,255,255,.95)'; pRound(g, 60, cardY, cw, cardH, 28); g.fill();
+  arts.forEach((a, i) => { const yy = cardY + 58 + i * 62; g.fillStyle = '#1b2333'; pFit(g, a.nom, cw - 260, 36, 600, B); g.fillText(a.nom, 96, yy);
+    g.fillStyle = c1; g.font = `800 46px ${C}`; g.textAlign = 'right'; g.fillText(pPrice(a.prix), 60 + cw - 36, yy + 2); g.textAlign = 'left';
+    if (i < arts.length - 1) { g.strokeStyle = '#e3e6ee'; g.lineWidth = 2; g.setLineDash([6, 8]); g.beginPath(); g.moveTo(96, yy + 22); g.lineTo(60 + cw - 36, yy + 22); g.stroke(); g.setLineDash([]); } });
+  const by = Math.max(cardY + cardH + 30, H - 230); g.fillStyle = c2; pRound(g, 60, by, W - 120 - (qr ? 270 : 0), 170, 24); g.fill();
+  g.fillStyle = c1; g.font = `800 44px ${C}`; g.fillText('COMMANDEZ SUR L\'APPLI', 92, by + 62); g.font = `600 27px ${B}`; info.slice(0, 2).forEach((t, i) => g.fillText(t, 92, by + 104 + i * 36, W - 220 - (qr ? 270 : 0)));
+  if (qr) { g.fillStyle = '#fff'; pRound(g, W - 300, by, 240, 240 > 170 ? 170 : 240, 20); g.fill(); g.drawImage(qr, W - 280, by + 10, 150, 150); g.fillStyle = c1; g.font = `700 22px ${B}`; g.save(); g.translate(W - 88, by + 85); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('SCANNEZ', 0, 0); g.restore(); }
+  return cv;
+}
+
+/* =====================================================================
+   📣 Affiche et mise en avant de l'événement (evts-06)
+   clubpromo/{idÉvénement} = { photo (dataURL), tpl, kicker, on, from, to, freq ('jour'|'toujours'|'once'), btn, views, clicks }
+   ===================================================================== */
+const PM = { url: {}, busy: false, shown: false };
+const promoGet = e => { const d = CTX.get('clubpromo', e.id) || {}; return { photo: d.photo || '', tpl: d.tpl || 'fete', kicker: d.kicker || 'GRANDE VENTE DU CLUB', on: !!d.on, from: d.from || '', to: d.to || '', freq: d.freq || 'jour', btn: d.btn || 'Je commande', views: d.views || 0, clicks: d.clicks || 0 }; };
+async function promoSave(e, P, msg){ await save('clubpromo/' + e.id, P, msg); }
+const shopUrl = e => location.origin + location.pathname + '#shop=' + e.id;
+const clubLook = () => { const cs = getComputedStyle(document.documentElement); return { nom: CTX.club.nom, court: CTX.club.court || '', c1: CTX.club.c1 || cs.getPropertyValue('--navy').trim() || '#0a2a6e', c2: CTX.club.c2 || cs.getPropertyValue('--gold').trim() || '#d4af37', logo: CTX.club.logo || '' }; };
+const loadImg = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+async function posterFor(e, tpl){
+  const P = promoGet(e), S = venteGet(e), club = clubLook();
+  try { await Promise.all([document.fonts.load("800 40px 'Barlow Condensed'"), document.fonts.load("700 40px 'Barlow Condensed'"), document.fonts.load("600 20px 'Barlow'"), document.fonts.load("700 20px 'Barlow'")]); } catch(er){}
+  const img = await loadImg(P.photo); if (club.logo) club.logoImg = await loadImg(club.logo);
+  return makePoster({ img, tpl: tpl || P.tpl, club, e, S, url: shopUrl(e), kicker: P.kicker });
+}
+async function promoRefresh(e){ const cv = await posterFor(e); PM.url[e.id] = cv.toDataURL('image/jpeg', 0.88); const el = document.getElementById('pm-prev'); if (el) el.src = PM.url[e.id]; }
+function shrinkPhoto(file){ return new Promise(res => { const r = new FileReader(); r.onload = () => { const i = new Image(); i.onload = () => { const m = 1400, s = Math.min(1, m / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * s); c.height = Math.round(i.height * s); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.8)); }; i.onerror = () => res(''); i.src = r.result; }; r.onerror = () => res(''); r.readAsDataURL(file); }); }
+
+/* ---------- carte dans l'onglet Vente (organisateur) ---------- */
+function promoCard(e){
+  if (!CTX.canEdit) return '';
+  const P = promoGet(e), S = venteGet(e), active = promoActive(e, P);
+  let b = `<section class="card"><span class="eyebrow">📣 Affiche et mise en avant</span>
+    <p class="small">Prends ou choisis une photo : l'appli l'embellit et crée l'affiche avec les articles, les prix, les dates et un QR code vers la boutique.</p>
+    <label class="btn sm ${P.photo ? 'ghost' : 'pri'}" style="align-self:flex-start">📷 ${P.photo ? 'Changer la photo' : 'Prendre ou choisir une photo'}<input type="file" accept="image/*" data-a="pmphoto" hidden></label>
+    ${S.articles.length ? '' : '<p class="small muted">Ajoute d\'abord tes articles (ci-dessous) : leurs prix s\'affichent sur l\'affiche.</p>'}
+    <div class="seg">${POSTER_TPL.map(([k, l]) => `<button type="button" class="${P.tpl === k ? 'on' : ''}" data-a="pmtpl" data-k="${k}">${l}</button>`).join('')}</div>
+    <label class="f">Phrase d'accroche<input data-a="pmkick" maxlength="40" value="${esc(P.kicker)}"></label>
+    <img id="pm-prev" class="pm-prev" alt="Aperçu de l'affiche" src="${esc(PM.url[e.id] || '')}">
+    <div class="row" style="gap:6px"><button type="button" class="btn sm" data-a="pmshare">📤 Partager</button><button type="button" class="btn sm ghost" data-a="pmdl">⬇️ Télécharger</button><button type="button" class="btn sm ghost" data-a="pmprint">🖨️ Imprimer</button></div>
+    <hr class="sep"><span class="eyebrow">Pop-up à l'ouverture de l'appli</span>
+    <label class="opt-card"><input type="checkbox" data-a="pmon" ${P.on ? 'checked' : ''}><span><b>📣 Mettre en avant</b><small>${active ? '🟢 Affiché en ce moment aux membres' : P.on ? '🟡 Activé, hors des dates choisies' : 'Le pop-up montre l\'affiche avec un bouton vers la boutique'}</small></span></label>
+    <div class="grid2"><label class="f">Du<input type="date" data-a="pmfrom" value="${esc(P.from)}"></label><label class="f">Au${S.fin ? ' (fin des commandes par défaut)' : ''}<input type="date" data-a="pmto" value="${esc(P.to || S.fin)}"></label></div>
+    <div class="grid2"><label class="f">Fréquence<select data-a="pmfreq">${[['jour', 'Une fois par jour'], ['toujours', 'À chaque ouverture'], ['once', 'Une seule fois']].map(([k, l]) => `<option value="${k}" ${P.freq === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="f">Texte du bouton<input data-a="pmbtn" maxlength="24" value="${esc(P.btn)}"></label></div>
+    <div class="row" style="gap:6px;align-items:center"><button type="button" class="btn sm ghost" data-a="pmtest">👁️ Aperçu du pop-up</button><span class="small muted">👀 ${P.views} vue${P.views > 1 ? 's' : ''} · 👉 ${P.clicks} clic${P.clicks > 1 ? 's' : ''} vers la boutique</span></div>
+    <p class="small muted">Ce n'est pas une publicité d'un partenaire : c'est la promotion du club. Chaque membre peut fermer le pop-up ou demander à ne plus le voir. Il ne s'affiche plus pour ceux qui ont déjà commandé.</p></section>`;
+  return b;
+}
+function promoActive(e, P){ if (!P.on) return false; const t = todayStr(), S = venteGet(e), to = P.to || S.fin || e.date; return (!P.from || P.from <= t) && (!to || to >= t) && (e.dateFin || e.date) >= t; }
+
+/* ---------- le pop-up ---------- */
+function promoPick(){
+  const today = todayStr(), cand = evAll().filter(e => e.statut === 'publie' && promoActive(e, promoGet(e))).sort((a, b) => a.date.localeCompare(b.date));
+  for (const e of cand) { const P = promoGet(e); let st = {}; try { st = JSON.parse(localStorage.getItem('mvc-promo-' + e.id) || '{}'); } catch(er){}
+    if (st.hide) continue; if (P.freq === 'once' && st.last) continue; if (P.freq === 'jour' && st.last === today) continue;
+    const S = venteGet(e); if (S.orders.some(o => o.uid === CTX.me.uid || (o.prenom + ' ' + o.nom).toLowerCase() === CTX.me.nom.toLowerCase())) continue;
+    return e; }
+  return null;
+}
+async function promoShow(e, test){
+  const P = promoGet(e); if (!PM.url[e.id]) { const cv = await posterFor(e); PM.url[e.id] = cv.toDataURL('image/jpeg', 0.88); }
+  const root = document.getElementById('promo-root') || Object.assign(document.body.appendChild(document.createElement('div')), { id: 'promo-root' });
+  root.innerHTML = `<div class="pm-ov" data-a="pmclose"><div class="pm-box"><button type="button" class="pm-x" data-a="pmclose" aria-label="Fermer">✕</button><img src="${PM.url[e.id]}" alt="${esc(e.titre)}">
+    <button type="button" class="btn pri big" data-a="pmgo" data-id="${e.id}" data-test="${test ? 1 : ''}">${esc(P.btn)} →</button>${test ? '<p class="small" style="text-align:center;margin:0">Aperçu : rien n\'est compté.</p>' : `<button type="button" class="x pm-hide" data-a="pmhide" data-id="${e.id}">Ne plus me le montrer</button>`}</div></div>`;
+  if (!test) { try { const k = 'mvc-promo-' + e.id, st = JSON.parse(localStorage.getItem(k) || '{}'); st.last = todayStr(); localStorage.setItem(k, JSON.stringify(st)); } catch(er){} P.views++; await CTX.set('clubpromo/' + e.id, P); }
+}
+async function promoBoot(){ if (PM.shown || V.shopOnly || V.view === 'drive') return; PM.shown = true; const e = promoPick(); if (e) setTimeout(() => promoShow(e), 600); }
+
+/* ---------- actions ---------- */
+async function promoClick(a, t, e){
+  if (a === 'pmclose') { const r = document.getElementById('promo-root'); if (r) r.innerHTML = ''; return true; }
+  if (a === 'pmgo') { const id = t.dataset.id, x = evGet(id); const r = document.getElementById('promo-root'); if (r) r.innerHTML = ''; if (!x) return true;
+    if (!t.dataset.test) { const P = promoGet(x); P.clicks++; await CTX.set('clubpromo/' + id, P); }
+    V.view = 'shop'; V.id = id; VT.step = 'form'; VT.cart = {}; render(); scrollTo(0, 0); return true; }
+  if (a === 'pmhide') { try { const k = 'mvc-promo-' + t.dataset.id, st = JSON.parse(localStorage.getItem(k) || '{}'); st.hide = 1; localStorage.setItem(k, JSON.stringify(st)); } catch(er){} const r = document.getElementById('promo-root'); if (r) r.innerHTML = ''; toast('D\'accord, il ne s\'affichera plus.'); return true; }
+  if (!e) return false; const P = promoGet(e);
+  if (a === 'pmtpl') { P.tpl = t.dataset.k; await promoSave(e, P); await promoRefresh(e); return true; }
+  if (a === 'pmtest') { await promoShow(e, true); return true; }
+  if (a === 'pmshare' || a === 'pmdl' || a === 'pmprint') { if (!PM.url[e.id]) await promoRefresh(e); const url = PM.url[e.id], name = (e.titre || 'affiche').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.jpg';
+    if (a === 'pmshare') { try { const blob = await (await fetch(url)).blob(), f = new File([blob], name, { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: e.titre, text: '🛒 ' + e.titre + ' : ' + shopUrl(e) }); return true; } } catch(er){ if (er && er.name === 'AbortError') return true; }
+      await copy('🛒 ' + e.titre + ' : commandez ici ' + shopUrl(e), 'Partage d\'image indisponible ici : texte et lien copiés. Télécharge l\'affiche pour l\'envoyer.'); return true; }
+    if (a === 'pmdl') { const l = document.createElement('a'); l.href = url; l.download = name; document.body.appendChild(l); l.click(); l.remove(); return true; }
+    const w = window.open('', '_blank'); if (w) { w.document.write(`<title>${esc(e.titre)}</title><style>@page{size:A4;margin:10mm}body{margin:0;display:flex;justify-content:center}img{max-width:100%;max-height:277mm}</style><img src="${url}" onload="setTimeout(()=>print(),300)">`); w.document.close(); } else toast('Autorise les fenêtres pour imprimer.'); return true; }
+  return false;
+}
+async function promoChange(t, e){
+  if (!e) return false; const P = promoGet(e), k = t.dataset.a;
+  if (k === 'pmphoto') { const f = t.files && t.files[0]; if (!f) return true; LV.busy = ''; toast('📷 Photo en cours d\'embellissement…'); const d = await shrinkPhoto(f); if (!d) { toast('Photo illisible.'); return true; }
+    P.photo = d; try { await CTX.set('clubpromo/' + e.id, P); } catch(er){ toast('Photo trop lourde pour la démo : essaie une image plus petite.'); return true; } PM.url[e.id] = ''; render(); await promoRefresh(e); toast('🖼️ Affiche créée.'); return true; }
+  if (k === 'pmkick') { P.kicker = t.value.slice(0, 40); await CTX.set('clubpromo/' + e.id, P); await promoRefresh(e); return true; }
+  if (k === 'pmon') { P.on = t.checked; if (P.on && !P.to) P.to = venteGet(e).fin || ''; await promoSave(e, P, P.on ? '📣 Pop-up activé : il s\'affichera à l\'ouverture de l\'appli.' : 'Pop-up désactivé.'); return true; }
+  if (k === 'pmfrom' || k === 'pmto') { P[k === 'pmfrom' ? 'from' : 'to'] = t.value; await promoSave(e, P); return true; }
+  if (k === 'pmfreq') { P.freq = t.value; await promoSave(e, P); return true; }
+  if (k === 'pmbtn') { P.btn = t.value.slice(0, 24) || 'Je commande'; await promoSave(e, P); return true; }
+  return false;
+}
+
 function tabBilan(e){
   const ins = insOf(e.id), people = new Set(ins.map(x => x.uid)).size;
   const mins = ins.reduce((s,x) => { const c = e.creneaux.find(y => y.id === x.cr); if (!c) return s; const a = hm(c.de), z = hm(c.a); return s + (a != null && z != null && z > a ? z - a : 0); }, 0);
@@ -1204,8 +1375,10 @@ document.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-a]'); if (!t) return;
   const a = t.dataset.a;
   if (a === 'closesheet'){ if (ev.target !== t) return; V.sheet = null; renderSheet(); return; }
-  if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin','prveh','prforce'].includes(a)) return;
+  if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin','prveh','prforce','pmphoto','pmkick','pmon','pmfrom','pmto','pmfreq','pmbtn'].includes(a)) return;
   if (a === 'back'){ V.delAsk = false; if (V.view === 'drive') { V.view = 'event'; V.tab = 'livraison'; render(); return; } if (V.view === 'shop') { V.view = 'event'; V.tab = 'vente'; render(); return; } V.view = V.view === 'event' ? 'list' : 'home'; render(); scrollTo(0,0); return; }
+  if (a === 'pmclose' && t.classList.contains('pm-ov') && ev.target !== t) return;
+  if (a.startsWith('pm') && await promoClick(a, t, V.id ? evGet(V.id) : null)) return;
   if (a === 'prbell'){ await pairClick(a, t, null); return; }
   if (a === 'openlist'){ V.view = 'list'; V.filter = 'up'; render(); return; }
   if (a === 'filter'){ V.filter = t.dataset.f; render(); return; }
@@ -1243,6 +1416,7 @@ document.addEventListener('change', async ev => {
   if (t.dataset.a && t.dataset.a.startsWith('lv') && await livrChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a && t.dataset.a.startsWith('vt') && await venteChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a && t.dataset.a.startsWith('pr') && await pairChange(t, V.id ? evGet(V.id) : null)) return;
+  if (t.dataset.a && t.dataset.a.startsWith('pm') && await promoChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a === 'role'){ setRole(t.value); if (V.filter === 'draft' && !CTX.canEdit) V.filter = 'up'; if (V.view === 'event' && !visible(evGet(V.id) || {})) V.view = 'list'; render(); return; }
   if (t.dataset.a === 'kind' && !V.sheetArg){ const def = KIND_DEF_TABS[t.value] || []; OPT_TABS.forEach(o => { const c = document.querySelector(`[name="tab_${o[0]}"]`); if (c) c.checked = def.includes(o[0]); }); }
   if (t.dataset.a === 'kind' || t.dataset.a === 'opt'){ const l = document.querySelector('[name="tab_livraison"]'), v = document.querySelector('[name="tab_vente"]');
@@ -1297,6 +1471,7 @@ setRole(r0);
   if (hs.startsWith('#tour=')) { const r = await tourImport(hs.slice(6)); if (r) { CTX.me = { uid: 'u-tour', nom: 'Équipage' }; V.view = 'drive'; V.id = r.id; V.lvCrew = r.crew; } else toast('Lien de tournée illisible.'); }
   else if (hs.startsWith('#shop=')) { const id = hs.slice(6); if (evGet(id)) { V.view = 'shop'; V.id = id; V.shopOnly = true; VT.step = 'form'; } else toast('Boutique introuvable sur cet appareil (démo).'); }
   render();
+  promoBoot();
 })();
 })();
 </script>
