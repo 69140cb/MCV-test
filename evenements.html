@@ -158,6 +158,9 @@ body:has(.nv-wrap) .drive-top{padding:8px 12px;gap:2px}body:has(.nv-wrap) .drive
 .nv-me{width:26px;height:26px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.25);position:relative}.nv-me:after{content:'';position:absolute;left:50%;top:-9px;margin-left:-6px;border:6px solid transparent;border-bottom:9px solid #1a73e8}
 .nv-dest{font-size:26px;line-height:30px;text-align:center}.nv-ext summary{cursor:pointer;color:var(--muted,#667)}.nv-ext[open]{position:absolute;right:14px;background:#fff;z-index:600;padding:8px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .gps3.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.done-card h2{font-size:1.8rem}
+.trk-card h2{margin:0;font-size:1.5rem}.trk-card.ok{border-left:6px solid var(--ok,#1f8a4c)}.trk-card.warn{border-left:6px solid var(--bad,#c0392b)}.trk-card.road{border-left:6px solid #1a73e8}.trk-card.next{border-left:6px solid var(--gold,#d4af37);background:#fffbea}
+.trk-eta{font-size:1.25rem;margin:4px 0}.trk-dots{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.trk-dots i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#e8ecf2;font-size:.85rem;font-weight:700}.trk-dots i.me{width:auto;padding:0 10px;border-radius:15px;background:var(--gold,#d4af37);color:#1b2333}
+.trk-map{height:220px;border-radius:12px;overflow:hidden}.su-car span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);font-size:16px}
 .drive-card{gap:10px}.drive-card h2{margin:0;font-size:1.6rem}.drive-card .addr{font-size:1.15rem;font-weight:600;margin:0}
 .btn.big{padding:14px 16px;font-size:1.1rem;justify-content:center;text-align:center}
 
@@ -209,7 +212,7 @@ details.card summary{cursor:pointer;list-style:none}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-09';
+const VERSION = 'evts-10';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -305,7 +308,7 @@ function seed(){
   const put = (evId, idx, u) => { const c = ev[evId].creneaux[idx]; const m = DEMO_MEMBERS.find(x => x.uid === u); const k = evId + '_' + c.id + '_' + u; ins[k] = { id:k, ev:evId, cr:c.id, uid:u, nom:m.nom, at:Date.now() }; };
   put('sapins',0,'u-m2'); put('sapins',0,'u-m3'); put('sapins',1,'u-m4'); put('sapins',1,'u-m5'); put('sapins',1,'u-m6'); put('sapins',1,'u-resp');
   put('sapins',1,'u-m7'); put('sapins',1,'u-memb');
-  { const vk = { 'u-m4':{ veh:'auto', vtype:'berline', cap:8, seats:1 }, 'u-m6':{ veh:'auto', vtype:'suv', cap:10, seats:2 }, 'u-resp':{ veh:'auto', vtype:'utilitaire', cap:15, seats:1 }, 'u-m5':{ veh:'none', want:'u-m6' }, 'u-m7':{ veh:'none', want:'resp' } };
+  { const vk = { 'u-m4':{ veh:'auto', vtype:'berline', cap:8, seats:1, slots:['sl-ven','sl-sam'] }, 'u-m6':{ veh:'auto', vtype:'suv', cap:10, seats:2, slots:['sl-sam','sl-dim'] }, 'u-resp':{ veh:'auto', vtype:'utilitaire', cap:15, seats:1 }, 'u-m5':{ veh:'none', want:'u-m6' }, 'u-m7':{ veh:'none', want:'resp' } };
     Object.values(ins).forEach(x => { if (x.ev === 'sapins' && vk[x.uid] && ev.sapins.creneaux[1].id === x.cr) Object.assign(x, vk[x.uid]); }); }
   put('loto',0,'u-m2'); put('loto',0,'u-m7'); put('loto',1,'u-m4'); put('loto',1,'u-m5'); put('loto',1,'u-m6'); put('loto',2,'u-m3');
   put('tournoi',0,'u-m3'); put('tournoi',0,'u-m7'); put('tournoi',2,'u-m2');
@@ -360,6 +363,7 @@ function render(){
   const app = $('#app');
   let title, sub = '', back = false, body;
   if (V.view === 'drive' && evGet(V.id)){ const e = evGet(V.id); title = '🚚 Ma tournée'; sub = e.titre; back = !e.remote; body = viewDrive(e); }
+  else if (V.view === 'track' && evGet(V.id)){ const e = evGet(V.id); title = '📍 Suivi de livraison'; sub = CTX.club.nom; back = false; body = viewTrack(e, V.trk); }
   else if (V.view === 'shop' && evGet(V.id)){ const e = evGet(V.id); title = '🛒 Boutique'; sub = CTX.club.nom; back = CTX.canEdit && !V.shopOnly; body = viewShop(e); }
   else if (V.view === 'event' && evGet(V.id)){ const e = evGet(V.id); title = e.titre || lbl(KINDS, e.kind)[2]; sub = 'Événements du club'; back = true; body = viewEvent(e); }
   else if (V.view === 'list'){ title = 'Événements'; sub = CTX.club.nom; back = true; body = viewList(); }
@@ -370,6 +374,7 @@ function render(){
     <main>${bellPanel()}${body}</main>`;
   renderSheet();
   sigInit(); qrInit(); vtQrInit();
+  trackInit(); if (V.view === 'event' && V.tab === 'suivi') setTimeout(() => suMapInit(evGet(V.id)), 30);
   if (V.view === 'drive' && evGet(V.id)) setTimeout(() => navInit(evGet(V.id)), 30); else if (NAV.map || NAV.watch != null || NAV.sim) navStop();
   { const pv = document.getElementById('pm-prev'); if (pv && !pv.getAttribute('src') && V.id) promoRefresh(evGet(V.id)); }
   if (V.view === 'event' && V.tab === 'livraison' && document.getElementById('lv-map')) setTimeout(() => drawMap(evGet(V.id)), 30); else if (LV.map) { try { LV.map.remove(); } catch(er){} LV.map = null; }
@@ -565,7 +570,7 @@ function tabVente(e){
   if (O.length) b += `<div class="seg">${[['all', 'Toutes ' + O.length], ['liv', '🚚 ' + liv], ['ret', '🏠 ' + (O.length - liv)], ['np', 'Non payées ' + O.filter(o => !o.paid).length]].map(([k, l]) => `<button type="button" class="${f === k ? 'on' : ''}" data-a="vtfilter" data-f="${k}">${l}</button>`).join('')}</div>`;
   if (O.length && S.slots.length) { const none = O.filter(o => !slotOf(S, o.slot)).length; b += `<label class="small">Créneau <select class="mini" data-a="vtslotf"><option value="">Tous les créneaux</option>${S.slots.map(x => `<option value="${x.id}" ${sf === x.id ? 'selected' : ''}>${esc(slotTxt(x))} (${O.filter(o => o.slot === x.id).length})</option>`).join('')}${none ? `<option value="none" ${sf === 'none' ? 'selected' : ''}>Sans créneau (${none})</option>` : ''}</select></label>`; }
   L.slice().sort((x, y) => y.at - x.at).slice(0, VT.more ? 999 : 30).forEach(o => { b += `<div class="ord"><div><b>${esc(o.prenom + ' ' + o.nom)}</b> <small class="muted">n° ${o.num}</small><br><small>${esc(ordTxt(S, o))} · ${eur(ordTotal(S, o))} · ${o.mode === 'liv' ? '🚚 ' + esc(o.adr) : '🏠 retrait' + (S.modes.liv ? ' (exception)' : '')}${o.mode === shopMode(S) && slotOf(S, o.slot) && !(ed && S.modes.liv && S.slots.length > 1) ? ' · 📅 ' + esc(slotTxt(slotOf(S, o.slot))) : ''}${o.note ? ' · 📝 ' + esc(o.note) : ''}</small>
-      ${ed && S.modes.liv ? `<div class="row" style="gap:6px;margin-top:3px">${o.mode === 'liv' && S.slots.length > 1 ? `<select class="mini" data-a="vtoslot" data-id="${o.id}" aria-label="Créneau de livraison"><option value="">📅 à répartir</option>${S.slots.map(x => `<option value="${x.id}" ${o.slot === x.id ? 'selected' : ''}>${esc(slotTxt(x))}${o.slot === x.id && o.slotPin ? ' 📌' : ''}</option>`).join('')}</select>` : ''}<button type="button" class="btn sm ghost" data-a="vtoret" data-id="${o.id}">${o.mode === 'liv' ? '🏠 Passer en retrait' : '🚚 Remettre en livraison'}</button></div>` : ''}</div>
+      ${ed && S.modes.liv ? `<div class="row" style="gap:6px;margin-top:3px">${o.mode === 'liv' && S.slots.length > 1 ? `<select class="mini" data-a="vtoslot" data-id="${o.id}" aria-label="Créneau de livraison"><option value="">📅 à répartir</option>${S.slots.map(x => `<option value="${x.id}" ${o.slot === x.id ? 'selected' : ''}>${esc(slotTxt(x))}${o.slot === x.id && o.slotPin ? ' 📌' : ''}</option>`).join('')}</select>` : ''}<button type="button" class="btn sm ghost" data-a="vtoret" data-id="${o.id}">${o.mode === 'liv' ? '🏠 Passer en retrait' : '🚚 Remettre en livraison'}</button>${o.mode === 'liv' ? `<button type="button" class="btn sm ghost" data-a="trkopen" data-id="${o.id}" title="Voir le suivi du client">📍</button><button type="button" class="btn sm ghost" data-a="trkcp" data-id="${o.id}" title="Copier le lien de suivi">🔗</button>` : ''}</div>` : ''}</div>
     ${ed ? `<button type="button" class="pill ${o.paid ? 'ok' : 'need'}" data-a="vtpaid" data-id="${o.id}">${o.paid ? '✓ payé' : 'à payer'}</button>` : `<span class="pill ${o.paid ? 'ok' : 'need'}">${o.paid ? 'payé' : 'à payer'}</span>`}</div>`; });
   if (L.length > 30 && !VT.more) b += `<button type="button" class="btn sm ghost" data-a="vtmore">Voir les ${L.length - 30} autres</button>`;
   if (ed) b += `<div class="row" style="gap:6px;margin-top:6px">${O.length ? '<button type="button" class="btn sm ghost" data-a="vtxls">📋 Copier pour Excel</button>' : ''}${O.some(o => o.mode === 'liv' && slotOf(S, o.slot)) ? '<button type="button" class="btn sm ghost" data-a="vtmsg">💬 Messages « votre créneau » aux clients</button>' : ''}
@@ -583,6 +588,7 @@ function viewShop(e){
   let b = `<section class="hero"><span class="pill gold">🛒 ${esc(CTX.club.nom)}</span><h2>${esc(e.titre)}</h2><div class="meta">${periodTxt(S) ? `<span>🛒 Commandes ${esc(periodTxt(S))}</span>` : ''}${S.modes.liv ? `<span>🚚 Livré chez vous ${esc(daysTxt(S, 'liv', e, ' ou '))}</span>` : `<span>🏠 Retrait ${esc(daysTxt(S, 'ret', e, ' ou '))}${e.lieu ? ' · ' + esc(e.lieu) : ''}</span>`}</div>${e.desc ? `<p class="small" style="margin:0">${esc(e.desc)}</p>` : ''}</section>`;
   if (VT.step === 'done' && VT.last) { const o = S.orders.find(x => x.id === VT.last);
     return b + `<section class="card" style="text-align:center"><h2 style="margin:0">✅ Merci ${esc(o ? o.prenom : '')} !</h2><p>Commande <b>n° ${o ? o.num : ''}</b> enregistrée${o && o.paid ? ' et payée' : ''}.</p><p class="small">${o ? esc(ordTxt(S, o)) + ' · ' + eur(ordTotal(S, o)) : ''}<br>${o ? (() => { const sl = slotOf(S, o.slot), when = sl ? slotLong(sl) : 'le ' + fmtLong(e.date); return o.mode === 'liv' ? (sl || S.slots.length < 2 ? '🚚 <b>Livraison ' + esc(when) + '</b>' : '🚚 <b>Livraison à domicile ' + esc(daysTxt(S, 'liv', e, ' ou ')) + '</b><br>Le club vous enverra votre créneau exact.') + '<br>au ' + esc(o.adr) : '🏠 <b>Retrait ' + esc(when) + '</b>' + (e.lieu ? '<br>' + esc(e.lieu) : ''); })() : ''}</p>
+      ${o && o.mode === 'liv' ? `<button type="button" class="btn pri" data-a="trkopen" data-id="${o.id}">📍 Suivre ma livraison</button><p class="small muted">Gardez ce lien : le jour J, il indique combien de livraisons passent avant vous et l'heure d'arrivée.</p>` : ''}
       <button type="button" class="btn ghost" data-a="vtnew">Passer une autre commande</button>${CTX.canEdit ? '<button type="button" class="btn ghost" data-a="vtquit">Retour à l\'événement</button>' : ''}</section>`; }
   if (VT.step === 'pay') return b + `<section class="card"><span class="eyebrow">Paiement · démo</span><p>Total à payer : <b style="font-size:1.4rem">${eur(tot)}</b></p><div class="paydemo"><span>💳 Paiement simulé</span><small>Dans l'appli, ce sera le paiement du club (HelloAsso). Ici, rien n'est débité.</small></div>
     <button type="button" class="btn pri big" data-a="vtpay" data-p="factice">Payer ${eur(tot)} (démo)</button><button type="button" class="btn" data-a="vtpay" data-p="place">Je paierai ${VT.form && VT.form.mode === 'liv' ? 'à la livraison' : 'au retrait'}</button><button type="button" class="btn ghost" data-a="vtback">← Modifier</button></section>`;
@@ -650,7 +656,8 @@ async function venteClick(a, t, e){
     await livrSave(e, LL[ks[ks.length - 1]] || livrGet(e), `🚚 ${add} livraison${add > 1 ? 's' : ''} ajoutée${add > 1 ? 's' : ''}${upd ? ', ' + upd + ' mise(s) à jour' : ''}${auto ? ', ' + auto + ' réparties automatiquement' : ''}${recap}. Calcule les tournées.`); return true; }
   if (a === 'vtoret' && CTX.canEdit) { const o = S.orders.find(x => x.id === t.dataset.id); if (!o) return true; o.mode = o.mode === 'liv' ? 'ret' : 'liv'; if (o.mode === 'ret') { o.slot = ''; o.slotPin = false; }
     await venteSave(e, S, o.mode === 'ret' ? '🏠 Passée en retrait : renvoie vers Livraison pour la retirer des tournées.' : '🚚 Remise en livraison : renvoie vers Livraison pour l\'ajouter à une tournée.'); return true; }
-  if (a === 'vtmsg' && CTX.canEdit) { const lines = S.orders.filter(o => o.mode === 'liv' && slotOf(S, o.slot)).map(o => `${o.prenom} ${o.nom} · ${o.tel || ''}\nBonjour ${o.prenom}, votre commande « ${ordTxt(S, o)} » (${CTX.club.nom}) sera livrée ${slotLong(slotOf(S, o.slot))} au ${o.adr}. Merci !`);
+  if (a === 'vtmsg' && CTX.canEdit) { const lines = S.orders.filter(o => o.mode === 'liv' && slotOf(S, o.slot)).map(o => { const I = trackInfo(e, o), sl = slotOf(S, o.slot), when = I.kind === 'plan' ? slotLong(sl).replace(/ entre.*| à partir.*/, '') + ' entre ' + hhmm(rd5(I.P.eta - 15 * 60000)) + ' et ' + hhmm(rd5(I.P.eta + 15 * 60000)) : slotLong(sl);
+      return `${o.prenom} ${o.nom} · ${o.tel || ''}\nBonjour ${o.prenom}, votre commande « ${ordTxt(S, o)} » (${CTX.club.nom}) sera livrée ${when} au ${o.adr}. Suivez votre livraison en direct : ${trackUrl(e, o)} Merci !`; });
     await copy(lines.join('\n\n'), `💬 ${lines.length} messages copiés : à envoyer par SMS ou WhatsApp. Dans l'appli branchée, ils partiront tout seuls.`); return true; }
   if (a === 'vtsadd' && CTX.canEdit) { const lastS = S.slots[S.slots.length - 1], nd = lastS ? (() => { const d = pd(lastS.d); d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); })() : e.date;
     S.slots.push({ id: uid(), d: nd, h1: lastS ? lastS.h1 : '09:00', h2: lastS ? lastS.h2 : '12:00', liv: !!S.modes.liv, ret: !S.modes.liv }); await venteSave(e, S, '📅 Créneau ajouté : choisis le jour et les heures.'); return true; }
@@ -931,7 +938,7 @@ function tabLivraison(e){
     const used = new Set(crews.flatMap(c => c.membres || []));
     const freeIns = ins.filter(x => !used.has(x.nom));
     b += V.lvCrewForm ? crewForm(e, L, V.lvCrewForm === 'new' ? null : crews.find(c => c.id === V.lvCrewForm)) : `<div class="row" style="gap:6px">
-      ${drivers(e).length ? `<button type="button" class="btn sm" data-a="lvcauto">👥 ${crews.some(c => c.driver) ? 'Mettre à jour' : 'Créer'} les équipages (${drivers(e).length} conducteur${drivers(e).length > 1 ? 's' : ''})</button>` : ''}
+      ${driversFor(e, L._slot).length ? `<button type="button" class="btn sm" data-a="lvcauto">👥 ${crews.some(c => c.driver) ? 'Mettre à jour' : 'Créer'} les équipages (${driversFor(e, L._slot).length} conducteur${driversFor(e, L._slot).length > 1 ? 's' : ''}${L._slot ? ' dispo ' + esc(dShort((livSlots(e).find(x => x.id === L._slot) || {}).d || e.date)) : ''})</button>` : (L._slot && drivers(e).length ? '<p class="small">Aucun conducteur disponible sur ce créneau.</p>' : '')}
       <button type="button" class="btn sm ghost" data-a="lvcnew">＋ Équipage</button></div>
       <p class="muted small">Capacité = nombre de ${esc(U)} que le conducteur peut charger (il le déclare lui-même à l'inscription). Un équipage ne prend jamais plus que sa capacité : si tu la changes, les tournées se recalculent.</p>`;
   }
@@ -1074,7 +1081,7 @@ async function livrClick(a, t, e){
   if (a === 'lvcedit') { V.lvCrewForm = t.dataset.c; render(); return true; }
   if (a === 'lvcx') { V.lvCrewForm = null; render(); return true; }
   if (a === 'lvcdel') { L.crews = L.crews.filter(c => c.id !== t.dataset.c); L.stops.forEach(s => { if (s.crew === t.dataset.c) { s.crew = null; s.pin = null; } }); if (L.calc && L.crews.length && await solve(e, L)) { LV.busy = ''; await livrSave(e, L, 'Équipage supprimé : tournées recalculées.'); return true; } LV.busy = ''; L.calc = null; await livrSave(e, L, 'Équipage supprimé.'); return true; }
-  if (a === 'lvcauto') { const D = drivers(e); if (!D.length) { toast('Aucun conducteur déclaré : chacun indique son véhicule dans l\'onglet Bénévoles.'); return true; }
+  if (a === 'lvcauto') { const D = driversFor(e, L._slot); if (!D.length) { toast(drivers(e).length ? 'Aucun conducteur disponible sur ce créneau.' : 'Aucun conducteur déclaré : chacun indique son véhicule dans l\'onglet Bénévoles.'); return true; }
     D.forEach(d => { const P = passOf(e, d), mem = [d.nom].concat(P.map(x => x.nom)); let c = L.crews.find(x => x.driver === d.uid);
       if (!c) { const i = L.crews.length; c = { id: uid(), color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }; L.crews.push(c); }
       Object.assign(c, { driver: d.uid, nom: 'Équipage ' + d.nom.split(' ')[0], membres: mem, veh: 'berline', vtype: d.vtype, cap: +d.cap || 1 }); });
@@ -1179,6 +1186,10 @@ const VTYPES = [['citadine', '🚗 Citadine'], ['berline', '🚙 Berline / break
 const vtName = k => (VTYPES.find(v => v[0] === k) || ['', '🚗 Véhicule'])[1];
 const livIns = e => { const seen = new Set(); return insOf(e.id).filter(x => { const c = e.creneaux.find(y => y.id === x.cr); if (!c || c.poste !== 'livraison' || seen.has(x.uid)) return false; seen.add(x.uid); return true; }); };
 const drivers = e => livIns(e).filter(x => x.veh === 'auto');
+/* evts-10 : chaque bénévole indique ses jours de livraison (x.slots) ; sans réponse = disponible sur tous les créneaux */
+const availOn = (x, slot) => !slot || !Array.isArray(x.slots) || x.slots.includes(slot);
+const driversFor = (e, slot) => drivers(e).filter(d => availOn(d, slot));
+const slotsLbl = (e, x) => { const SL = livSlots(e); if (SL.length < 2) return ''; const m = SL.filter(s => availOn(x, s.id)); return m.length === SL.length ? 'tous les créneaux' : m.length ? m.map(s => dShort(s.d)).join(', ') : 'aucun créneau'; };
 const passOf = (e, d) => livIns(e).filter(x => x.veh === 'none' && x.with === d.uid);
 const pendOf = (e, d) => livIns(e).filter(x => x.veh === 'none' && x.want === d.uid && x.with !== d.uid);
 const seatsLeft = (e, d) => Math.max(0, (+d.seats || 0) - passOf(e, d).length);
@@ -1209,11 +1220,12 @@ function benevLivr(e){
           <label class="f">Combien de ${esc(U)} pouvez-vous charger ?<input name="cap" type="number" min="1" max="500" required value="${+me.cap || ''}" placeholder="ex. 10"></label></div>
           <label class="f">Places passagers libres<input name="seats" type="number" min="0" max="8" value="${me.seats != null ? +me.seats : 1}"></label>`
         : `<label class="f">Je pars avec…<select name="want">${drivers(e).map(d => `<option value="${d.uid}" ${me.want === d.uid ? 'selected' : ''} ${seatsLeft(e, d) || me.with === d.uid ? '' : 'disabled'}>${esc(d.nom)} · ${esc(vtName(d.vtype))} · ${seatsLeft(e, d)} place${seatsLeft(e, d) > 1 ? 's' : ''} libre${seatsLeft(e, d) > 1 ? 's' : ''}</option>`).join('')}<option value="resp" ${!me.want || me.want === 'resp' ? 'selected' : ''}>Le responsable choisira pour moi</option></select></label>`}
+        ${livSlots(e).length > 1 ? `<span class="small"><b>📅 Je suis disponible pour livrer</b></span><div class="row small" style="gap:10px;flex-wrap:wrap">${livSlots(e).map(s => `<label><input type="checkbox" name="slot_${s.id}" ${availOn(me, s.id) ? 'checked' : ''}> ${esc(slotTxt(s))}</label>`).join('')}</div>` : ''}
         <label class="f">Mon téléphone (pour que l'équipage puisse m'appeler)<input name="tel" type="tel" maxlength="20" value="${esc(memTel(me))}"></label>
         <div class="row" style="gap:6px"><button class="btn pri">Enregistrer</button>${me.veh ? '<button type="button" class="btn ghost" data-a="prcancel">Annuler</button>' : ''}</div></form>`;
     } else if (me.veh === 'auto') {
       const P = passOf(e, me), Q = pendOf(e, me);
-      b += `<p>🚗 Je conduis · ${esc(vtName(me.vtype))} · <b>${+me.cap} ${esc(U)}</b> · ${+me.seats || 0} place${(+me.seats || 0) > 1 ? 's' : ''} passager${P.length ? ' (' + P.length + ' prise' + (P.length > 1 ? 's' : '') + ')' : ''}</p>`;
+      b += `${slotsLbl(e, me) ? `<p class="small" style="margin:0">📅 Je livre : <b>${esc(slotsLbl(e, me))}</b></p>` : ''}<p>🚗 Je conduis · ${esc(vtName(me.vtype))} · <b>${+me.cap} ${esc(U)}</b> · ${+me.seats || 0} place${(+me.seats || 0) > 1 ? 's' : ''} passager${P.length ? ' (' + P.length + ' prise' + (P.length > 1 ? 's' : '') + ')' : ''}</p>`;
       Q.forEach(x => { b += `<div class="req">🙋 <b>${esc(x.nom)}</b> demande à partir avec toi<div class="row" style="gap:6px"><button type="button" class="btn sm pri" data-a="pracc" data-u="${x.uid}" ${seatsLeft(e, me) ? '' : 'disabled'}>✅ Accepter</button><button type="button" class="btn sm ghost" data-a="prref" data-u="${x.uid}">Refuser</button></div></div>`; });
       if (Q.length && !seatsLeft(e, me)) b += `<p class="small muted">Plus de place passager : augmente tes places ou refuse.</p>`;
       b += `<button type="button" class="btn sm ghost" data-a="predit" style="align-self:flex-start">✏️ Modifier</button>`;
@@ -1244,7 +1256,7 @@ function pairTable(e){
   const capT = D.reduce((a, d) => a + (+d.cap || 0), 0), seatT = D.reduce((a, d) => a + seatsLeft(e, d), 0);
   let b = `<section class="card"><span class="eyebrow">🤝 Qui conduit, qui accompagne</span><p class="small">${D.length} conducteur${D.length > 1 ? 's' : ''} · ${capT} ${esc(U)} au total · ${W.length} sans véhicule${unk.length ? ' · ' + unk.length + (unk.length > 1 ? ' n\'ont' : ' n\'a') + ' pas encore répondu' : ''}</p>`;
   D.forEach(d => { const P = passOf(e, d), Q = pendOf(e, d);
-    b += `<div class="pair"><div><b>🚗 ${esc(d.nom)}</b> <small>${esc(vtName(d.vtype))} · ${+d.cap || '?'} ${esc(U)} · ${P.length}/${+d.seats || 0} passager${(+d.seats || 0) > 1 ? 's' : ''}</small>
+    b += `<div class="pair"><div><b>🚗 ${esc(d.nom)}</b> <small>${slotsLbl(e, d) ? '📅 ' + esc(slotsLbl(e, d)) + ' · ' : ''}${esc(vtName(d.vtype))} · ${+d.cap || '?'} ${esc(U)} · ${P.length}/${+d.seats || 0} passager${(+d.seats || 0) > 1 ? 's' : ''}</small>
       <div class="small">${P.map(x => `🚶 ${esc(x.nom)} <button class="x" data-a="prunpair" data-u="${x.uid}" title="Retirer">✕</button>`).join(' · ') || '<span class="muted">seul</span>'}${Q.length ? ' · ⏳ demande de ' + Q.map(x => esc(x.nom)).join(', ') : ''}</div></div>
       <button type="button" class="btn sm ghost" data-a="prchat" data-u="${d.uid}">💬 ${thrGet(e, d.uid).length || ''}</button></div>`;
     if (V.prChat === d.uid) b += crewChat(e, d); });
@@ -1291,7 +1303,8 @@ async function pairChange(t, e){
 }
 async function pairSubmit(f, e){
   if (!e) return false; const fd = new FormData(f), g = k => String(fd.get(k) || '').trim(), all = livIns(e), me = all.find(x => x.uid === CTX.me.uid);
-  if (f.id === 'f-part' && me) { const veh = g('veh') || 'auto', patch = { veh, tel: g('tel').slice(0, 20) };
+  if (f.id === 'f-part' && me) { const veh = g('veh') || 'auto', patch = { veh, tel: g('tel').slice(0, 20) }, SLx = livSlots(e);
+    if (SLx.length > 1) { patch.slots = SLx.filter(s => fd.get('slot_' + s.id)).map(s => s.id); if (!patch.slots.length) { toast('Coche au moins un créneau de livraison.'); return true; } }
     if (veh === 'auto') { Object.assign(patch, { vtype: g('vtype'), cap: Math.max(1, Math.min(500, +g('cap') || 1)), seats: Math.max(0, Math.min(8, +g('seats') || 0)), want: null, with: null });
       if (me.veh === 'none' && me.with) { const d = all.find(x => x.uid === me.with); if (d) await notifyTo(d.uid, `${me.nom} a maintenant un véhicule et ne part plus avec toi.`, e.id); } }
     else { const want = g('want') || 'resp'; Object.assign(patch, { want, with: me.with && me.with === want ? me.with : null, vtype: null, cap: null, seats: null });
@@ -1497,6 +1510,7 @@ function tabSuivi(e){
       b += `<div class="money"><span><b>${esc(slotTxt(x))}</b><br><small class="muted">${os.length} commande${os.length > 1 ? 's' : ''} · ${os.reduce((t, o) => t + ordQty(o), 0)} ${esc(U)}${os.filter(o => o.mode === 'ret').length ? ' · 🏠 ' + os.filter(o => o.mode === 'ret').length + ' retrait(s)' : ''}${ss.length ? ' · 🚚 ' + ok + '/' + ss.length + ' livrées' + (ab ? ', ' + ab + ' absent(s)' : '') : ''}${last && x.h1 ? ' · fin estimée ' + addMin(x.h1, last) : ''}</small></span>${ss.length ? `<span class="minibar"><i style="width:${Math.round((ok + ab) / ss.length * 100)}%"></i></span>` : ''}</div>`; });
     const none = D.O.filter(o => !slotOf(D.S, o.slot)).length; if (none) b += `<p class="small">⚠️ ${none} commande(s) sans créneau : filtre « Sans créneau » dans l'onglet Vente.</p>`;
     b += `</section>`; }
+  b += suMapHtml(e);
   /* suivi en direct par équipage */
   if (D.L.crews.length) {
     b += `<section class="card"><span class="eyebrow">🚚 Avancement des équipages</span>`;
@@ -1630,7 +1644,7 @@ function navStop(){
   try { speechSynthesis.cancel(); } catch(e){} if (NAV.map) { try { NAV.map.remove(); } catch(e){} NAV.map = null; } NAV.route = null; NAV.tgt = null;
 }
 function navPos(p){
-  const prev = NAV.pos; NAV.pos = p; if (prev && navDist(prev, p) > 3) NAV.head = Math.atan2((p.lon - prev.lon) * Math.cos(R2(p.lat)), p.lat - prev.lat) * 180 / Math.PI;
+  const prev = NAV.pos; NAV.pos = p; crewPosSave(p); if (prev && navDist(prev, p) > 3) NAV.head = Math.atan2((p.lon - prev.lon) * Math.cos(R2(p.lat)), p.lat - prev.lat) * 180 / Math.PI;
   if (p.head != null && !isNaN(p.head)) NAV.head = p.head;
   if (NAV.tgt && (!NAV.route || NAV.route.tgt !== NAV.tgt.id) && !NAV.busy) { navRoute(p, NAV.tgt); return; }
   if (NAV.route && NAV.route.ok && !NAV.busy) { if (navOffRoute(p) > 60) NAV.off++; else NAV.off = 0; if (NAV.off >= 2 && Date.now() - NAV.lastRoute > 15000) { NAV.spoke = {}; navSay('Recalcul de l\'itinéraire'); navRoute(p, NAV.tgt); return; } }
@@ -1681,7 +1695,7 @@ function navMove(){
 /* appelée après chaque affichage de « Ma tournée » */
 function navInit(e){
   const el = document.getElementById('nv-map'); if (!el) { if (NAV.map) { try { NAV.map.remove(); } catch(er){} NAV.map = null; NAV.me = null; NAV.line = null; NAV.dest = null; } return; }
-  const L = livrGet(e), c = L.crews.find(x => x.id === V.lvCrew), st = c ? driveState(L, c) : null, T = st && st.stop;
+  NAV.e = e; const L = livrGet(e), c = L.crews.find(x => x.id === V.lvCrew), st = c ? driveState(L, c) : null, T = st && st.stop;
   if (!T || T.lat == null) return;
   if (!NAV.tgt || NAV.tgt.id !== T.id) { NAV.tgt = { id: T.id, lat: T.lat, lon: T.lon, nom: T.nom, prenom: T.prenom, adr: T.adr }; NAV.route = null; }
   if (NAV.map) { try { NAV.map.remove(); } catch(er){} } NAV.me = null; NAV.line = null; NAV.dest = null;
@@ -1706,6 +1720,96 @@ async function navClick(a, t, e){
   if (a === 'nvvoice') { try { localStorage.setItem('mvc-voice', navVoice() ? '0' : '1'); } catch(er){} if (navVoice()) navSay('Guidage vocal activé'); else try { speechSynthesis.cancel(); } catch(er){} t.textContent = navVoice() ? '🔊' : '🔇'; return true; }
   if (a === 'nvcenter') { NAV.follow = true; t.classList.remove('on'); navDraw(); navMove(); return true; }
   if (a === 'nvsim') { navSimulate(); return true; }
+  return false;
+}
+
+/* =====================================================================
+   📍 Suivi de livraison côté client + carte en direct du responsable (evts-10)
+   Lien sans compte : #suivi=<idÉvénement>.<idCommande>
+   Heure estimée = ordre de la tournée + temps de trajet (vol d'oiseau × 1,35 à 32 km/h) + 3 min par arrêt,
+   recalée sur l'avancement réel (« Livré » touchés) et la position du livreur (envoyée toutes les 30 s pendant la tournée).
+   ===================================================================== */
+const TRK = { t: null, map: null };
+const legMs = (a, b) => a && b && a.lat != null && b.lat != null ? hav(a, b) * ROAD / KMH * 3600000 : 6 * 60000;
+function tourBase(e, L, c){ const x = L._slot ? livSlots(e).find(y => y.id === L._slot) : null, d = x ? x.d : e.date, h = (x && x.h1) || e.depart.heure || '09:00';
+  const st = c.started ? Object.values(c.started) : []; return st.length ? Math.min(...st) : pd(d).setHours(+h.split(':')[0], +h.split(':')[1] || 0, 0, 0); }
+/* plan d'un équipage : { idArrêt: { eta, rank, tot } } */
+function tourPlan(e, L, c){
+  const out = {}, now = Date.now(), live = c.started && Object.keys(c.started).length, fresh = c.pos && now - c.pos.at < 10 * 60000;
+  let t = tourBase(e, L, c), pos = L.depot, rank = 0, first = true;
+  const todo = (c.trips || []).flat().map(id => L.stops.find(s => s.id === id)).filter(s => s && s.st === 'todo').length;
+  (c.trips || []).forEach((tr, k) => { if (k) { t += legMs(pos, L.depot) + 10 * 60000; pos = L.depot; }
+    tr.forEach(id => { const s = L.stops.find(x => x.id === id); if (!s) return;
+      if (s.st !== 'todo') { if (s.at) t = Math.max(t, s.at); pos = s; return; }
+      if (first && live) { t = Math.max(t, now); if (fresh) pos = c.pos; } first = false;
+      t += legMs(pos, s); rank++; out[s.id] = { eta: t, rank, tot: todo }; t += STOP_MIN * 60000; pos = s; }); });
+  return out;
+}
+const hhmm = ms => new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+const rd5 = ms => Math.round(ms / 300000) * 300000;
+const trackUrl = (e, o) => location.origin + location.pathname + '#suivi=' + e.id + '.' + o.id;
+/* infos de suivi d'une commande */
+function trackInfo(e, o){
+  if (!livOn(e) || o.mode !== 'liv') return { kind: 'ret' };
+  for (const L of livrAll(e)) { const s = L.stops.find(x => x.oid === o.id); if (!s) continue; const c = L.crews.find(x => x.id === s.crew);
+    if (s.st === 'ok') return { kind: 'ok', s, L, c }; if (s.st === 'abs') return { kind: 'abs', s, L, c };
+    if (!c || !L.calc) return { kind: 'wait', s, L };
+    const P = tourPlan(e, L, c)[s.id]; if (!P) return { kind: 'wait', s, L };
+    const live = c.started && Object.keys(c.started).length; return { kind: live ? (P.rank === 1 ? 'next' : 'road') : 'plan', s, L, c, P }; }
+  return { kind: 'wait' };
+}
+function viewTrack(e, oid){
+  const S = venteGet(e), o = S.orders.find(x => x.id === oid);
+  let b = `<section class="hero"><span class="pill gold">🚚 ${esc(CTX.club.nom)}</span><h2>${esc(e.titre)}</h2><div class="meta"><span>Commande n° ${o ? o.num : '—'}</span>${o ? `<span>${esc(ordTxt(S, o))}</span>` : ''}</div></section>`;
+  if (!o) return b + `<section class="card"><p>Commande introuvable sur cet appareil.</p><p class="small muted">Dans la démo, le suivi fonctionne sur le téléphone où la tournée est gérée.</p></section>`;
+  const I = trackInfo(e, o), sl = slotOf(S, o.slot);
+  const steps = (n, cur) => `<div class="trk-dots">${Array.from({ length: Math.min(n, 8) }, (_, i) => `<i class="${i < cur ? 'ok' : ''}">${i + 1}</i>`).join('')}${n > 8 ? '<i>…</i>' : ''}<i class="me">vous</i></div>`;
+  if (I.kind === 'ret') b += `<section class="card trk-card"><h2>🏠 Retrait</h2><p>${sl ? 'À retirer ' + esc(slotLong(sl)) : 'À retirer le ' + esc(fmtLong(e.date))}${e.lieu ? ' · ' + esc(e.lieu) : ''}.</p></section>`;
+  else if (I.kind === 'ok') b += `<section class="card trk-card ok"><h2>✅ Livré</h2><p>Votre commande a été livrée à <b>${hhmm(I.s.at || Date.now())}</b>${I.s.recu ? ', reçue par ' + esc(I.s.recu) : ''}.</p><p>Merci pour votre soutien au club ! 💙</p></section>`;
+  else if (I.kind === 'abs') b += `<section class="card trk-card warn"><h2>🚪 Nous sommes passés</h2><p>Le livreur est passé à <b>${hhmm(I.s.at || Date.now())}</b> mais personne n'a répondu. Le club va vous recontacter pour convenir d'une nouvelle livraison.</p></section>`;
+  else if (I.kind === 'wait') b += `<section class="card trk-card"><h2>📦 Commande enregistrée</h2><p>Livraison à domicile ${sl ? '<b>' + esc(slotLong(sl)) + '</b>' : '<b>' + esc(daysTxt(S, 'liv', e, ' ou ')) + '</b>'}.</p><p class="small muted">L'heure de passage s'affichera ici dès que les tournées seront prêtes.</p></section>`;
+  else if (I.kind === 'plan') { const a = rd5(I.P.eta - 15 * 60000), z = rd5(I.P.eta + 15 * 60000);
+    b += `<section class="card trk-card"><h2>🗓️ Livraison prévue</h2><p>${sl ? esc(slotLong(sl).replace(/ entre.*| à partir.*/, '').replace(/^le/, 'Le')) : 'Le ' + esc(fmtLong(e.date))}, <b>entre ${hhmm(a)} et ${hhmm(z)}</b>.</p><p class="small muted">Vous serez le ${I.P.rank === 1 ? '1ᵉʳ' : I.P.rank + 'ᵉ'} arrêt de la tournée « ${esc(I.c.nom)} ». L'heure se précisera quand le livreur partira.</p></section>`; }
+  else if (I.kind === 'road') b += `<section class="card trk-card road"><h2>🚚 En route</h2><p>Vous êtes le <b>${I.P.rank}ᵉ arrêt</b> : <b>${I.P.rank - 1} livraison${I.P.rank > 2 ? 's' : ''} avant vous</b>.</p>${steps(I.P.rank - 1, 0)}<p class="trk-eta">⏱️ Arrivée estimée vers <b>${hhmm(rd5(I.P.eta))}</b></p><p class="small muted">À 15 minutes près. Mis à jour à chaque livraison.</p></section>`;
+  else if (I.kind === 'next') b += `<section class="card trk-card next"><h2>🔔 Vous êtes le prochain !</h2><p>Le livreur arrive <b>vers ${hhmm(rd5(I.P.eta))}</b>. Préparez-vous à l'accueillir 🎄</p>${I.c.pos && Date.now() - I.c.pos.at < 10 * 60000 ? '<div id="trk-map" class="trk-map"></div>' : ''}</section>`;
+  b += `<p class="small muted" style="text-align:center">🔄 Mise à jour automatique · ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</p>`;
+  if (CTX.canEdit && !V.shopOnly) b += `<button type="button" class="btn ghost" data-a="trkquit">Retour</button>`;
+  return b;
+}
+function trackInit(){
+  clearInterval(TRK.t); TRK.t = null; if (TRK.map) { try { TRK.map.remove(); } catch(e){} TRK.map = null; }
+  if (V.view === 'track') TRK.t = setInterval(() => { if (V.view === 'track') { MEM = null; render(); } }, 20000);
+  const el = document.getElementById('trk-map'), e = V.id && evGet(V.id); if (!el || !window.L || !e) return;
+  const o = venteGet(e).orders.find(x => x.id === V.trk), I = o && trackInfo(e, o); if (!I || !I.c || !I.c.pos) return;
+  const m = window.L.map(el, { zoomControl: false, attributionControl: true, fadeAnimation: false, zoomAnimation: false }); TRK.map = m;
+  window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(m);
+  window.L.marker([I.s.lat, I.s.lon], { icon: window.L.divIcon({ className: 'nv-dest', html: '🏠', iconSize: [30, 30], iconAnchor: [15, 28] }) }).addTo(m);
+  window.L.marker([I.c.pos.lat, I.c.pos.lon], { icon: window.L.divIcon({ className: 'nv-dest', html: '🚚', iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(m);
+  try { m.fitBounds([[I.s.lat, I.s.lon], [I.c.pos.lat, I.c.pos.lon]], { padding: [30, 30], maxZoom: 16, animate: false }); } catch(e){}
+}
+/* position du livreur, envoyée pendant la tournée (sans réafficher l'écran) */
+async function crewPosSave(p){
+  if (!NAV.e || !V.lvCrew || Date.now() - (NAV.posAt || 0) < 30000) return; NAV.posAt = Date.now();
+  const L = livrGet(NAV.e), c = L.crews.find(x => x.id === V.lvCrew); if (!c) return; c.pos = { lat: Math.round(p.lat * 1e5) / 1e5, lon: Math.round(p.lon * 1e5) / 1e5, at: Date.now() };
+  try { await CTX.set('clublivr/' + L._k, livrDoc(L)); } catch(e){}
+}
+/* carte en direct du responsable (onglet Suivi) */
+function suMapHtml(e){ if (!livOn(e) || !livrAll(e).some(L => L.crews.length && L.stops.some(s => s.crew))) return '';
+  return `<section class="card"><span class="eyebrow">🗺️ Carte en direct</span><div id="su-map" class="lv-map"></div><p class="small muted">🚚 = dernière position connue de chaque équipage · points pleins = à livrer · ✓ = livré · ✕ = absent.</p></section>`; }
+function suMapInit(e){
+  const el = document.getElementById('su-map'); if (TRK.smap) { try { TRK.smap.remove(); } catch(er){} TRK.smap = null; } if (!el || !window.L) return;
+  const m = window.L.map(el, { scrollWheelZoom: false, zoomSnap: 0.25, fadeAnimation: false, zoomAnimation: false }); TRK.smap = m; const pts = [];
+  window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(m);
+  livrAll(e).forEach(L => { L.crews.forEach(c => { const mine = L.stops.filter(s => s.crew === c.id && s.lat != null);
+    mine.forEach(s => { pts.push([s.lat, s.lon]); window.L.circleMarker([s.lat, s.lon], { radius: 6, color: c.color, weight: 2, fillColor: s.st === 'todo' ? c.color : '#fff', fillOpacity: s.st === 'todo' ? .9 : 1 }).bindTooltip((s.st === 'ok' ? '✓ ' : s.st === 'abs' ? '✕ ' : '') + (s.prenom ? s.prenom + ' ' : '') + s.nom).addTo(m); });
+    const done = mine.filter(s => s.st !== 'todo').sort((a, b) => (b.at || 0) - (a.at || 0))[0], p = c.pos && Date.now() - c.pos.at < 30 * 60000 ? c.pos : c.started && Object.keys(c.started).length ? done || L.depot : null;
+    if (p && p.lat != null) window.L.marker([p.lat, p.lon], { icon: window.L.divIcon({ className: 'su-car', html: `<span style="background:${c.color}">🚚</span>`, iconSize: [30, 30], iconAnchor: [15, 15] }) }).bindTooltip(c.nom + (c.pos ? ' · ' + hhmm(c.pos.at) : '')).addTo(m); }); });
+  if (pts.length) try { m.fitBounds(pts, { padding: [20, 20], animate: false }); } catch(er){}
+}
+async function trackClick(a, t, e){
+  if (a === 'trkopen' && e) { const o = venteGet(e).orders.find(x => x.id === t.dataset.id); if (!o) return true; V.view = 'track'; V.trk = o.id; render(); scrollTo(0, 0); return true; }
+  if (a === 'trkcp' && e) { const o = venteGet(e).orders.find(x => x.id === t.dataset.id); if (o) await copy(trackUrl(e, o), '🔗 Lien de suivi copié : envoie-le au client.'); return true; }
+  if (a === 'trkquit') { V.view = 'event'; V.tab = 'vente'; render(); return true; }
   return false;
 }
 
@@ -1767,6 +1871,8 @@ function icsFor(e){
 }
 async function copy(txt, ok){ try { await navigator.clipboard.writeText(txt); toast(ok); } catch(e){ toast('Copie refusée par le navigateur.'); } }
 
+/* evts-10 : démo — un autre onglet (livreur) met à jour le suivi client / responsable */
+window.addEventListener('storage', ev => { if (ev.key === STORE_KEY && V.view !== 'drive') { MEM = null; render(); } });
 document.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-a]'); if (!t) return;
   const a = t.dataset.a;
@@ -1787,6 +1893,7 @@ document.addEventListener('click', async ev => {
   if (a.startsWith('pr') && await pairClick(a, t, e)) return;
   if (a.startsWith('su') && await suiviClick(a, t, e)) return;
   if (a.startsWith('nv') && await navClick(a, t, e)) return;
+  if (a.startsWith('trk') && await trackClick(a, t, e)) return;
   if (a === 'new' && CTX.canEdit){ V.sheet = 'form'; V.sheetArg = null; renderSheet(); return; }
   if (a === 'edit' && CTX.canEdit){ V.sheet = 'form'; V.sheetArg = t.dataset.id; renderSheet(); return; }
   if (a === 'publish' && CTX.canEdit && e){ const d = Object.assign({}, e, { statut:'publie' }); delete d.id; await save('clubev/' + e.id, d, '📣 Publié : le club est prévenu.'); CTX.notify(`🎉 Nouvel événement du club : ${e.titre} le ${fmtShort(e.date)}.`); return; }
@@ -1867,6 +1974,7 @@ setRole(r0);
 (async () => {
   const hs = location.hash || '';
   if (hs.startsWith('#tour=')) { const r = await tourImport(hs.slice(6)); if (r) { CTX.me = { uid: 'u-tour', nom: 'Équipage' }; V.view = 'drive'; V.id = r.id; V.lvCrew = r.crew; } else toast('Lien de tournée illisible.'); }
+  else if (hs.startsWith('#suivi=')) { const [id, oid] = hs.slice(7).split('.'); if (evGet(id)) { V.view = 'track'; V.id = id; V.trk = oid; V.shopOnly = true; } else toast('Suivi introuvable sur cet appareil (démo).'); }
   else if (hs.startsWith('#shop=')) { const id = hs.slice(6); if (evGet(id)) { V.view = 'shop'; V.id = id; V.shopOnly = true; VT.step = 'form'; } else toast('Boutique introuvable sur cet appareil (démo).'); }
   render();
   promoBoot();
