@@ -245,7 +245,7 @@ h1,h2,h3{letter-spacing:-.015em;font-weight:700}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-23';
+const VERSION = 'evts-24';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -393,7 +393,7 @@ let CTX = DEMO_CTX;
 /* ---------- mode « dans l'appli » (evts-23) : ouvert depuis la tuile 📅 Événements de Mon Vestiaire Club ----------
    L'appli mère expose window.MVC_EVTS (pont) : club, moi, droits, membres, base de données partagée (temps réel), notifications. */
 const BRIDGE = (() => { try { return window.parent !== window && window.parent.MVC_EVTS ? window.parent.MVC_EVTS : null; } catch(e){ return null; } })();
-const APP_COLS = ['clubev', 'clubins', 'clubvente', 'clublivr', 'clubmsg', 'clubnotif', 'clubpromo', 'clubcfg'];
+const APP_COLS = ['clubev', 'clubins', 'clubvente', 'clubcmd', 'clublivr', 'clubmsg', 'clubnotif', 'clubpromo', 'clubcfg'];
 function makeAppCtx(B){
   const CACHE = {}; APP_COLS.forEach(c => { CACHE[c] = {}; }); let lastW = 0, tmr = null;
   const later = () => { clearTimeout(tmr); tmr = setTimeout(() => { if (Date.now() - lastW < 1500 && V.view === 'drive') return; render(); }, 250); };
@@ -432,6 +432,7 @@ const evPast = () => { const t = todayStr(); return evAll().filter(e => visible(
 async function evPurge(id){ for (const x of insOf(id)) { try { await CTX.del('clubins/' + x.id); } catch(er){} }
   for (const k of ['clubvente', 'clubpromo']) { try { if (CTX.get(k, id)) await CTX.del(k + '/' + id); } catch(er){} }
   try { CTX.list('clublivr').filter(d => d.id === id || d.id.startsWith(id + '__')).forEach(d => CTX.del('clublivr/' + d.id)); } catch(er){}
+  try { CTX.list('clubcmd').filter(d => d.ev === id).forEach(d => CTX.del('clubcmd/' + d.id)); } catch(er){}
   await CTX.del('clubev/' + id); }
 const evDraft = () => evAll().filter(e => e.statut === 'brouillon' && evCan(e)).sort((a,b) => a.date.localeCompare(b.date));
 const need = e => e.creneaux.reduce((s,c) => s + Math.max(0, (+c.besoin||0) - insOf(e.id, c.id).length), 0);
@@ -593,8 +594,14 @@ const venteRaw = e => CTX.get('clubvente', e.id) || {};
 const modesOf = (e, d) => { const l = livOn(e); return { liv: l, ret: !l }; };
 const shopMode = S => S.modes.liv ? 'liv' : 'ret';
 const venteGet = e => { const d = venteRaw(e), sale = e.kind === 'vente'; return { articles: d.articles || [], modes: modesOf(e, d), _livMod: (e.tabs || []).includes('livraison'), _sale: sale,
-    prepay: !!d.prepay, ouv: sale ? e.date : d.ouv || '', fin: sale ? (e.dateFin || e.date) : d.fin || '', ouvH: sale ? e.heure || '' : '', finH: sale ? e.fin || '' : '', slots: (d.slots || []).slice().sort((a, b) => (a.d + a.h1).localeCompare(b.d + b.h1)), orders: d.orders || [] }; };
-async function venteSave(e, S, msg){ await save('clubvente/' + e.id, { articles: S.articles, modes: S.modes, ouv: S.ouv, fin: S.fin, slots: S.slots, orders: S.orders, prepay: !!S.prepay }, msg); }
+    prepay: !!d.prepay, ouv: sale ? e.date : d.ouv || '', fin: sale ? (e.dateFin || e.date) : d.fin || '', ouvH: sale ? e.heure || '' : '', finH: sale ? e.fin || '' : '', slots: (d.slots || []).slice().sort((a, b) => (a.d + a.h1).localeCompare(b.d + b.h1)), orders: ordersOf(e, d) }; };
+/* evts-24 : chaque commande est un document à part (clubcmd/{id}, champ ev) : le client n'écrit que sa commande, jamais les prix ni le stock */
+function ordersOf(e, d){ const m = {}; (d.orders || []).forEach(o => { m[o.id] = o; }); CTX.list('clubcmd').filter(o => o.ev === e.id).forEach(o => { const x = Object.assign({}, o); m[x.id] = x; }); return Object.values(m).sort((a, b) => (a.num || 0) - (b.num || 0)); }
+async function cmdSync(e, S){ const cur = {}; CTX.list('clubcmd').filter(o => o.ev === e.id).forEach(o => { cur[o.id] = o; });
+  for (const o of S.orders) { const d = Object.assign({}, o, { ev: e.id }); delete d.id; const c = cur[o.id]; if (c) { const cc = Object.assign({}, c); delete cc.id; if (JSON.stringify(cc) === JSON.stringify(d)) { delete cur[o.id]; continue; } } delete cur[o.id]; await CTX.set('clubcmd/' + o.id, d); }
+  for (const id of Object.keys(cur)) await CTX.del('clubcmd/' + id); }
+const venteDoc = S => ({ articles: S.articles, modes: S.modes, ouv: S.ouv, fin: S.fin, slots: S.slots, orders: [], prepay: !!S.prepay });
+async function venteSave(e, S, msg){ await cmdSync(e, S); await save('clubvente/' + e.id, venteDoc(S), msg); }
 /* ---------- dates de commande et créneaux (evts-08) ---------- */
 const hTxt = h => { if (!h) return ''; const [H, M] = h.split(':'); return +H + ' h' + (+M ? ' ' + M : ''); };
 const dShort = d => { const x = pd(d); return JOURS[x.getDay()].slice(0, 3) + '. ' + x.getDate() + ' ' + MOIS[x.getMonth()]; };
@@ -731,7 +738,7 @@ async function venteClick(a, t, e){
   if (a === 'vtadel' && CTX.canEdit) { S.articles = S.articles.filter(x => x.id !== t.dataset.id); await venteSave(e, S, 'Article supprimé.'); return true; }
   if (a === 'vtpaid' && CTX.canEdit) { const o = S.orders.find(x => x.id === t.dataset.id); o.paid = !o.paid; if (o.paid && o.pay === 'place') o.pay = 'place'; await venteSave(e, S); return true; }
   if (a === 'vtpay') { const F = VT.form; if (!F) return true; const num = (S.orders.reduce((m, o) => Math.max(m, o.num || 0), 0) || 0) + 1;
-    const o = { id: uid(), num, nom: F.nom, prenom: F.prenom, adr: F.mode === 'liv' ? F.adr : '', tel: F.tel, email: F.email, lignes: Object.entries(VT.cart).filter(([, q]) => q > 0).map(([a, q]) => ({ a, q })), mode: F.mode, slot: F.slot || '', note: F.note || '', news: !!F.news, rgpd: true, pay: t.dataset.p, paid: S.prepay || (t.dataset.p === 'factice'), at: Date.now(), src: 'boutique' };
+    const o = { id: (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 16) : uid() + uid()), uid: V.shopOnly || CTX.pub ? '' : CTX.me.uid, num, nom: F.nom, prenom: F.prenom, adr: F.mode === 'liv' ? F.adr : '', tel: F.tel, email: F.email, lignes: Object.entries(VT.cart).filter(([, q]) => q > 0).map(([a, q]) => ({ a, q })), mode: F.mode, slot: F.slot || '', note: F.note || '', news: !!F.news, rgpd: true, pay: t.dataset.p, paid: S.prepay || (t.dataset.p === 'factice'), at: Date.now(), src: 'boutique' };
     S.orders.push(o); VT.last = o.id; VT.step = 'done'; VT.cart = {}; VT.form = null; await venteSave(e, S); scrollTo(0, 0); return true; }
   if (a === 'vtxls' && CTX.canEdit) { const rows = [['N°', 'Nom', 'Prénom', 'Adresse', 'Téléphone', 'E-mail', 'Articles', 'Quantité', 'Total', 'Mode', 'Créneau', 'Payé', 'Consigne', 'Prévenir']].concat(S.orders.map(o => [o.num, o.nom, o.prenom, o.adr, o.tel, o.email, ordTxt(S, o), ordQty(o), String(ordTotal(S, o)).replace('.', ','), o.mode === 'liv' ? 'Livraison' : 'Retrait', slotTxt(slotOf(S, o.slot)), o.paid ? 'oui' : 'non', o.note, o.news ? 'oui' : '']));
     await copy(rows.map(r => r.map(x => String(x == null ? '' : x).replace(/\t|\n/g, ' ')).join('\t')).join('\n'), '📋 Commandes copiées : colle dans Excel.'); return true; }
@@ -750,7 +757,7 @@ async function venteClick(a, t, e){
       Object.keys(LL).forEach(j => { if (j !== k) { const i = LL[j].stops.findIndex(s => s.oid === o.id); if (i >= 0) { LL[j].stops.splice(i, 1); LL[j].calc = null; LL[j]._dirty = 1; } } });
       const L = LL[k], ex = L.stops.find(s => s.oid === o.id), fields = { nom: o.nom, prenom: o.prenom, adr: o.adr, tel: o.tel, qty: Math.max(1, ordPlaces(S, o)), detail: ordTxt(S, o), note: o.note + (o.paid ? '' : (o.note ? ' · ' : '') + 'À encaisser ' + eur(ordTotal(S, o))), lat: p.lat, lon: p.lon, geo: p.geo };
       if (ex) { Object.assign(ex, fields); upd++; } else { L.stops.push(Object.assign({ id: uid(), oid: o.id, st: 'todo' }, fields)); add++; } L.calc = null; L._dirty = 1; });
-    await CTX.set('clubvente/' + e.id, { articles: S.articles, modes: S.modes, ouv: S.ouv, fin: S.fin, slots: S.slots, orders: S.orders });
+    await cmdSync(e, S); await CTX.set('clubvente/' + e.id, venteDoc(S));
     const ks = Object.keys(LL).filter(k => LL[k]._dirty); for (const k of ks.slice(0, -1)) await CTX.set('clublivr/' + LL[k]._k, livrDoc(LL[k]));
     LV.busy = ''; if (SLv.length && !SLv.some(x => x.id === LV.slot)) LV.slot = SLv[0].id;
     const recap = SLv.length > 1 ? ' · ' + SLv.map(x => dShort(x.d) + ' : ' + OL.filter(o => o.slot === x.id).length).join(', ') : '';
@@ -780,7 +787,7 @@ async function venteClick(a, t, e){
 async function venteChange(t, e){
   if (!e) return false; const S = venteGet(e);
   if (t.dataset.a === 'vtremise' && CTX.canEdit) { const raw = Object.assign({}, CTX.get('clubev', e.id)); delete raw.id; const tb = (raw.tabs || []).filter(x => x !== 'livraison'); if (t.value === 'liv') tb.push('livraison'); raw.tabs = tb;
-    S.orders.forEach(o => { o.mode = t.value; if (t.value === 'liv') o.slot = o.slotPin ? o.slot : ''; }); await CTX.set('clubvente/' + e.id, { articles: S.articles, modes: S.modes, ouv: S.ouv, fin: S.fin, slots: S.slots, orders: S.orders });
+    S.orders.forEach(o => { o.mode = t.value; if (t.value === 'liv') o.slot = o.slotPin ? o.slot : ''; }); await cmdSync(e, S); await CTX.set('clubvente/' + e.id, venteDoc(S));
     await save('clubev/' + e.id, raw, t.value === 'liv' ? '🚚 Livraison à domicile : onglet Livraison activé.' : '🏠 Retrait sur place : pas de tournée ni de GPS.'); return true; }
   if (t.dataset.a === 'vtoslot' && CTX.canEdit) { const o = S.orders.find(x => x.id === t.dataset.id); if (o) { o.slot = t.value; o.slotPin = !!t.value; } await venteSave(e, S, t.value ? '📌 Créneau fixé à la main : renvoie vers Livraison pour mettre à jour les tournées.' : 'Commande remise « à répartir ».'); return true; }
   if (t.dataset.a === 'vtfin') { S.fin = t.value; await venteSave(e, S, 'Fin des commandes enregistrée.'); return true; }
@@ -854,7 +861,7 @@ function livrGet(e, slot){ const sl = slot === undefined ? curSlot(e) : slot, k 
   let d = CTX.get('clublivr', k); if (!d && sl) { const SL = livSlots(e); d = SL.length && SL[0].id === sl && base.stops && base.stops.length ? base : {}; } d = d || {};
   const dep = d.depot && d.depot.lat != null ? d.depot : base.depot || { adr:'', lat:null, lon:null };
   return { _k: k, _slot: sl, depot: dep, crews: d.crews || [], stops: d.stops || [], calc: d.calc || null, left: d.left || [] }; }
-const livrDoc = L => ({ depot:L.depot, crews:L.crews, stops:L.stops, calc:L.calc, left:L.left || [] });
+const livrDoc = L => ({ depot:L.depot, crews:L.crews, stops:L.stops, calc:L.calc, left:L.left || [], uids: [...new Set((L.crews || []).flatMap(c => [c.driver].concat(c.uids || [])).filter(Boolean))] });   /* uids = livreurs autorisés (règle de la base) */
 async function livrSave(e, L, msg){ const k = L._k || e.id;
   if (k !== e.id && L.depot && L.depot.lat != null) { const b = CTX.get('clublivr', e.id); if (!b || !b.depot || b.depot.lat !== L.depot.lat || b.depot.lon !== L.depot.lon) { const nb = Object.assign({ crews: [], stops: [], calc: null, left: [] }, b || {}); delete nb.id; nb.depot = L.depot; try { await CTX.set('clublivr/' + e.id, nb); } catch(er){} } }
   await save('clublivr/' + k, livrDoc(L), msg); }
@@ -1210,13 +1217,13 @@ async function livrClick(a, t, e){
   if (a === 'lvcauto') { const D = driversFor(e, L._slot); if (!D.length) { toast(drivers(e).length ? 'Aucun conducteur disponible sur ce créneau.' : 'Aucun conducteur déclaré : chacun indique son véhicule dans l\'onglet Bénévoles.'); return true; }
     D.forEach(d => { const P = passOf(e, d), mem = [d.nom].concat(P.map(x => x.nom)); let c = L.crews.find(x => x.driver === d.uid);
       if (!c) { const i = L.crews.length; c = { id: uid(), color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }; L.crews.push(c); }
-      Object.assign(c, { driver: d.uid, nom: 'Équipage ' + d.nom.split(' ')[0], membres: mem, veh: 'berline', vtype: d.vtype, cap: +d.cap || 1 }); });
+      Object.assign(c, { driver: d.uid, uids: P.map(x => x.uid), nom: 'Équipage ' + d.nom.split(' ')[0], membres: mem, veh: 'berline', vtype: d.vtype, cap: +d.cap || 1 }); });
     L.crews = L.crews.filter(c => !c.driver || D.some(d => d.uid === c.driver));
     if (L.calc && L.stops.length && await solve(e, L)) { LV.busy = ''; await livrSave(e, L, '👥 Équipages mis à jour et tournées recalculées.'); return true; }
     LV.busy = ''; await livrSave(e, L, `👥 ${D.length} équipage${D.length > 1 ? 's' : ''} créé${D.length > 1 ? 's' : ''} à partir des conducteurs.`); return true; }
   if (a === 'lvc3' && CTX === DEMO_CTX) {
     const T = [['u-m4', 'Lucie Moreau', ['Paul Garnier'], 'berline', 8], ['u-m6', 'Nadia Lefèvre', ['Thomas Petit'], 'suv', 10], ['u-resp', 'Claire Martin', [], 'utilitaire', 15]];
-    L.crews = T.map(([u, n, P, vt, cap], i) => ({ id: uid(), driver: u, nom: 'Équipage ' + n.split(' ')[0], membres: [n].concat(P), veh: vt, vtype: vt, cap, color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }));
+    L.crews = T.map(([u, n, P, vt, cap], i) => ({ id: uid(), driver: u, uids: P.map(nm => (DEMO_MEMBERS.find(m => m.nom === nm) || {}).uid).filter(Boolean), nom: 'Équipage ' + n.split(' ')[0], membres: [n].concat(P), veh: vt, vtype: vt, cap, color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }));
     L.calc = null; L.left = [];
     if (L.stops.length && L.depot.lat != null && L.stops.some(s => s.lat != null)) { LV.busy = '🧮 Calcul des tournées…'; render(); const ok = await solve(e, L); LV.busy = ''; await livrSave(e, L, '🧪 3 équipages de test créés (Lucie 8, Nadia 10, Claire 15)' + (ok ? ' et tournées calculées.' : '.')); return true; }
     await livrSave(e, L, '🧪 3 équipages de test créés : Lucie (berline, 8), Nadia (SUV, 10), Claire (utilitaire, 15). ' + (L.stops.length ? 'Indique le point de départ puis « Calculer ».' : 'Envoie les commandes vers Livraison, puis « Calculer ».')); return true; }
