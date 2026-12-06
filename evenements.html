@@ -160,6 +160,15 @@ img.sigmini{height:34px;border:1px solid var(--line);border-radius:6px;margin-to
 .ord .pill{cursor:pointer;border:0;font:inherit}
 .step{display:flex;align-items:center;gap:8px}.step button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:1.1rem;cursor:pointer}.step button:disabled{opacity:.35}
 .paydemo{display:flex;flex-direction:column;gap:2px;border:1px dashed var(--line);border-radius:12px;padding:12px;text-align:center}
+
+.req{display:flex;flex-direction:column;gap:6px;background:#fdf0d5;border-radius:10px;padding:8px 10px}
+.pair{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}.pair small{color:var(--muted)}
+.team{display:flex;flex-direction:column;gap:4px}.mate{display:flex;justify-content:space-between;align-items:center;gap:6px}.mate small{display:block;color:var(--muted);font-size:.78rem}
+.chat{display:flex;flex-direction:column;gap:5px;max-height:260px;overflow:auto;background:var(--bg);border-radius:10px;padding:8px}
+.chat p{margin:0;background:#fff;border-radius:10px;padding:6px 9px;font-size:.9rem;align-self:flex-start;max-width:85%}.chat p.me{align-self:flex-end;background:#e7eefc}
+.chat p small{display:block;color:var(--muted);font-size:.72rem}.chat p.sys{background:none;color:var(--muted);font-size:.8rem;font-style:italic;align-self:center;text-align:center}
+.bell{position:relative;background:none;border:0;font-size:1.25rem;cursor:pointer;padding:4px 6px}.bell i{position:absolute;top:-2px;right:-2px;background:#d4351c;color:#fff;font:700 .68rem/1 var(--body,sans-serif);font-style:normal;border-radius:9px;padding:2px 5px}
+.notifs p{margin:0;padding:6px 0;border-bottom:1px solid var(--line);font-size:.9rem}.notifs p small{display:block;color:var(--muted);font-size:.74rem}
 </style>
 </head>
 <body>
@@ -178,7 +187,7 @@ img.sigmini{height:34px;border:1px solid var(--line);border-radius:6px;margin-to
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-04';
+const VERSION = 'evts-05';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -224,6 +233,7 @@ function migrate(e){
   x.statut = x.statut || 'publie';         /* nouveau : 'brouillon' | 'publie' (anciens = publiés) */
   x.tabs = Array.isArray(x.tabs) ? x.tabs.filter(t => OPT_TABS.some(o => o[0] === t)) : []; /* nouveau : onglets activés */
   x.depart = x.depart || { lieu:'', heure:'' };  /* nouveau : départ des livraisons */
+  x.unite = x.unite || '';                 /* evts-05 : unité de comptage (sapins, brioches…) */
   x.creneaux = Array.isArray(x.creneaux) ? x.creneaux : [];
   x.bilan = x.bilan || { lignes:[], notes:'' };  /* nouveau : recettes / dépenses, retour d'expérience */
   x.v = 2;
@@ -239,17 +249,17 @@ let MEM = null;
 function load(){ if (MEM) return MEM; try { const r = localStorage.getItem(STORE_KEY); if (r) MEM = JSON.parse(r); } catch(e){} if (!MEM) MEM = seed(); return MEM; }
 function persist(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(MEM)); } catch(e){} }
 const DEMO_MEMBERS = [
-  { uid:'u-resp', nom:'Claire Martin', role:'Pôle bénévoles' },
-  { uid:'u-memb', nom:'Julien Robert', role:'Parent' },
-  { uid:'u-m2', nom:'Sophie Bernard' }, { uid:'u-m3', nom:'Karim Haddad' }, { uid:'u-m4', nom:'Lucie Moreau' },
-  { uid:'u-m5', nom:'Thomas Petit' }, { uid:'u-m6', nom:'Nadia Lefèvre' }, { uid:'u-m7', nom:'Paul Garnier' }
+  { uid:'u-resp', nom:'Claire Martin', role:'Pôle bénévoles', tel:'06 11 22 33 44' },
+  { uid:'u-memb', nom:'Julien Robert', role:'Parent', tel:'06 22 33 44 55' },
+  { uid:'u-m2', nom:'Sophie Bernard', tel:'06 33 44 55 66' }, { uid:'u-m3', nom:'Karim Haddad', tel:'06 44 55 66 77' }, { uid:'u-m4', nom:'Lucie Moreau', tel:'06 55 66 77 88' },
+  { uid:'u-m5', nom:'Thomas Petit', tel:'06 66 77 88 99' }, { uid:'u-m6', nom:'Nadia Lefèvre', tel:'06 77 88 99 00' }, { uid:'u-m7', nom:'Paul Garnier', tel:'06 88 99 00 11' }
 ];
 function seed(){
   const y = new Date().getFullYear(), ny = y + 1;
   const ev = {}, ins = {};
   const add = (id, o) => { ev[id] = migrate(Object.assign({ by:'u-resp', byName:'Claire Martin', at:Date.now() }, o)); };
   const cr = (poste, de, a, besoin, lib) => ({ id:uid(), poste, de, a, besoin, lib: lib || '' });
-  add('sapins', { titre:'Vente de sapins ' + ny, kind:'vente', date: ny + '-12-04', heure:'08:30', fin:'13:00',
+  add('sapins', { titre:'Vente de sapins ' + ny, kind:'vente', unite:'sapins', date: ny + '-12-04', heure:'08:30', fin:'13:00',
     lieu:'GAEC des Prés (à côté du stade)', desc:'Grande vente de sapins de Noël au profit des équipes jeunes. Commande en ligne jusqu\'au 28 novembre, livraison à domicile le samedi matin ou retrait au club.',
     infos:'Sapins Nordmann 1,50 m et 2 m, pieds bois en option.\nPrévoir des gants et une voiture avec banquette rabattable pour les livreurs.\nCafé et croissants offerts aux bénévoles à 8 h.',
     tabs:['vente','livraison'], depart:{ lieu:'GAEC des Prés', heure:'08:30' },
@@ -269,6 +279,9 @@ function seed(){
   /* inscriptions fictives */
   const put = (evId, idx, u) => { const c = ev[evId].creneaux[idx]; const m = DEMO_MEMBERS.find(x => x.uid === u); const k = evId + '_' + c.id + '_' + u; ins[k] = { id:k, ev:evId, cr:c.id, uid:u, nom:m.nom, at:Date.now() }; };
   put('sapins',0,'u-m2'); put('sapins',0,'u-m3'); put('sapins',1,'u-m4'); put('sapins',1,'u-m5'); put('sapins',1,'u-m6'); put('sapins',1,'u-resp');
+  put('sapins',1,'u-m7'); put('sapins',1,'u-memb');
+  { const vk = { 'u-m4':{ veh:'auto', vtype:'berline', cap:8, seats:1 }, 'u-m6':{ veh:'auto', vtype:'suv', cap:10, seats:2 }, 'u-resp':{ veh:'auto', vtype:'utilitaire', cap:15, seats:1 }, 'u-m5':{ veh:'none', want:'u-m6' }, 'u-m7':{ veh:'none', want:'resp' } };
+    Object.values(ins).forEach(x => { if (x.ev === 'sapins' && vk[x.uid] && ev.sapins.creneaux[1].id === x.cr) Object.assign(x, vk[x.uid]); }); }
   put('loto',0,'u-m2'); put('loto',0,'u-m7'); put('loto',1,'u-m4'); put('loto',1,'u-m5'); put('loto',1,'u-m6'); put('loto',2,'u-m3');
   put('tournoi',0,'u-m3'); put('tournoi',0,'u-m7'); put('tournoi',2,'u-m2');
   put('ag',0,'u-m5'); put('ag',0,'u-m6'); put('ag',0,'u-resp');
@@ -286,7 +299,7 @@ const DEMO_CTX = {
   reset(){ MEM = seed(); persist(); }
 };
 function setRole(r){
-  const m = r === 'resp' ? DEMO_MEMBERS[0] : DEMO_MEMBERS[1];
+  const m = r === 'resp' ? DEMO_MEMBERS[0] : DEMO_MEMBERS.find(x => x.uid === r && x.uid !== 'u-resp') || DEMO_MEMBERS[1];
   CTX.me = { uid:m.uid, nom:m.nom }; CTX.canEdit = r === 'resp';
   try { sessionStorage.setItem('mvc-evts-role', r); } catch(e){}
 }
@@ -326,8 +339,8 @@ function render(){
   else { V.view = 'home'; title = 'Mon Vestiaire Club'; sub = CTX.club.nom + ' · accueil (aperçu)'; body = viewHome(); }
   const role = CTX.canEdit ? 'resp' : 'memb';
   app.innerHTML = `<header class="top">${back ? '<button class="back" data-a="back" aria-label="Retour">‹</button>' : ''}<h1>${esc(title)}<small>${esc(sub)}</small></h1>
-    ${CTX === DEMO_CTX && !V.shopOnly && !(V.view === 'drive' && (evGet(V.id) || {}).remote) ? `<select class="who" data-a="role" aria-label="Voir comme"><option value="resp" ${role==='resp'?'selected':''}>👤 Responsable</option><option value="memb" ${role==='memb'?'selected':''}>👤 Membre</option></select>` : ''}</header>
-    <main>${body}</main>`;
+    ${CTX === DEMO_CTX && !V.shopOnly && !(V.view === 'drive' && (evGet(V.id) || {}).remote) ? `<select class="who" data-a="role" aria-label="Voir comme"><option value="resp" ${role==='resp'?'selected':''}>👤 Responsable</option>${DEMO_MEMBERS.slice(1).map(m => `<option value="${m.uid}" ${!CTX.canEdit && CTX.me.uid === m.uid ? 'selected' : ''}>👤 ${esc(m.nom)}</option>`).join('')}</select>` : ''}${!V.shopOnly && !(V.view === 'drive' && (evGet(V.id) || {}).remote) ? bellHtml() : ''}</header>
+    <main>${bellPanel()}${body}</main>`;
   renderSheet();
   sigInit(); qrInit(); vtQrInit();
   if (V.view === 'event' && V.tab === 'livraison' && document.getElementById('lv-map')) setTimeout(() => drawMap(evGet(V.id)), 30); else if (LV.map) { try { LV.map.remove(); } catch(er){} LV.map = null; }
@@ -421,6 +434,7 @@ function tabBenev(e){
       ${CTX.canEdit ? `<button type="button" class="x" title="Supprimer le créneau" data-a="crdel" data-cr="${c.id}">✕</button>` : ''}</div>`;
   });
   b += `</section>`;
+  b += benevLivr(e);
   if (CTX.canEdit) b += `<form class="card" id="f-cr"><span class="eyebrow">＋ Ajouter un créneau</span>
     <div class="grid2"><label class="f">Poste<select name="poste">${POSTES.map(p => `<option value="${p[0]}">${p[1]} ${p[2]}</option>`).join('')}</select></label>
     <label class="f">Intitulé (facultatif)<input name="lib" maxlength="40" placeholder="ex. Rangement"></label></div>
@@ -734,22 +748,24 @@ function parseSheet(txt){
 
 /* ---------- onglet Livraison (responsable) ---------- */
 function tabLivraison(e){
-  const L = livrGet(e), crews = L.crews, stops = L.stops, ed = CTX.canEdit;
+  const L = livrGet(e), crews = L.crews, stops = L.stops, ed = CTX.canEdit, U = unitOf(e);
   const Q = stops.reduce((s, x) => s + (+x.qty || 1), 0), C = crews.reduce((s, c) => s + (+c.cap || 0), 0);
   const done = stops.filter(s => s.st === 'ok').length, abs = stops.filter(s => s.st === 'abs').length, errs = stops.filter(s => s.geo === 'err').length, dout = stops.filter(s => s.geo === 'doute').length;
   let b = LV.busy ? `<div class="banner info">⏳ ${esc(LV.busy)}</div>` : '';
-  b += `<div class="kpis"><div class="kpi"><b>${stops.length}</b><small>adresses</small></div><div class="kpi"><b>${Q}</b><small>articles</small></div><div class="kpi"><b>${crews.length}</b><small>équipages · ${C} places</small></div><div class="kpi"><b>${done}/${stops.length}</b><small>livrées${abs ? ' · ' + abs + ' absents' : ''}</small></div></div>`;
+  b += `<div class="kpis"><div class="kpi"><b>${stops.length}</b><small>adresses</small></div><div class="kpi"><b>${Q}</b><small>${esc(U)}</small></div><div class="kpi"><b>${crews.length}</b><small>équipages · ${C} ${esc(U)} de place</small></div><div class="kpi"><b>${done}/${stops.length}</b><small>livrées${abs ? ' · ' + abs + ' absents' : ''}</small></div></div>`;
   /* départ */
   b += `<section class="card"><span class="eyebrow">📍 Départ des tournées</span>
     <p class="small">${esc(e.depart.lieu || 'Lieu à préciser')}${e.depart.heure ? ' · départ à <b>' + esc(e.depart.heure) + '</b>' : ''}${L.depot.lat != null ? ' · <span class="pill ok">localisé</span>' : ' · <span class="pill need">à localiser</span>'}</p>
     ${ed ? `<form id="f-depot" class="row" style="gap:6px;flex-wrap:nowrap"><input name="adr" style="flex:1;min-width:0" placeholder="Adresse exacte du départ (ex. 12 chemin des Prés, Genay)" value="${esc(L.depot.adr || '')}"><button class="btn sm">Localiser</button></form>` : ''}
     ${L.depot.lat != null ? `<div class="row" style="gap:6px"><a class="btn sm ghost" href="${esc(gpsUrl(L.depot))}" target="_blank" rel="noopener">🧭 Y aller</a></div>` : ''}</section>`;
+  /* conducteurs et passagers */
+  if (ed) b += pairTable(e);
   /* équipages */
   b += `<section class="card"><span class="eyebrow">🚗 Équipages</span>`;
   if (!crews.length) b += `<p class="muted small">Pas encore d'équipage. Ceux qui se sont inscrits sur un créneau 🚚 Livraison apparaissent dans « Créer les équipages ».</p>`;
   crews.forEach(c => { const v = vehOf(c.veh), mine = stops.filter(s => s.crew === c.id), ok = mine.filter(s => s.st !== 'todo').length;
     b += `<div class="crew" style="--cc:${c.color}"><div class="crew-h"><span class="dot"></span><b>${esc(c.nom)}</b><small>${esc((c.membres || []).join(', ') || 'à compléter')}</small></div>
-      <div class="row small" style="gap:8px"><span>${v[1]} · <b>${+c.cap}</b> places</span>${c.trips && c.trips.length ? `<span>${mine.length} adresses · <b>${c.load || 0}/${+c.cap}</b> articles · ≈ ${fmtMin(c.min || 0)}${e.depart.heure ? ' → dernière livraison vers ' + addMin(e.depart.heure, c.min || 0) : ''}</span>` : ''}${mine.length ? `<span class="pill ${ok === mine.length ? 'ok' : ''}">${ok}/${mine.length}</span>` : ''}</div>
+      <div class="row small" style="gap:8px"><span>${c.vtype ? esc(vtName(c.vtype)) : v[1]} · <b>${+c.cap}</b> ${esc(U)}</span>${c.trips && c.trips.length ? `<span>${mine.length} adresses · <b>${c.load || 0}/${+c.cap}</b> ${esc(U)} · ≈ ${fmtMin(c.min || 0)}${e.depart.heure ? ' → dernière livraison vers ' + addMin(e.depart.heure, c.min || 0) : ''}</span>` : ''}${mine.length ? `<span class="pill ${ok === mine.length ? 'ok' : ''}">${ok}/${mine.length}</span>` : ''}</div>
       <div class="row" style="gap:6px">${c.trips && c.trips.length ? `<button type="button" class="btn sm pri" data-a="lvgo" data-c="${c.id}">🚀 Démarrer la tournée</button><button type="button" class="btn sm ghost" data-a="lvlist" data-c="${c.id}">${LV.open[c.id] ? '▲ Masquer' : '▼ Voir'} les arrêts</button>${ed ? `<button type="button" class="btn sm ghost" data-a="lvshare" data-c="${c.id}">📤 Envoyer à l'équipage</button>` : ''}` : ''}
       ${ed ? `<button type="button" class="btn sm ghost" data-a="lvcedit" data-c="${c.id}">✏️</button><button type="button" class="x" data-a="lvcdel" data-c="${c.id}" aria-label="Supprimer l'équipage">🗑️</button>` : ''}</div>`;
     if (LV.share && LV.share.c === c.id) b += `<div class="sharebox"><span class="small">Lien de la tournée de <b>${esc(c.nom)}</b> : le bénévole l'ouvre sur son téléphone, sans compte, et suit ses adresses une par une avec le GPS.</span>
@@ -761,14 +777,14 @@ function tabLivraison(e){
     const used = new Set(crews.flatMap(c => c.membres || []));
     const freeIns = ins.filter(x => !used.has(x.nom));
     b += V.lvCrewForm ? crewForm(e, L, V.lvCrewForm === 'new' ? null : crews.find(c => c.id === V.lvCrewForm)) : `<div class="row" style="gap:6px">
-      ${freeIns.length ? `<button type="button" class="btn sm" data-a="lvcauto">👥 Créer les équipages (${freeIns.length} inscrit${freeIns.length > 1 ? 's' : ''} sans équipage)</button>` : ''}
+      ${drivers(e).length ? `<button type="button" class="btn sm" data-a="lvcauto">👥 ${crews.some(c => c.driver) ? 'Mettre à jour' : 'Créer'} les équipages (${drivers(e).length} conducteur${drivers(e).length > 1 ? 's' : ''})</button>` : ''}
       <button type="button" class="btn sm ghost" data-a="lvcnew">＋ Équipage</button></div>
-      <p class="muted small">Capacité = nombre d'articles qui rentrent dans le véhicule (ex. 3 sapins dans une citadine, 15 dans un utilitaire). Un équipage ne prend jamais plus que sa capacité : si tu changes un véhicule, les tournées se recalculent.</p>`;
+      <p class="muted small">Capacité = nombre de ${esc(U)} que le conducteur peut charger (il le déclare lui-même à l'inscription). Un équipage ne prend jamais plus que sa capacité : si tu la changes, les tournées se recalculent.</p>`;
   }
   b += `</section>`;
   /* adresses */
   b += `<section class="card"><span class="eyebrow">🏠 Adresses à livrer</span>`;
-  if (stops.length) b += `<p class="small">${stops.length} adresses · ${Q} articles${errs ? ` · <span class="pill need">${errs} introuvable${errs > 1 ? 's' : ''}</span>` : ''}${dout ? ` · <span class="pill">${dout} à vérifier</span>` : ''}</p>`;
+  if (stops.length) b += `<p class="small">${stops.length} adresses · ${Q} ${esc(U)}${errs ? ` · <span class="pill need">${errs} introuvable${errs > 1 ? 's' : ''}</span>` : ''}${dout ? ` · <span class="pill">${dout} à vérifier</span>` : ''}</p>`;
   if (ed) b += `<details ${stops.length ? '' : 'open'}><summary class="small"><b>📋 Importer une feuille</b> (copier-coller depuis Excel, CSV ou export HelloAsso)</summary>
     <form id="f-import" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"><textarea name="t" rows="5" placeholder="Nom;Prénom;Adresse;Téléphone;Quantité;Détail;Consigne&#10;Martin;Julie;12 rue des Lilas 69250 Neuville-sur-Saône;06 12 34 56 78;1;Sapin 2 m;Code 1234"></textarea>
     <label class="small"><input type="checkbox" name="rep"> Remplacer les adresses déjà importées</label><button class="btn sm pri" style="align-self:flex-start">Importer et localiser</button></form></details>
@@ -781,7 +797,7 @@ function tabLivraison(e){
     b += `<section class="card"><span class="eyebrow">🧮 Tournées</span>
       ${L.calc ? `<p class="small">Calculées ${new Date(L.calc.at).toLocaleString('fr-FR', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })} · ${L.calc.mode === 'route' ? 'temps de trajet routiers' : 'temps estimés à vol d\'oiseau × 1,35 (calcul routier indisponible)'} · ${STOP_MIN} min par arrêt</p>` : '<p class="small">Répartition automatique par secteurs, selon la place dans chaque véhicule, puis ordre des arrêts le plus court (sans allers-retours). Les adresses déplacées à la main restent à leur équipage.</p>'}
       ${ed ? `<button type="button" class="btn pri" data-a="lvsolve" ${LV.busy ? 'disabled' : ''}>${L.calc ? '🔄 Recalculer les tournées' : '🧮 Calculer les tournées'}</button>` : ''}
-      ${Q > C ? `<div class="banner warn">⚠️ <span><b>${Q} articles pour ${C} places</b> : il manque ${Q - C} place${Q - C > 1 ? 's' : ''}. Ajoute un équipage ou un plus grand véhicule ; sinon les adresses en trop restent « sans équipage ».</span></div>` : ''}
+      ${Q > C ? `<div class="banner warn">⚠️ <span><b>${Q} ${esc(U)} pour ${C} de place</b> : il en manque ${Q - C}. Ajoute un équipage ou un plus grand véhicule ; sinon les adresses en trop restent « sans équipage ».</span></div>` : ''}
       ${(L.left || []).length ? `<div class="banner warn">📦 <span><b>${L.left.length} adresse${L.left.length > 1 ? 's' : ''} sans équipage</b> (plus de place dans les véhicules) : ${L.left.map(id => L.stops.find(x => x.id === id)).filter(Boolean).slice(0, 8).map(x => esc(x.prenom + ' ' + x.nom)).join(', ')}${L.left.length > 8 ? '…' : ''}</span></div>` : ''}
       <div id="lv-map" class="lv-map"></div><div class="row small" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm ${V.lvFocus ? 'ghost' : 'pri'}" data-a="lvfocus" data-c="">Tous</button>${crews.map(c => `<button type="button" class="btn sm ${V.lvFocus === c.id ? 'pri' : 'ghost'}" data-a="lvfocus" data-c="${c.id}"><span class="dot" style="background:${c.color}"></span> ${esc(c.nom)}</button>`).join('')}</div></section>`;
   }
@@ -802,7 +818,7 @@ function crewForm(e, L, c){
   const ins = insOf(e.id).filter(i => { const cr = e.creneaux.find(y => y.id === i.cr); return cr && cr.poste === 'livraison'; }).map(i => i.nom);
   return `<form id="f-crew" data-c="${c ? c.id : ''}" class="crewf"><div class="grid2"><label class="f">Nom<input name="nom" maxlength="30" value="${esc(x.nom)}"></label>
     <label class="f">Véhicule<select name="veh" data-a="lvveh">${VEH.map(v => `<option value="${v[0]}" data-cap="${v[2]}" ${v[0] === x.veh ? 'selected' : ''}>${v[1]}</option>`).join('')}</select></label></div>
-    <label class="f">Capacité (nombre d'articles)<input name="cap" type="number" min="1" max="60" value="${+x.cap}"></label>
+    <label class="f">Capacité (nombre de ${esc(unitOf(e))})<input name="cap" type="number" min="1" max="60" value="${+x.cap}"></label>
     <label class="f">Bénévoles (séparés par des virgules)<input name="membres" list="lv-ins" value="${esc((x.membres || []).join(', '))}" placeholder="ex. Lucie Moreau, Thomas Petit"></label><datalist id="lv-ins">${ins.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div class="row" style="gap:6px"><button class="btn sm pri">${c ? 'Enregistrer' : 'Ajouter l\'équipage'}</button><button type="button" class="btn sm ghost" data-a="lvcx">Annuler</button></div></form>`;
 }
@@ -854,7 +870,7 @@ function viewDrive(e){
   const s = st.stop;
   if (st.pos === 1 && !(c.started && c.started[st.k])) {
     const tr = c.trips[st.k].map(id => L.stops.find(x => x.id === id)).filter(Boolean);
-    b += `<section class="card drive-card"><h2>📦 Chargement${c.trips.length > 1 ? ' · tour ' + (st.k + 1) : ''}</h2><p>${tr.length} adresses · <b>${tr.reduce((a, x) => a + (+x.qty || 1), 0)} articles</b></p><p class="small">${esc(loadTxt(tr))}</p>
+    b += `<section class="card drive-card"><h2>📦 Chargement${c.trips.length > 1 ? ' · tour ' + (st.k + 1) : ''}</h2><p>${tr.length} adresses · <b>${tr.reduce((a, x) => a + (+x.qty || 1), 0)} ${esc(unitOf(e))}</b></p><p class="small">${esc(loadTxt(tr))}</p>
       <button type="button" class="btn pri big" data-a="lvstart" data-c="${c.id}" data-k="${st.k}">🚀 Départ : GPS vers la 1ʳᵉ adresse</button></section>`;
   }
   b += `<section class="card drive-card cur"><span class="eyebrow">Arrêt ${st.pos}/${st.tot}</span><h2>${esc((s.prenom ? s.prenom + ' ' : '') + s.nom)}</h2>
@@ -892,9 +908,13 @@ async function livrClick(a, t, e){
   if (a === 'lvcedit') { V.lvCrewForm = t.dataset.c; render(); return true; }
   if (a === 'lvcx') { V.lvCrewForm = null; render(); return true; }
   if (a === 'lvcdel') { L.crews = L.crews.filter(c => c.id !== t.dataset.c); L.stops.forEach(s => { if (s.crew === t.dataset.c) { s.crew = null; s.pin = null; } }); if (L.calc && L.crews.length && await solve(e, L)) { LV.busy = ''; await livrSave(e, L, 'Équipage supprimé : tournées recalculées.'); return true; } LV.busy = ''; L.calc = null; await livrSave(e, L, 'Équipage supprimé.'); return true; }
-  if (a === 'lvcauto') { const ins = insOf(e.id).filter(x => { const c = e.creneaux.find(y => y.id === x.cr); return c && c.poste === 'livraison'; }); const used = new Set(L.crews.flatMap(c => c.membres || []));
-    ins.filter(x => !used.has(x.nom)).forEach(x => { const i = L.crews.length; L.crews.push({ id: uid(), nom: 'Équipage ' + (i + 1), membres: [x.nom], veh: 'berline', cap: 8, color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }); });
-    await livrSave(e, L, '👥 Équipages créés : règle le véhicule et la capacité de chacun.'); return true; }
+  if (a === 'lvcauto') { const D = drivers(e); if (!D.length) { toast('Aucun conducteur déclaré : chacun indique son véhicule dans l\'onglet Bénévoles.'); return true; }
+    D.forEach(d => { const P = passOf(e, d), mem = [d.nom].concat(P.map(x => x.nom)); let c = L.crews.find(x => x.driver === d.uid);
+      if (!c) { const i = L.crews.length; c = { id: uid(), color: CREW_COL[i % CREW_COL.length], trips: [], tripOk: 0 }; L.crews.push(c); }
+      Object.assign(c, { driver: d.uid, nom: 'Équipage ' + d.nom.split(' ')[0], membres: mem, veh: 'berline', vtype: d.vtype, cap: +d.cap || 1 }); });
+    L.crews = L.crews.filter(c => !c.driver || D.some(d => d.uid === c.driver));
+    if (L.calc && L.stops.length && await solve(e, L)) { LV.busy = ''; await livrSave(e, L, '👥 Équipages mis à jour et tournées recalculées.'); return true; }
+    LV.busy = ''; await livrSave(e, L, `👥 ${D.length} équipage${D.length > 1 ? 's' : ''} créé${D.length > 1 ? 's' : ''} à partir des conducteurs.`); return true; }
   if (a === 'lvgps') { try { localStorage.setItem('mvc-gps', t.dataset.k); } catch(er){} render(); return true; }
   if (a === 'lvgo') { V.view = 'drive'; V.lvCrew = t.dataset.c; render(); scrollTo(0, 0); return true; }
   if (a === 'lvquit') { V.view = 'event'; V.tab = 'livraison'; render(); return true; }
@@ -982,6 +1002,142 @@ function qrInit(){ const el = document.getElementById('lv-qr'); if (!el || !LV.s
   if (window.QRCode) { try { new window.QRCode(el, { text: LV.share.url, width: 180, height: 180, correctLevel: window.QRCode.CorrectLevel.L }); } catch(er){ el.innerHTML = '<span class="small muted">Lien trop long pour un QR code : utilise Partager ou WhatsApp.</span>'; } }
   else el.innerHTML = '<span class="small muted">QR code indisponible ici : utilise Partager ou WhatsApp.</span>'; }
 
+/* =====================================================================
+   🤝 Conducteurs, passagers et messages d'équipage (evts-05)
+   clubins/{ev_cr_uid} + tel, veh ('auto'|'none'), vtype, cap, seats, want (uid conducteur | 'resp'), with (uid conducteur accepté)
+   clubmsg/{ev}_{uidConducteur} = { msgs[{uid, nom, txt, at, sys}] }    clubnotif/{id} = { to, msg, ev, at, read }
+   ===================================================================== */
+const unitOf = e => (e && e.unite ? e.unite : 'produits');
+const VTYPES = [['citadine', '🚗 Citadine'], ['berline', '🚙 Berline / break'], ['suv', '🚙 SUV / monospace'], ['utilitaire', '🚐 Utilitaire'], ['remorque', '🛻 Remorque / camion']];
+const vtName = k => (VTYPES.find(v => v[0] === k) || ['', '🚗 Véhicule'])[1];
+const livIns = e => { const seen = new Set(); return insOf(e.id).filter(x => { const c = e.creneaux.find(y => y.id === x.cr); if (!c || c.poste !== 'livraison' || seen.has(x.uid)) return false; seen.add(x.uid); return true; }); };
+const drivers = e => livIns(e).filter(x => x.veh === 'auto');
+const passOf = (e, d) => livIns(e).filter(x => x.veh === 'none' && x.with === d.uid);
+const pendOf = (e, d) => livIns(e).filter(x => x.veh === 'none' && x.want === d.uid && x.with !== d.uid);
+const seatsLeft = (e, d) => Math.max(0, (+d.seats || 0) - passOf(e, d).length);
+const memTel = x => x.tel || ((DEMO_MEMBERS.find(m => m.uid === x.uid) || {}).tel || '');
+const telLink = t => 'tel:' + String(t).replace(/[^\d+]/g, '');
+const waLink = (t, msg) => { let n = String(t).replace(/\D/g, ''); if (n.startsWith('0')) n = '33' + n.slice(1); return 'https://wa.me/' + n + (msg ? '?text=' + encodeURIComponent(msg) : ''); };
+async function insSave(x, patch, msg){ const d = Object.assign({}, x, patch); const id = d.id; delete d.id; await CTX.set('clubins/' + id, d); if (msg) toast(msg); }
+async function notifyTo(uid, msg, ev){ if (!uid || uid === CTX.me.uid) return; const id = uid + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); try { await CTX.set('clubnotif/' + id, { to: uid, msg, ev: ev || '', at: Date.now(), read: false }); } catch(er){} try { CTX.notifyTo && CTX.notifyTo(uid, msg); } catch(er){} }
+const myNotifs = () => CTX.list('clubnotif').filter(n => n.to === CTX.me.uid).sort((a, b) => b.at - a.at);
+const thrId = (e, duid) => e.id + '_' + duid;
+const thrGet = (e, duid) => (CTX.get('clubmsg', thrId(e, duid)) || { msgs: [] }).msgs || [];
+async function thrPost(e, d, txt, sys){ const msgs = thrGet(e, d.uid).concat([{ uid: sys ? '' : CTX.me.uid, nom: sys ? '' : CTX.me.nom, txt: String(txt).slice(0, 400), at: Date.now(), sys: !!sys }]).slice(-80); await CTX.set('clubmsg/' + thrId(e, d.uid), { msgs }); }
+const crewOfMe = e => { const me = livIns(e).find(x => x.uid === CTX.me.uid); if (!me) return null; if (me.veh === 'auto') return me; if (me.veh === 'none' && me.with) return livIns(e).find(x => x.uid === me.with) || null; return null; };
+
+/* ---------- carte « Ma livraison » dans l'onglet Bénévoles ---------- */
+function benevLivr(e){
+  if (!e.tabs.includes('livraison')) return '';
+  const me = livIns(e).find(x => x.uid === CTX.me.uid), U = unitOf(e);
+  let b = '';
+  if (me) {
+    b += `<section class="card"><span class="eyebrow">🚚 Ma participation à la livraison</span>`;
+    if (!me.veh || V.prEdit) {
+      const v = V.prVeh || me.veh || 'auto';
+      b += `<form id="f-part" style="display:flex;flex-direction:column;gap:8px">
+        <label class="opt-card"><input type="radio" name="veh" value="auto" data-a="prveh" ${v === 'auto' ? 'checked' : ''}><span><b>🚗 J'ai un véhicule</b><small>Je conduis, et je peux emmener quelqu'un</small></span></label>
+        <label class="opt-card"><input type="radio" name="veh" value="none" data-a="prveh" ${v === 'none' ? 'checked' : ''}><span><b>🚶 Je n'ai pas de véhicule</b><small>Je pars avec un conducteur</small></span></label>
+        ${v === 'auto' ? `<div class="grid2"><label class="f">Véhicule<select name="vtype">${VTYPES.map(t => `<option value="${t[0]}" ${t[0] === (me.vtype || 'berline') ? 'selected' : ''}>${t[1]}</option>`).join('')}</select></label>
+          <label class="f">Combien de ${esc(U)} pouvez-vous charger ?<input name="cap" type="number" min="1" max="500" required value="${+me.cap || ''}" placeholder="ex. 10"></label></div>
+          <label class="f">Places passagers libres<input name="seats" type="number" min="0" max="8" value="${me.seats != null ? +me.seats : 1}"></label>`
+        : `<label class="f">Je pars avec…<select name="want">${drivers(e).map(d => `<option value="${d.uid}" ${me.want === d.uid ? 'selected' : ''} ${seatsLeft(e, d) || me.with === d.uid ? '' : 'disabled'}>${esc(d.nom)} · ${esc(vtName(d.vtype))} · ${seatsLeft(e, d)} place${seatsLeft(e, d) > 1 ? 's' : ''} libre${seatsLeft(e, d) > 1 ? 's' : ''}</option>`).join('')}<option value="resp" ${!me.want || me.want === 'resp' ? 'selected' : ''}>Le responsable choisira pour moi</option></select></label>`}
+        <label class="f">Mon téléphone (pour que l'équipage puisse m'appeler)<input name="tel" type="tel" maxlength="20" value="${esc(memTel(me))}"></label>
+        <div class="row" style="gap:6px"><button class="btn pri">Enregistrer</button>${me.veh ? '<button type="button" class="btn ghost" data-a="prcancel">Annuler</button>' : ''}</div></form>`;
+    } else if (me.veh === 'auto') {
+      const P = passOf(e, me), Q = pendOf(e, me);
+      b += `<p>🚗 Je conduis · ${esc(vtName(me.vtype))} · <b>${+me.cap} ${esc(U)}</b> · ${+me.seats || 0} place${(+me.seats || 0) > 1 ? 's' : ''} passager${P.length ? ' (' + P.length + ' prise' + (P.length > 1 ? 's' : '') + ')' : ''}</p>`;
+      Q.forEach(x => { b += `<div class="req">🙋 <b>${esc(x.nom)}</b> demande à partir avec toi<div class="row" style="gap:6px"><button type="button" class="btn sm pri" data-a="pracc" data-u="${x.uid}" ${seatsLeft(e, me) ? '' : 'disabled'}>✅ Accepter</button><button type="button" class="btn sm ghost" data-a="prref" data-u="${x.uid}">Refuser</button></div></div>`; });
+      if (Q.length && !seatsLeft(e, me)) b += `<p class="small muted">Plus de place passager : augmente tes places ou refuse.</p>`;
+      b += `<button type="button" class="btn sm ghost" data-a="predit" style="align-self:flex-start">✏️ Modifier</button>`;
+    } else {
+      const d = me.with ? livIns(e).find(x => x.uid === me.with) : null, w = me.want && me.want !== 'resp' ? livIns(e).find(x => x.uid === me.want) : null;
+      b += d ? `<p>🚶 Je pars avec <b>${esc(d.nom)}</b> · ${esc(vtName(d.vtype))} ✅</p>` : w ? `<p>⏳ Demande envoyée à <b>${esc(w.nom)}</b>, en attente de sa réponse.</p>` : `<p>⏳ Le responsable va me placer avec un conducteur.</p>`;
+      b += `<button type="button" class="btn sm ghost" data-a="predit" style="align-self:flex-start">✏️ Changer</button>`;
+    }
+    b += `</section>`;
+  }
+  const d = crewOfMe(e);
+  if (d && !V.prEdit) b += crewChat(e, d);
+  return b;
+}
+function crewChat(e, d){
+  const team = [d].concat(passOf(e, d)), msgs = thrGet(e, d.uid);
+  let b = `<section class="card"><span class="eyebrow">💬 Mon équipage · ${esc(d.nom)}</span><div class="team">`;
+  team.forEach(x => { const t = memTel(x); b += `<div class="mate"><span><b>${esc(x.nom)}</b><small>${x.uid === d.uid ? '🚗 conducteur' : '🚶 passager'}${x.uid === CTX.me.uid ? ' · moi' : ''}</small></span>${t && x.uid !== CTX.me.uid ? `<span class="row" style="gap:4px"><a class="btn sm ghost" href="${esc(telLink(t))}">📞</a><a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(waLink(t, 'Salut ' + x.nom.split(' ')[0] + ', pour la livraison « ' + e.titre + ' » : '))}">WhatsApp</a></span>` : ''}</div>`; });
+  b += `</div><div class="chat">${msgs.length ? msgs.slice(-20).map(m => m.sys ? `<p class="sys">${esc(m.txt)}</p>` : `<p class="${m.uid === CTX.me.uid ? 'me' : ''}"><b>${esc(m.nom.split(' ')[0])}</b> ${esc(m.txt)}<small>${new Date(m.at).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</small></p>`).join('') : '<p class="sys">Pas encore de message. Donnez-vous rendez-vous : « Je passe te prendre à 8 h 15 devant la mairie ».</p>'}</div>
+    <form class="f-msg row" data-d="${d.uid}" style="gap:6px;flex-wrap:nowrap"><input name="t" maxlength="400" placeholder="Écrire à l'équipage…" style="flex:1;min-width:0" required><button class="btn sm pri">Envoyer</button></form></section>`;
+  return b;
+}
+
+/* ---------- tableau « Qui conduit, qui accompagne » (responsable, onglet Livraison) ---------- */
+function pairTable(e){
+  const D = drivers(e), all = livIns(e), W = all.filter(x => x.veh === 'none'), free = W.filter(x => !x.with), unk = all.filter(x => !x.veh), U = unitOf(e);
+  if (!all.length) return '';
+  const capT = D.reduce((a, d) => a + (+d.cap || 0), 0), seatT = D.reduce((a, d) => a + seatsLeft(e, d), 0);
+  let b = `<section class="card"><span class="eyebrow">🤝 Qui conduit, qui accompagne</span><p class="small">${D.length} conducteur${D.length > 1 ? 's' : ''} · ${capT} ${esc(U)} au total · ${W.length} sans véhicule${unk.length ? ' · ' + unk.length + (unk.length > 1 ? ' n\'ont' : ' n\'a') + ' pas encore répondu' : ''}</p>`;
+  D.forEach(d => { const P = passOf(e, d), Q = pendOf(e, d);
+    b += `<div class="pair"><div><b>🚗 ${esc(d.nom)}</b> <small>${esc(vtName(d.vtype))} · ${+d.cap || '?'} ${esc(U)} · ${P.length}/${+d.seats || 0} passager${(+d.seats || 0) > 1 ? 's' : ''}</small>
+      <div class="small">${P.map(x => `🚶 ${esc(x.nom)} <button class="x" data-a="prunpair" data-u="${x.uid}" title="Retirer">✕</button>`).join(' · ') || '<span class="muted">seul</span>'}${Q.length ? ' · ⏳ demande de ' + Q.map(x => esc(x.nom)).join(', ') : ''}</div></div>
+      <button type="button" class="btn sm ghost" data-a="prchat" data-u="${d.uid}">💬 ${thrGet(e, d.uid).length || ''}</button></div>`;
+    if (V.prChat === d.uid) b += crewChat(e, d); });
+  if (free.length) { b += `<div class="banner warn">🚶 <span><b>${free.length} bénévole${free.length > 1 ? 's' : ''} sans voiture à placer</b>${seatT < free.length ? ` · seulement ${seatT} place${seatT > 1 ? 's' : ''} passager libre${seatT > 1 ? 's' : ''}` : ''}</span></div>`;
+    free.forEach(x => { b += `<div class="pair"><span>🚶 <b>${esc(x.nom)}</b>${x.want && x.want !== 'resp' ? ` <small>· a demandé ${esc((all.find(y => y.uid === x.want) || {}).nom || '')}</small>` : ''}</span><select class="mini" data-a="prforce" data-u="${x.uid}"><option value="">Mettre avec…</option>${D.map(d => `<option value="${d.uid}" ${seatsLeft(e, d) ? '' : 'disabled'}>${esc(d.nom)} (${seatsLeft(e, d)} place${seatsLeft(e, d) > 1 ? 's' : ''})</option>`).join('')}</select></div>`; });
+    b += `<button type="button" class="btn sm pri" data-a="prauto" ${seatT ? '' : 'disabled'}>🤝 Appairer automatiquement</button>`; }
+  if (unk.length) b += `<p class="small muted">Pas encore répondu : ${unk.map(x => esc(x.nom)).join(', ')}. <button class="x" style="text-decoration:underline" data-a="prremind">🔔 Leur rappeler</button></p>`;
+  b += `<p class="small muted">« Créer les équipages » fait un équipage par conducteur, avec ses passagers et la capacité qu'il a déclarée.</p></section>`;
+  return b;
+}
+
+/* ---------- cloche des notifications ---------- */
+function bellHtml(){ const n = myNotifs().filter(x => !x.read).length; return `<button type="button" class="bell" data-a="prbell" aria-label="Notifications">🔔${n ? `<i>${n}</i>` : ''}</button>`; }
+function bellPanel(){ if (!V.prBell) return ''; const L = myNotifs().slice(0, 15);
+  return `<section class="card notifs"><div class="row" style="justify-content:space-between"><span class="eyebrow">🔔 Mes notifications</span><button class="x" data-a="prbell">✕</button></div>${L.length ? L.map(n => `<p class="${n.read ? 'muted' : ''}">${esc(n.msg)}<small>${new Date(n.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></p>`).join('') : '<p class="muted small">Rien pour l\'instant.</p>'}</section>`; }
+
+/* ---------- actions ---------- */
+async function pairClick(a, t, e){
+  if (a === 'prbell') { V.prBell = !V.prBell; if (!V.prBell) for (const n of myNotifs().filter(x => !x.read)) { const d = Object.assign({}, n, { read: true }); delete d.id; await CTX.set('clubnotif/' + n.id, d); } render(); return true; }
+  if (!e) return false; const all = livIns(e), me = all.find(x => x.uid === CTX.me.uid), byU = u => all.find(x => x.uid === u);
+  if (a === 'predit') { V.prEdit = true; V.prVeh = me && me.veh; render(); return true; }
+  if (a === 'prcancel') { V.prEdit = false; V.prVeh = null; render(); return true; }
+  if (a === 'prchat') { V.prChat = V.prChat === t.dataset.u ? null : t.dataset.u; render(); return true; }
+  if (a === 'pracc' && me) { const x = byU(t.dataset.u); if (!x) return true; if (!seatsLeft(e, me)) { toast('Plus de place passager.'); return true; }
+    await insSave(x, { with: me.uid, want: me.uid }); await thrPost(e, me, `${x.nom} part avec ${me.nom}.`, true); await notifyTo(x.uid, `✅ ${me.nom} t'emmène pour la livraison « ${e.titre} ». Écrivez-vous dans « Mon équipage ».`, e.id); render(); toast('✅ ' + x.nom + ' part avec toi.'); return true; }
+  if (a === 'prref' && me) { const x = byU(t.dataset.u); if (!x) return true; await insSave(x, { want: 'resp', with: null }); await notifyTo(x.uid, `${me.nom} ne peut pas t'emmener pour « ${e.titre} ». Choisis un autre conducteur ou laisse le responsable te placer.`, e.id); await notifyTo(e.by, `🚶 ${x.nom} cherche un conducteur pour « ${e.titre} ».`, e.id); render(); toast('Demande refusée : ' + x.nom + ' est prévenu(e).'); return true; }
+  if (a === 'prunpair') { const x = byU(t.dataset.u); if (!x) return true; const d = byU(x.with); await insSave(x, { with: null, want: 'resp' }); if (d) { await thrPost(e, d, `${x.nom} ne fait plus partie de l'équipage.`, true); await notifyTo(d.uid, `${x.nom} ne part plus avec toi (« ${e.titre} »).`, e.id); } await notifyTo(x.uid, `Tu n'es plus avec ${d ? d.nom : 'ton conducteur'} pour « ${e.titre} » : le responsable va te replacer.`, e.id); render(); return true; }
+  if (a === 'prauto' && CTX.canEdit) { const D = drivers(e), free = all.filter(x => x.veh === 'none' && !x.with); let n = 0;
+    /* d'abord les demandes faites, puis un passager par conducteur avant d'en mettre deux */
+    for (const x of free.filter(x => x.want && x.want !== 'resp')) { const d = D.find(y => y.uid === x.want); if (d && seatsLeft(e, d)) { await insSave(x, { with: d.uid }); x.with = d.uid; await thrPost(e, d, `${x.nom} part avec ${d.nom} (placé par le responsable).`, true); await notifyTo(x.uid, `🚗 Tu pars avec ${d.nom} pour « ${e.titre} ».`, e.id); await notifyTo(d.uid, `🚶 ${x.nom} part avec toi pour « ${e.titre} ».`, e.id); n++; } }
+    for (const x of free.filter(x => !x.with)) { const d = D.filter(y => seatsLeft(e, y)).sort((p, q) => passOf(e, p).length - passOf(e, q).length || seatsLeft(e, q) - seatsLeft(e, p))[0]; if (!d) break;
+      await insSave(x, { with: d.uid, want: d.uid }); x.with = d.uid; await thrPost(e, d, `${x.nom} part avec ${d.nom} (placé par le responsable).`, true); await notifyTo(x.uid, `🚗 Tu pars avec ${d.nom} pour « ${e.titre} ».`, e.id); await notifyTo(d.uid, `🚶 ${x.nom} part avec toi pour « ${e.titre} ».`, e.id); n++; }
+    render(); toast(n ? `🤝 ${n} bénévole${n > 1 ? 's' : ''} placé${n > 1 ? 's' : ''} : chacun est prévenu.` : 'Plus de place passager.'); return true; }
+  if (a === 'prremind' && CTX.canEdit) { const unk = all.filter(x => !x.veh); for (const x of unk) await notifyTo(x.uid, `🚚 « ${e.titre} » : dis-nous si tu as un véhicule (onglet Bénévoles → Ma participation à la livraison).`, e.id); toast(`🔔 ${unk.length} rappel${unk.length > 1 ? 's' : ''} envoyé${unk.length > 1 ? 's' : ''}.`); return true; }
+  return false;
+}
+async function pairChange(t, e){
+  if (!e) return false;
+  if (t.dataset.a === 'prveh') { V.prVeh = t.value; V.prEdit = true; render(); return true; }
+  if (t.dataset.a === 'prforce' && t.value && CTX.canEdit) { const all = livIns(e), x = all.find(y => y.uid === t.dataset.u), d = all.find(y => y.uid === t.value); if (!x || !d) return true;
+    if (!seatsLeft(e, d)) { toast(d.nom + ' n\'a plus de place.'); return true; }
+    await insSave(x, { with: d.uid, want: d.uid }); await thrPost(e, d, `${x.nom} part avec ${d.nom} (placé par le responsable).`, true); await notifyTo(x.uid, `🚗 Tu pars avec ${d.nom} pour « ${e.titre} ».`, e.id); await notifyTo(d.uid, `🚶 ${x.nom} part avec toi pour « ${e.titre} ».`, e.id); render(); toast('🤝 ' + x.nom + ' part avec ' + d.nom + '.'); return true; }
+  return false;
+}
+async function pairSubmit(f, e){
+  if (!e) return false; const fd = new FormData(f), g = k => String(fd.get(k) || '').trim(), all = livIns(e), me = all.find(x => x.uid === CTX.me.uid);
+  if (f.id === 'f-part' && me) { const veh = g('veh') || 'auto', patch = { veh, tel: g('tel').slice(0, 20) };
+    if (veh === 'auto') { Object.assign(patch, { vtype: g('vtype'), cap: Math.max(1, Math.min(500, +g('cap') || 1)), seats: Math.max(0, Math.min(8, +g('seats') || 0)), want: null, with: null });
+      if (me.veh === 'none' && me.with) { const d = all.find(x => x.uid === me.with); if (d) await notifyTo(d.uid, `${me.nom} a maintenant un véhicule et ne part plus avec toi.`, e.id); } }
+    else { const want = g('want') || 'resp'; Object.assign(patch, { want, with: me.with && me.with === want ? me.with : null, vtype: null, cap: null, seats: null });
+      if (me.veh === 'auto') for (const p of passOf(e, me)) { await insSave(p, { with: null, want: 'resp' }); await notifyTo(p.uid, `${me.nom} ne conduit plus pour « ${e.titre} » : tu vas être replacé(e).`, e.id); }
+      if (want !== 'resp' && want !== me.with) { const d = all.find(x => x.uid === want); if (d) await notifyTo(d.uid, `🙋 ${me.nom} demande à partir avec toi pour la livraison « ${e.titre} ». Réponds dans l'onglet Bénévoles.`, e.id); }
+      if (want === 'resp') await notifyTo(e.by, `🚶 ${me.nom} n'a pas de véhicule pour « ${e.titre} » : à placer avec un conducteur.`, e.id); }
+    await insSave(me, patch); V.prEdit = false; V.prVeh = null; render(); toast(veh === 'auto' ? '🚗 Merci ! Ton véhicule est enregistré.' : patch.want !== 'resp' ? '🙋 Demande envoyée : tu seras prévenu(e) de sa réponse.' : '👍 Le responsable va te placer avec un conducteur.'); return true; }
+  if (f.classList.contains('f-msg')) { const d = all.find(x => x.uid === f.dataset.d); if (!d || !g('t')) return true; await thrPost(e, d, g('t'));
+    for (const x of [d].concat(passOf(e, d))) await notifyTo(x.uid, `💬 ${CTX.me.nom} (équipage de ${d.nom}) : ${g('t').slice(0, 80)}`, e.id);
+    render(); return true; }
+  return false;
+}
+
 function tabBilan(e){
   const ins = insOf(e.id), people = new Set(ins.map(x => x.uid)).size;
   const mins = ins.reduce((s,x) => { const c = e.creneaux.find(y => y.id === x.cr); if (!c) return s; const a = hm(c.de), z = hm(c.a); return s + (a != null && z != null && z > a ? z - a : 0); }, 0);
@@ -1021,6 +1177,7 @@ function renderSheet(){
     <label class="f">Infos pratiques<textarea name="infos" maxlength="1000" placeholder="Horaires d'ouverture, parking, matériel à prévoir…">${esc(e.infos)}</textarea></label>
     <span class="eyebrow" style="margin-top:4px">Onglets à activer</span>
     ${OPT_TABS.map(o => `<label class="opt-card"><input type="checkbox" name="tab_${o[0]}" ${e.tabs.includes(o[0]) ? 'checked' : ''} data-a="opt"><span><b>${o[1]} ${o[2]}</b><small>${o[3]}</small></span></label>`).join('')}
+    <label class="f" id="unit" ${e.tabs.length ? '' : 'hidden'}>On compte en… (unité des produits)<input name="unite" maxlength="20" value="${esc(e.unite)}" placeholder="ex. sapins, brioches, colis"></label>
     <div id="dep" class="grid2" ${e.tabs.includes('livraison') ? '' : 'hidden'}><label class="f">Lieu de départ des livraisons<input name="depLieu" maxlength="80" value="${esc(e.depart.lieu)}" placeholder="ex. GAEC des Prés"></label><label class="f">Heure de départ<input type="time" name="depHeure" value="${esc(e.depart.heure)}"></label></div>
     <span class="eyebrow" style="margin-top:4px">Publication</span>
     <label class="opt-card"><input type="radio" name="statut" value="brouillon" ${e.statut === 'brouillon' ? 'checked' : ''}><span><b>Brouillon</b><small>Visible des responsables seulement</small></span></label>
@@ -1043,8 +1200,9 @@ document.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-a]'); if (!t) return;
   const a = t.dataset.a;
   if (a === 'closesheet'){ if (ev.target !== t) return; V.sheet = null; renderSheet(); return; }
-  if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin'].includes(a)) return;
+  if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin','prveh','prforce'].includes(a)) return;
   if (a === 'back'){ V.delAsk = false; if (V.view === 'drive') { V.view = 'event'; V.tab = 'livraison'; render(); return; } if (V.view === 'shop') { V.view = 'event'; V.tab = 'vente'; render(); return; } V.view = V.view === 'event' ? 'list' : 'home'; render(); scrollTo(0,0); return; }
+  if (a === 'prbell'){ await pairClick(a, t, null); return; }
   if (a === 'openlist'){ V.view = 'list'; V.filter = 'up'; render(); return; }
   if (a === 'filter'){ V.filter = t.dataset.f; render(); return; }
   if (a === 'open'){ V.view = 'event'; V.id = t.dataset.id; V.tab = 'pres'; V.delAsk = false; render(); scrollTo(0,0); return; }
@@ -1053,6 +1211,7 @@ document.addEventListener('click', async ev => {
   const e = V.id ? evGet(V.id) : null;
   if (a.startsWith('lv') && await livrClick(a, t, e)) return;
   if (a.startsWith('vt') && await venteClick(a, t, e)) return;
+  if (a.startsWith('pr') && await pairClick(a, t, e)) return;
   if (a === 'new' && CTX.canEdit){ V.sheet = 'form'; V.sheetArg = null; renderSheet(); return; }
   if (a === 'edit' && CTX.canEdit){ V.sheet = 'form'; V.sheetArg = t.dataset.id; renderSheet(); return; }
   if (a === 'publish' && CTX.canEdit && e){ const d = Object.assign({}, e, { statut:'publie' }); delete d.id; await save('clubev/' + e.id, d, '📣 Publié : le club est prévenu.'); CTX.notify(`🎉 Nouvel événement du club : ${e.titre} le ${fmtShort(e.date)}.`); return; }
@@ -1079,12 +1238,13 @@ document.addEventListener('change', async ev => {
   const t = ev.target;
   if (t.dataset.a && t.dataset.a.startsWith('lv') && await livrChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a && t.dataset.a.startsWith('vt') && await venteChange(t, V.id ? evGet(V.id) : null)) return;
+  if (t.dataset.a && t.dataset.a.startsWith('pr') && await pairChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a === 'role'){ setRole(t.value); if (V.filter === 'draft' && !CTX.canEdit) V.filter = 'up'; if (V.view === 'event' && !visible(evGet(V.id) || {})) V.view = 'list'; render(); return; }
   if (t.dataset.a === 'kind' && !V.sheetArg){ const def = KIND_DEF_TABS[t.value] || []; OPT_TABS.forEach(o => { const c = document.querySelector(`[name="tab_${o[0]}"]`); if (c) c.checked = def.includes(o[0]); }); }
   if (t.dataset.a === 'kind' || t.dataset.a === 'opt'){ const l = document.querySelector('[name="tab_livraison"]'), v = document.querySelector('[name="tab_vente"]');
     if (t.name === 'tab_livraison' && t.checked && v) v.checked = true;   /* la livraison suppose une vente */
     if (t.name === 'tab_vente' && !t.checked && l) l.checked = false;
-    const dep = $('#dep'); if (dep && l) dep.hidden = !l.checked; }
+    const dep = $('#dep'); if (dep && l) dep.hidden = !l.checked; const un = $('#unit'); if (un) un.hidden = !((l && l.checked) || (v && v.checked)); }
 });
 document.addEventListener('submit', async ev => {
   const f = ev.target; ev.preventDefault();
@@ -1092,12 +1252,13 @@ document.addEventListener('submit', async ev => {
   const e = V.id ? evGet(V.id) : null;
   if (await livrSubmit(f, e)) return;
   if (await venteSubmit(f, e)) return;
+  if (await pairSubmit(f, e)) return;
   if (f.id === 'f-ev' && CTX.canEdit){
     const id = f.dataset.id || uid(), old = f.dataset.id ? evGet(f.dataset.id) : null;
     const doc = migrate(Object.assign({}, old || {}, {
       titre: g('titre').slice(0,80), kind: g('kind') || 'autre', date: g('date'), dateFin: g('dateFin') > g('date') ? g('dateFin') : '',
       heure: g('heure'), fin: g('fin'), lieu: g('lieu').slice(0,80), desc: g('desc').slice(0,600), infos: g('infos').slice(0,1000),
-      tabs: OPT_TABS.map(o => o[0]).filter(k => fd.get('tab_' + k)), depart: { lieu: g('depLieu').slice(0,80), heure: g('depHeure') },
+      tabs: OPT_TABS.map(o => o[0]).filter(k => fd.get('tab_' + k)), depart: { lieu: g('depLieu').slice(0,80), heure: g('depHeure') }, unite: g('unite').slice(0,20),
       statut: g('statut') === 'publie' ? 'publie' : 'brouillon',
       by: (old && old.by) || CTX.me.uid, byName: (old && old.byName) || CTX.me.nom, at: (old && old.at) || Date.now()
     }));
