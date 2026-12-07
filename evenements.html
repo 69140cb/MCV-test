@@ -248,6 +248,7 @@ h1,h2,h3{letter-spacing:-.015em;font-weight:700}
 .to-big{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #eef0f4}.to-big>b{font-size:1.05rem;min-width:0}.to-bigsc{display:flex;align-items:center;gap:12px}.to-bigsc button{width:52px;height:52px;border-radius:50%;border:2px solid var(--c-p,#0a2a6e);background:#fff;font-size:1.6rem;cursor:pointer}.to-bigsc span{font-size:2.2rem;font-weight:800;min-width:40px;text-align:center}.to-tabin{margin-top:8px;padding:8px;border-radius:10px;background:var(--c-as,#fff7dc)}
 .tv{position:fixed;inset:0;z-index:9999;background:#0b1530;color:#fff;overflow:auto;padding:16px;font-size:1.05rem}.tv-top{display:flex;align-items:center;gap:14px;margin-bottom:12px}.tv-top b{font-size:1.6rem}.tv-top span{opacity:.7;flex:1}.tv-top button{background:none;border:1px solid #fff5;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
 .tv-g{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.tv-g{grid-template-columns:1fr}}.tv h3{color:var(--c-a,#d4af37);margin:14px 0 6px;font-size:1rem;text-transform:uppercase;letter-spacing:.05em}.tv-m{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;background:#ffffff12;border-radius:10px;padding:8px 10px;margin:6px 0}.tv-h{grid-column:1/-1;font-size:.75rem;opacity:.7}.tv-m b{font-size:1.3rem}.tv-t:last-child{text-align:right}.tv .to-tbl{color:#fff}.tv .to-tbl td{border-color:#ffffff22}.tv .to-tbl tr.q td{background:#ffffff18}.tv .to-tbl td small{color:#ffffffaa}
+.x-close{flex:none;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:inherit;font-size:1.1rem;font-weight:700;cursor:pointer;margin-left:6px;display:grid;place-items:center}
 </style>
 </head>
 <body>
@@ -267,7 +268,7 @@ h1,h2,h3{letter-spacing:-.015em;font-weight:700}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-32';
+const VERSION = 'evts-33';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -527,8 +528,9 @@ function render(){
   else if (V.view === 'list'){ title = 'Événements'; sub = CTX.club.nom; back = true; body = viewList(); }
   else { V.view = 'home'; title = 'Mon Vestiaire Club'; sub = CTX.club.nom + ' · accueil (aperçu)'; body = viewHome(); }
   const role = CTX.canEdit ? 'resp' : 'memb';
-  app.innerHTML = `<header class="top">${back ? '<button class="back" data-a="back" aria-label="Retour">‹</button>' : CTX.app && !V.shopOnly ? '<button class="back" data-a="appclose" aria-label="Revenir à l\'appli">‹</button>' : ''}<h1>${esc(title)}<small>${esc(sub)}</small></h1>
-    ${CTX === DEMO_CTX && !V.shopOnly && !(V.view === 'drive' && (evGet(V.id) || {}).remote) ? `<select class="who" data-a="role" aria-label="Voir comme"><option value="resp" ${role==='resp'?'selected':''}>👤 Responsable</option>${DEMO_MEMBERS.slice(1).map(m => `<option value="${m.uid}" ${!CTX.canEdit && CTX.me.uid === m.uid ? 'selected' : ''}>👤 ${esc(m.nom)}</option>`).join('')}</select>` : ''}${!V.shopOnly && !(V.view === 'drive' && (evGet(V.id) || {}).remote) ? bellHtml() : ''}</header>
+  const inApp = CTX.app && !V.shopOnly, atTop = inApp && (V.view === 'list' || V.view === 'home');   /* mvs-167 : dans l'appli, ✕ pour fermer comme les autres modules */
+  app.innerHTML = `<header class="top">${back && !atTop ? '<button class="back" data-a="back" aria-label="Retour">‹</button>' : ''}<h1>${esc(title)}<small>${esc(sub)}</small></h1>
+    ${CTX === DEMO_CTX && !V.shopOnly && !(V.view === 'drive' && (evGet(V.id) || {}).remote) ? `<select class="who" data-a="role" aria-label="Voir comme"><option value="resp" ${role==='resp'?'selected':''}>👤 Responsable</option>${DEMO_MEMBERS.slice(1).map(m => `<option value="${m.uid}" ${!CTX.canEdit && CTX.me.uid === m.uid ? 'selected' : ''}>👤 ${esc(m.nom)}</option>`).join('')}</select>` : ''}${!V.shopOnly && !(V.view === 'drive' && (evGet(V.id) || {}).remote) ? bellHtml() : ''}${inApp ? '<button class="x-close" data-a="appclose" aria-label="Fermer Événements">✕</button>' : ''}</header>
     <main>${bellPanel()}${body}</main>`;
   renderSheet();
   sigInit(); qrInit(); vtQrInit();
