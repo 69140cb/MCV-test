@@ -249,6 +249,19 @@ h1,h2,h3{letter-spacing:-.015em;font-weight:700}
 .tv{position:fixed;inset:0;z-index:9999;background:#0b1530;color:#fff;overflow:auto;padding:16px;font-size:1.05rem}.tv-top{display:flex;align-items:center;gap:14px;margin-bottom:12px}.tv-top b{font-size:1.6rem}.tv-top span{opacity:.7;flex:1}.tv-top button{background:none;border:1px solid #fff5;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
 .tv-g{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.tv-g{grid-template-columns:1fr}}.tv h3{color:var(--c-a,#d4af37);margin:14px 0 6px;font-size:1rem;text-transform:uppercase;letter-spacing:.05em}.tv-m{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;background:#ffffff12;border-radius:10px;padding:8px 10px;margin:6px 0}.tv-h{grid-column:1/-1;font-size:.75rem;opacity:.7}.tv-m b{font-size:1.3rem}.tv-t:last-child{text-align:right}.tv .to-tbl{color:#fff}.tv .to-tbl td{border-color:#ffffff22}.tv .to-tbl tr.q td{background:#ffffff18}.tv .to-tbl td small{color:#ffffffaa}
 .x-close{flex:none;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:inherit;font-size:1.1rem;font-weight:700;cursor:pointer;margin-left:6px;display:grid;place-items:center}
+
+/* ===== Harmonisation (evts-34) : tout l'écran, boutons qui se partagent la largeur, onglets en cases ===== */
+@media (max-width:700px){ main{padding-left:10px!important;padding-right:10px!important} .card{padding:12px} .tabs{margin:0 -10px!important;padding-inline:10px!important} }
+main p,.sheet p,.card>small{text-wrap:pretty}
+.row>.btn,.row>a.btn,.row>label.btn{flex:1 1 auto;min-width:0}
+.row:not(:has(>:not(.btn,a.btn,label.btn,input[type=file]))):not(:has(>.btn:nth-child(4))){flex-wrap:nowrap!important}
+.card>.btn,.card>a.btn,section>.btn{align-self:stretch!important}
+.tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:0!important;overflow:hidden!important;border-radius:12px;background:#fff!important;padding:0!important;margin:0 0 6px!important;border:1.5px solid var(--line)}
+.tabs:has(>:nth-child(4)):not(:has(>:nth-child(5))),.tabs:not(:has(>:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr))}
+.tabs:has(>:nth-child(8)):not(:has(>:nth-child(9))){grid-template-columns:repeat(4,minmax(0,1fr))}
+.tabs button{border:0!important;border-radius:0!important;background:#fff;box-shadow:0 0 0 .5px var(--line);padding:10px 4px!important;font-size:.82rem!important;text-align:center;min-width:0}
+.tabs button[aria-selected="true"],.tabs button.on{background:var(--navy,#0a2a6e)!important;color:#fff!important}
+.fit1{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;padding-top:.18em;margin-top:-.18em;padding-bottom:.08em;margin-bottom:-.08em}
 </style>
 </head>
 <body>
@@ -268,7 +281,7 @@ h1,h2,h3{letter-spacing:-.015em;font-weight:700}
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-33';
+const VERSION = 'evts-34';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -2168,6 +2181,17 @@ function renderSheet(){
     <button class="btn pri">${V.sheetArg ? 'Enregistrer' : 'Créer l\'événement'}</button>
   </form></div>`;
 }
+
+/* textes courts et boutons sur une ligne, police adaptée ; boutons d'une rangée à la même taille */
+function fitAll(){ document.querySelectorAll('.btn, .tabs button, .eyebrow, .card h2, .card h3, .k b, .k small').forEach(el => { if (el.offsetParent === null || el.querySelector('input,select,textarea,img,svg,canvas')) return;
+    el.classList.remove('fit1'); el.style.fontSize = ''; el.style.flexBasis = ''; if (el.clientWidth < 24) return;
+    const ov = () => el.scrollWidth > el.clientWidth; el.classList.add('fit1'); if (!ov()) return;
+    if (el.parentElement && /flex/.test(getComputedStyle(el.parentElement).display)) el.style.flexBasis = el.getBoundingClientRect().width + 'px';
+    const base = parseFloat(getComputedStyle(el).fontSize) || 14, btn = el.matches('.btn, button'), min = base * (btn ? .7 : .72); let f = base, n = 0;
+    while (ov() && f > min && n++ < 14) { f -= base * .04; el.style.fontSize = f + 'px'; }
+    if (ov() && !btn) { el.classList.remove('fit1'); el.style.fontSize = ''; } });
+  document.querySelectorAll('.row, .tabs').forEach(r => { const B = [...r.children].filter(x => x.matches('.btn, button') && x.offsetParent !== null); if (B.length < 2) return; const fs = B.map(x => parseFloat(getComputedStyle(x).fontSize)), m = Math.min(...fs); if (Math.max(...fs) - m > .3) B.forEach(x => { x.style.fontSize = m + 'px'; }); }); }
+{ const _r = render; render = function(){ const v = _r.apply(this, arguments); requestAnimationFrame(() => { try { fitAll(); } catch(e){} }); return v; }; const _rs = renderSheet; renderSheet = function(){ const v = _rs.apply(this, arguments); requestAnimationFrame(() => { try { fitAll(); } catch(e){} }); return v; }; addEventListener('resize', () => { try { fitAll(); } catch(e){} }); }
 
 /* ---------- actions ---------- */
 function icsFor(e){
