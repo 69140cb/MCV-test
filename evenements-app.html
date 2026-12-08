@@ -125,6 +125,20 @@ label.f textarea{min-height:80px;resize:vertical}
 label.f{min-width:0}
 .slotrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.slotrow input[type=date]{width:auto;flex:0 1 150px}
 #f-shop:has(input[name=mode][value=liv]:checked) .sl-ret,#f-shop:has(input[name=mode][value=ret]:checked) .sl-liv{display:none}
+.lt-big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.lt-big div{background:var(--c-pl,#eef2f8);border-radius:12px;padding:8px;text-align:center;display:flex;flex-direction:column;gap:2px}.lt-big span{font-size:1.3rem}.lt-big b{font-size:.82rem;line-height:1.2}.lt-big small{font-size:.7rem;color:#64748b}
+.lt-car,.lt-lot{align-items:center;gap:6px}.lt-give select{flex:1;min-width:0}.lt-rk{display:flex;gap:8px;align-items:center;padding:4px 0}.lt-rk b{flex:1}.lt-rk em{font-style:normal;color:#64748b;font-size:.85rem}
+.lt-caisse{display:flex;flex-direction:column;gap:6px}.lt-caisse div{display:flex;gap:8px;align-items:center}.lt-caisse .btn{flex:1}.lt-caisse span{min-width:70px;text-align:center;font-size:.85rem}
+.lt-part{border:1px solid var(--line);border-radius:12px;padding:8px;margin:6px 0;display:flex;flex-direction:column;gap:4px}.lt-part input{font-weight:700}
+.lt-spons{display:flex;flex-wrap:wrap;gap:6px}.lt-spons span{background:#fff7e0;border:1px solid #f0d58a;border-radius:999px;padding:5px 11px;font-weight:600;font-size:.85rem}
+.lt-now{margin:6px 0;font-size:.95rem}.lt-last{display:flex;flex-direction:column;align-items:center;margin:6px 0}.lt-last span{width:88px;height:88px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffd34d 40%,#e0a100);display:flex;align-items:center;justify-content:center;font-size:2.4rem;font-weight:800;color:#0a2a6e;box-shadow:0 10px 24px -10px rgba(0,0,0,.45)}.lt-last small{color:#64748b;margin-top:4px}
+.lt-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin-top:8px}.lt-grid button{aspect-ratio:1;border:1px solid var(--line);border-radius:7px;background:#fff;font:inherit;font-size:.78rem;font-weight:700;padding:0;cursor:pointer;color:inherit}.lt-grid button.on{background:var(--navy,#0a2a6e);color:#fff;border-color:transparent}.lt-grid button.last{background:#e0a100;color:#fff}
+.lt-ph{margin:6px 0}.lt-parts{margin-top:8px}
+.lt-card{display:flex;flex-direction:column;gap:2px;margin:8px 0}.lt-card div{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px}.lt-card span{height:30px;display:flex;align-items:center;justify-content:center;border-radius:5px;font-weight:700;font-size:.85rem}.lt-card .nil{background:#e8eef8}.lt-card .hit{background:#16a34a;color:#fff}.lt-card .no{background:#fff;border:1px solid var(--line)}
+.lt-verdict{font-weight:700;margin:4px 0}.lt-verdict.ok{color:#15803d}.lt-verdict.ko{color:#b91c1c}.lt-gag{padding:5px 0;border-bottom:1px dashed var(--line);font-size:.9rem}
+.lt-buv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}.lt-buv div{border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;align-items:center;background:#fff}.lt-buv div.out{opacity:.5}.lt-buv div>button{width:100%;border:0;border-radius:10px;background:var(--c-pl,#eef2f8);padding:10px 4px;font:inherit;cursor:pointer;display:flex;flex-direction:column;color:inherit}.lt-buv span{font-size:.75rem;color:#64748b}
+.lt-tvb{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:20px;align-items:start}@media(max-width:760px){.lt-tvb{grid-template-columns:1fr}}.lt-tvl{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}.lt-tvl small{font-size:1.2rem;opacity:.8}.lt-tvl b{width:min(42vw,260px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffd34d 40%,#e0a100);color:#0b1530;display:flex;align-items:center;justify-content:center;font-size:min(20vw,8rem);box-shadow:0 20px 50px -20px #000}.lt-tvl em{font-style:normal;font-size:1.3rem;color:var(--c-a,#d4af37)}
+.lt-tvg{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}.lt-tvg span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#ffffff14;font-weight:800;font-size:clamp(.8rem,2.2vw,1.6rem);color:#ffffff66}.lt-tvg span.on{background:#ffffff;color:#0b1530}.lt-tvg span.last{background:#e0a100;color:#0b1530}
+.lt-tvlot{font-size:1.4rem;font-weight:700}.lt-tvs{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;opacity:.9}.lt-tvs b{background:#ffffff1a;border-radius:999px;padding:4px 12px}
 .fam-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .fam-t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:74px;padding:8px 4px;border:1.5px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;font:inherit;color:inherit;box-shadow:0 1px 2px rgba(11,31,68,.05),0 6px 16px -12px rgba(11,31,68,.25);text-align:center}
 .fam-t .fi{font-size:1.5rem;line-height:1}.fam-t .fn{font-size:.74rem;font-weight:700;line-height:1.15}
@@ -298,7 +312,7 @@ html,body{max-width:100%;overflow-x:hidden}main,.card,.sheet,section{max-width:1
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-46';
+const VERSION = 'evts-47';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -338,12 +352,14 @@ const OPT_TABS = [
   ['livraison','🚚','Livraison','Seulement si vous livrez à domicile : véhicules, équipages, tournées automatiques, GPS, signature. Pas pour une vente sur place ou un marché de Noël.'],
   ['tour','🏆','Tournoi','Catégories, terrains, équipes, poules, planning automatique, scores en direct, classements, phase finale, écran géant'],
   ['stage','⚽','Stage','Inscriptions par jour ou semaine (lien public pour les extérieurs), prix licencié / extérieur, fratrie, options, fiche sanitaire, appel matin et soir, groupes, planning, attestations, photos, bilan, satisfaction'],
+  ['loto','🎟️','Loto / tombola','Cartons (créés par l\'appli ou achetés) ou tickets, carnets confiés aux familles, réservation avec lien public, caisse, lots et sponsors, boulier, écran géant, vérification des cartons, gagnants, buvette, bilan'],
   ['reu','🏛️','Réunion / AG','Convocation, ordre du jour, documents, pouvoirs, questions écrites, émargement, quorum, votes, élections, procès-verbal signé'],
   ['part','🙋','Participation','Qui vient ? Oui / peut-être / non, nombre de personnes et d\'invités, soirée complète ou partielle, questions à cocher avec quantité, discussion façon WhatsApp']
 ];
-const KIND_HIDE_TABS = { repas:['tour','livraison','reu','stage'], ag:['tour','livraison','vente','stage'], reunion:['tour','livraison','vente','stage'], stage:['tour','livraison','vente','reu'],
-  vente:['reu','stage'], tournoi:['reu','stage','livraison'], fete:['reu','stage','livraison'], loto:['tour','livraison','reu','stage'], solid:['livraison','reu','stage'], vide:['tour','livraison','reu','stage'], po:['tour','livraison','reu','vente'], sortie:['tour','livraison','reu','stage'] };   /* repas / soirée : pas de tournoi ni de livraison */
-const KIND_DEF_TABS = { vente:['vente'], repas:['part'], fete:['part'], loto:['vente'], tournoi:['tour'], ag:['reu'], reunion:['reu'], stage:['stage'], solid:['part'], po:['part'], sortie:['part'], vide:[] };   /* evts-08 : 🚚 Livraison seulement si on la coche */
+const KIND_HIDE_TABS0 = { autre:[],  repas:['tour','livraison','reu','stage'], ag:['tour','livraison','vente','stage'], reunion:['tour','livraison','vente','stage'], stage:['tour','livraison','vente','reu'],
+  vente:['reu','stage'], tournoi:['reu','stage','livraison'], fete:['reu','stage','livraison'], loto:['tour','livraison','reu','stage','vente'], solid:['livraison','reu','stage'], vide:['tour','livraison','reu','stage'], po:['tour','livraison','reu','vente'], sortie:['tour','livraison','reu','stage'] };
+const KIND_HIDE_TABS = Object.fromEntries(Object.entries(KIND_HIDE_TABS0).map(([k, v]) => [k, k === 'loto' ? v : v.concat(['loto'])]));   /* evts-47 : 🎟️ seulement pour Loto / tombola */   /* repas / soirée : pas de tournoi ni de livraison */
+const KIND_DEF_TABS = { vente:['vente'], repas:['part'], fete:['part'], loto:['loto'], tournoi:['tour'], ag:['reu'], reunion:['reu'], stage:['stage'], solid:['part'], po:['part'], sortie:['part'], vide:[] };   /* evts-08 : 🚚 Livraison seulement si on la coche */
 const lbl = (L,k) => L.find(x => x[0] === k) || L[L.length - 1];
 
 /* ---------- outils ---------- */
@@ -488,7 +504,7 @@ let CTX = DEMO_CTX;
 /* ---------- mode « dans l'appli » (evts-23) : ouvert depuis la tuile 📅 Événements de Mon Vestiaire Club ----------
    L'appli mère expose window.MVC_EVTS (pont) : club, moi, droits, membres, base de données partagée (temps réel), notifications. */
 const BRIDGE = (() => { try { return window.parent !== window && window.parent.MVC_EVTS ? window.parent.MVC_EVTS : null; } catch(e){ return null; } })();
-const APP_COLS = ['clubev', 'clubins', 'clubvente', 'clubcmd', 'clublivr', 'clubmsg', 'clubnotif', 'clubpromo', 'clubcfg', 'clubtour', 'clubstage'];
+const APP_COLS = ['clubev', 'clubins', 'clubvente', 'clubcmd', 'clublivr', 'clubmsg', 'clubnotif', 'clubpromo', 'clubcfg', 'clubtour', 'clubstage', 'clubloto'];
 function makeAppCtx(B){
   const CACHE = {}; APP_COLS.forEach(c => { CACHE[c] = {}; }); let lastW = 0, tmr = null;
   const later = () => { clearTimeout(tmr); tmr = setTimeout(() => { if (Date.now() - lastW < 1500 && V.view === 'drive') return; if (V.pend && evGet(V.pend)) { V.id = V.pend; V.view = V.pendView || 'event'; V.shopOnly = !!V.pendView; V.pendView = null; V.tab = 'pres'; V.pend = null; } render(); }, 250); };
@@ -512,10 +528,10 @@ function makeAppCtx(B){
    Lecture et commande passent par 3 fonctions sûres de la base (vs_ev_shop, vs_ev_suivi, vs_ev_commande) :
    le client ne voit que l'événement publié, ses articles et SA commande ; jamais les autres clients. */
 const PUB_SB = { url: 'https://vzjmucbrwrhqlwpynnkm.supabase.co', key: 'sb_publishable_66yoVEvXFa9sLJyQ-e9kBQ_6b4nc90Y' };
-const PUB_SLUG = (() => { try { const q = new URLSearchParams(location.search).get('club'); return !BRIDGE && q && /^#(shop|suivi|tins|tsuivi|tscore|sins|ssuivi)=/.test(location.hash) && !/^__/.test(PUB_SB.url) ? q.toLowerCase().replace(/[^a-z0-9-]/g, '') : ''; } catch(e){ return ''; } })();
+const PUB_SLUG = (() => { try { const q = new URLSearchParams(location.search).get('club'); return !BRIDGE && q && /^#(shop|suivi|tins|tsuivi|tscore|sins|ssuivi|lres|lsuivi)=/.test(location.hash) && !/^__/.test(PUB_SB.url) ? q.toLowerCase().replace(/[^a-z0-9-]/g, '') : ''; } catch(e){ return ''; } })();
 const loadJs = src => new Promise((ok, ko) => { const x = document.createElement('script'); x.src = src; x.onload = ok; x.onerror = ko; document.head.appendChild(x); });
 function makePubCtx(slug){
-  const CACHE = { clubev:{}, clubins:{}, clubvente:{}, clubcmd:{}, clublivr:{}, clubmsg:{}, clubnotif:{}, clubpromo:{}, clubcfg:{}, clubtour:{}, clubstage:{} }; let sb = null;
+  const CACHE = { clubev:{}, clubins:{}, clubvente:{}, clubcmd:{}, clublivr:{}, clubmsg:{}, clubnotif:{}, clubpromo:{}, clubcfg:{}, clubtour:{}, clubstage:{}, clubloto:{} }; let sb = null;
   const C = { club: { nom: 'Club', court: '' }, me: { uid: '', nom: '' }, isAdmin: false, canCreate: false, canEdit: false, pub: true,
     members(){ return []; },
     list(col){ const d = CACHE[col] || {}; return Object.keys(d).map(id => Object.assign({ id }, d[id])); },
@@ -530,6 +546,9 @@ function makePubCtx(slug){
   C.loadStage = async (ev, sid) => { try { const r = sid ? await rpc('vs_stage_suivi', { p_ev: ev, p_id: sid }) : await rpc('vs_stage_view', { p_ev: ev }); if (r.error || !r.data) return false; const d = r.data, t = d.theme || {};
       C.club = { nom: d.club.nom, court: d.club.court || '', slug, palette: t.p ? { p: t.p, s: t.s || t.p, l: t.l || '#ffffff' } : null }; CACHE.clubev = { [ev]: d.ev }; CACHE.clubstage = {}; if (d.ins) CACHE.clubstage[sid] = d.ins; C._load = d.load || {}; return true; } catch(e){ return false; } };
   C.stageLoad = () => C._load || null;
+  C.loadLoto = async (ev, rid) => { try { const r = rid ? await rpc('vs_loto_suivi', { p_ev: ev, p_id: rid }) : await rpc('vs_loto_view', { p_ev: ev }); if (r.error || !r.data) return false; const d = r.data, t = d.theme || {};
+      C.club = { nom: d.club.nom, court: d.club.court || '', slug, palette: t.p ? { p: t.p, s: t.s || t.p, l: t.l || '#ffffff' } : null }; CACHE.clubev = { [ev]: d.ev }; CACHE.clubloto = {}; if (d.res) CACHE.clubloto[rid] = d.res; return true; } catch(e){ return false; } };
+  C.lotoRes = async (ev, d) => { try { const r = await rpc('vs_loto_res', { p_ev: ev, p_res: JSON.parse(JSON.stringify(d)) }); if (r.error) { toast('⚠️ ' + (r.error.message || 'Réservation refusée.')); return null; } return r.data || true; } catch(e){ toast('⚠️ Pas de connexion : réservation non envoyée.'); return null; } };
   C.stageInsc = async (ev, d) => { const x = JSON.parse(JSON.stringify(d)); try { const r = await rpc('vs_stage_insc', { p_ev: ev, p_ins: x }); if (r.error) { toast('⚠️ ' + (r.error.message || 'Inscription refusée.')); return null; } return r.data; } catch(e){ toast('⚠️ Pas de connexion : inscription non envoyée.'); return null; } };
   C.stageSat = async (ev, id, n, t) => { try { const r = await rpc('vs_stage_satisf', { p_ev: ev, p_id: id, p_n: n, p_t: t }); if (r.error) { toast('⚠️ ' + r.error.message); return false; } return true; } catch(e){ return false; } };
   C.tourInsc = async (ev, d) => { try { const r = await rpc('vs_tour_insc', { p_ev: ev, p_team: d }); if (r.error) { toast('⚠️ ' + (r.error.message || 'Inscription refusée.')); return null; } return r.data; } catch(e){ toast('⚠️ Pas de connexion.'); return null; } };
@@ -585,6 +604,7 @@ function render(){
   else if (V.view === 'track' && evGet(V.id)){ const e = evGet(V.id); title = '📍 Suivi de livraison'; sub = CTX.club.nom; back = false; body = viewTrack(e, V.trk); }
   else if (['tpub', 'tins', 'tscore'].includes(V.view) && evGet(V.id)){ const e = evGet(V.id); CTX.canEdit = false; title = V.view === 'tins' ? '📝 Inscription' : V.view === 'tscore' ? '⚽ Table de marque' : '🏆 ' + (e.titre || 'Tournoi'); sub = CTX.club.nom; back = false; body = V.view === 'tins' ? viewTIns(e) : V.view === 'tscore' ? viewTScore(e) : viewTPub(e); }
   else if ((V.view === 'sins' || V.view === 'ssuivi') && evGet(V.id)){ const e = evGet(V.id); CTX.canEdit = false; title = V.view === 'sins' ? '⚽ Inscription au stage' : '⚽ Mon inscription'; sub = CTX.club.nom; back = false; body = V.view === 'sins' ? viewSIns(e) : viewSSuivi(e, V.sid); }
+  else if ((V.view === 'lres' || V.view === 'lsuivi') && evGet(V.id)){ const e = evGet(V.id); CTX.canEdit = false; title = V.view === 'lres' ? '🎟️ Réservation' : '🎟️ Ma réservation'; sub = CTX.club.nom; back = false; body = V.view === 'lres' ? viewLRes(e) : viewLSuivi(e, V.sid); }
   else if (V.view === 'shop' && evGet(V.id)){ const e = evGet(V.id); title = '🛒 Boutique'; sub = CTX.club.nom; back = CTX.canEdit && !V.shopOnly; body = viewShop(e); }
   else if (V.view === 'event' && evGet(V.id)){ const e = evGet(V.id); title = e.titre || kLbl(e)[2]; sub = 'Événements du club'; back = true; body = viewEvent(e); }
   else if (V.view === 'list'){ title = 'Événements'; sub = CTX.club.nom; back = true; body = viewList(); }
@@ -650,7 +670,7 @@ function viewEvent(e){
     ${CTX.canEdit ? `<div class="row"><button type="button" class="btn sm" style="background:#fff" data-a="edit" data-id="${e.id}">✏️ Modifier</button>${e.statut === 'brouillon' ? `<button type="button" class="btn sm pri" data-a="publish" data-id="${e.id}">📣 Publier</button>` : ''}</div>` : ''}
   </section>
   <nav class="tabs">${tabs.map(([key, l, opt]) => `<button type="button" class="${V.tab === key ? 'on' : ''} ${opt ? 'opt' : ''}" data-a="tab" data-t="${key}">${l}</button>`).join('')}</nav>`;
-  b += ({ pres:tabPres, infos:tabInfos, benev:tabBenev, vente:tabVente, livraison:tabLivraison, part:tabPart, reu:tabReu, stage:tabStage, tour:tabTour, suivi:tabSuivi, bilan:tabBilan }[V.tab] || tabPres)(e);
+  b += ({ pres:tabPres, infos:tabInfos, benev:tabBenev, vente:tabVente, livraison:tabLivraison, part:tabPart, reu:tabReu, stage:tabStage, loto:tabLoto, tour:tabTour, suivi:tabSuivi, bilan:tabBilan }[V.tab] || tabPres)(e);
   return b;
 }
 
@@ -2319,6 +2339,7 @@ document.addEventListener('click', async ev => {
   if (a.startsWith('rp') && await repClick(a, t, e)) return;
   if (a.startsWith('lz') && await lieuxClick(a, t, ev)) return;
   if (a.startsWith('ru') && await reuClick(a, t, e)) return;
+  if (a.startsWith('lt') && (CTX.pub ? await ltPubClick(a, t, e) : await lotoClick(a, t, e))) return;
   if (a.startsWith('st') && (CTX.pub ? await stPubClick(a, t, e) : await stageClick(a, t, e))) return;
   if (a.startsWith('rz') && await rzClick(a, t, ev)) return;
   if (a.startsWith('to') && await tourClick(a, t, e)) return;
@@ -2415,6 +2436,7 @@ document.addEventListener('submit', async ev => {
         plan: [['9:00', 'Accueil des enfants'], ['9:30', 'Échauffement et ateliers techniques'], ['12:00', 'Repas'], ['13:30', 'Temps calme'], ['14:00', 'Matchs et jeux'], ['16:00', 'Goûter'], ['16:30', 'Départ des enfants']].map(([h, t]) => ({ h, t })), grp: [], grpOv: {}, pub: true, paid: {}, appel: {}, dep: [], satis: false, photos: [] };
       doc.stage.grp = stAutoGroups(doc.stage); if (!doc.tabs.includes('stage')) doc.tabs.push('stage'); V.tabNext = 'stage';
       if (!doc.creneaux.length) doc.creneaux = [['autre', 'Encadrant · groupe des petits', 2], ['autre', 'Encadrant · groupe des grands', 2], ['accueil', 'Accueil des familles (matin et soir)', 1]].map(([poste, lib, besoin]) => ({ id: uid(), poste, lib, de: doc.heure || '09:00', a: doc.fin || '17:00', besoin })); }
+    if (!old && doc.kind === 'loto' && !doc.loto) { ltInit(doc); V.tabNext = 'loto'; }
     if (!old && (doc.kind === 'ag' || doc.kind === 'reunion') && !doc.reu) { reuInit(doc); if (!doc.tabs.includes('reu')) doc.tabs.push('reu'); V.tabNext = 'reu'; }
     if (!old && doc.kind === 'repas') {   /* evts-40 : repas pré-rempli (apéritif, date limite 3 jours avant, bénévoles) */
       const lim = (() => { const d = pd(doc.date); d.setDate(d.getDate() - 3); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); })();
@@ -3124,6 +3146,338 @@ async function stPubClick(a, t, e){ if (!CTX.pub || !e) return false;
     if (CTX.stageSat && await CTX.stageSat(e.id, t.dataset.id, n, tx)) { toast('⭐ Merci pour votre avis !'); await CTX.loadStage(e.id, t.dataset.id); render(); } return true; }
   return false; }
 /* =====================================================================
+   🎟️ Loto / tombola (evts-47) — loto traditionnel, quine, tombola.
+   Réglages : e.loto = { mode:'loto'|'tombola', cart:'app'|'achat'|'mix', nbCart, prix:[{n,p}] (cartons, prix dégressifs),
+     tPrix, tCar:{n,p} (ticket, carnet), tNb (tickets numérotés 1…tNb),
+     parties:[{id,nom,lq,ldq,lcp}] (lot de la quine, double quine, carton plein), lots:[{id,nom,val,don,sp,st,qui,ord}],
+     carnets:[{id,uid,nom,de,a,vendu,rendu,caisse}], caisse:{c:[nb par tarif]}, paid:{resId:true}, nums:{resId:[n° tickets]},
+     tir:{p,ph,nums:[],hist:{}}, gag:[{id,p,ph,lot,qui,ref,at}], pubG, buv, buvA:[{id,nom,prix,stock,v}], dep:[{id,lib,mt}], pub }
+   Réservations : clubloto/{id16} = { ev, uid, src, nom, tel, email, n, pers, st:'ok'|'annule', at }
+   Règles (service-public.gouv.fr, vérifié 2026) : loto en présentiel seulement, mises < 20 €, lots jamais en argent
+   (bons d'achat non remboursables admis), valeur des lots non plafonnée ; tombola : autorisation du maire (cerfa 11823*03).
+   ===================================================================== */
+const LT = { sub: 'ven', form: null, ok: null, chk: '', chkTxt: '', who: '' };
+const LT_PH = { q: 'Quine', dq: 'Double quine', cp: 'Carton plein' };
+const ltMode = e => (e.loto && e.loto.mode) || (e.sub === 'tombola' ? 'tombola' : 'loto');
+const ltCfg = e => Object.assign({ mode: ltMode(e), cart: 'app', nbCart: 200, prix: [{ n: 1, p: 4 }, { n: 3, p: 10 }, { n: 6, p: 18 }], tPrix: 2, tCar: { n: 10, p: 15 }, tNb: 1000,
+  parties: [], lots: [], carnets: [], caisse: { c: [] }, paid: {}, nums: {}, tir: { p: '', ph: 'q', nums: [], hist: {} }, gag: [], pubG: false, buv: false, buvA: [], dep: [], pub: true }, e.loto || {});
+const ltAll = e => CTX.list('clubloto').filter(x => x.ev === e.id && x.st !== 'annule').sort((a, b) => (a.at || 0) - (b.at || 0));
+const ltMine = e => ltAll(e).filter(x => x.uid && x.uid === CTX.me.uid);
+const ltUnit = (C, n) => C.mode === 'tombola' ? (n > 1 ? 'tickets' : 'ticket') : (n > 1 ? 'cartons' : 'carton');
+/* prix le plus bas pour n cartons (ou tickets) avec les tarifs dégressifs */
+function ltPx(C, n){ n = Math.max(0, Math.floor(+n || 0)); const T = (C.mode === 'tombola' ? [{ n: 1, p: +C.tPrix || 0 }, { n: +C.tCar.n || 10, p: +C.tCar.p || 0 }] : (C.prix || [])).filter(x => +x.n > 0 && +x.p >= 0);
+  if (!n || !T.length) return 0; const s = T.slice().sort((a, b) => a.n - b.n)[0], u = +s.p / +s.n, B = [0];
+  for (let i = 1; i <= n; i++) { let m = Infinity; T.forEach(t => { if (+t.n <= i) m = Math.min(m, B[i - +t.n] + (+t.p)); }); B[i] = m === Infinity ? B[i - 1] + u : m; }
+  return Math.round(B[n] * 100) / 100; }
+const ltLot = (C, id) => C.lots.find(l => l.id === id) || null;
+const ltLotTxt = (C, id) => { const l = ltLot(C, id); return l ? l.nom + (l.don ? ' (offert par ' + l.don + ')' : '') : '—'; };
+
+/* ----- cartons créés par l'appli : 3 lignes × 9 colonnes, 5 numéros par ligne, colonne 1 = 1–9 … colonne 9 = 80–90 ----- */
+function ltRng(seed){ let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const ltHash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+function ltCard(e, num){ const R = ltRng(ltHash(e.id + '#' + num)), pick = (arr, k) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, k); };
+  let rows; for (let t = 0; t < 60; t++) { rows = [0, 1, 2].map(() => pick([0, 1, 2, 3, 4, 5, 6, 7, 8], 5)); const used = new Set(rows.flat()); if (used.size === 9) break; }
+  const G = [[], [], []].map(() => Array(9).fill(0));
+  for (let c = 0; c < 9; c++) { const R3 = [0, 1, 2].filter(r => rows[r].includes(c)); if (!R3.length) continue; const lo = c === 0 ? 1 : c * 10, hi = c === 8 ? 90 : c * 10 + 9, pool = []; for (let n = lo; n <= hi; n++) pool.push(n);
+    const N = pick(pool, R3.length).sort((x, y) => x - y); R3.forEach((r, i) => { G[r][c] = N[i]; }); }
+  return G; }
+const ltRowsOk = (G, D) => G.filter(r => r.filter(Boolean).length && r.filter(Boolean).every(n => D.has(n))).length;
+const ltNeed = ph => ph === 'q' ? 1 : ph === 'dq' ? 2 : 3;
+
+/* ----- tombola : numéros vendus ----- */
+function ltSold(C){ const S = new Map(); C.carnets.forEach(k => { for (let n = +k.de; n < +k.de + (+k.vendu || 0) && n <= +k.a; n++) S.set(n, k.caisse ? 'vente sur place' : 'carnet de ' + (k.nom || memWho(k.uid))); });
+  Object.keys(C.nums || {}).forEach(r => (C.nums[r] || []).forEach(n => S.set(n, 'réservation'))); return S; }
+function ltFree(C, n){ const used = new Set(); C.carnets.forEach(k => { for (let x = +k.de; x <= +k.a; x++) used.add(x); }); Object.values(C.nums || {}).forEach(L => L.forEach(x => used.add(x)));
+  const out = []; for (let x = +C.tNb; x >= 1 && out.length < n; x--) if (!used.has(x)) out.push(x); return out.sort((a, b) => a - b); }
+const ltNextRange = (C, size) => { let top = 0; C.carnets.forEach(k => { if (+k.a > top) top = +k.a; }); return [top + 1, Math.min(+C.tNb, top + size)]; };
+
+/* ----- comptes ----- */
+function ltMoney(e, C){ const R = ltAll(e), resPaid = R.filter(x => C.paid[x.id]).reduce((s, x) => s + ltPx(C, x.n), 0), resDue = R.reduce((s, x) => s + ltPx(C, x.n), 0);
+  let jeu = resPaid, nb = R.filter(x => C.paid[x.id]).reduce((s, x) => s + (+x.n || 0), 0);
+  if (C.mode === 'tombola') C.carnets.forEach(k => { jeu += k.rendu != null && k.rendu !== '' ? +k.rendu : (+k.vendu || 0) * (+C.tPrix || 0); nb += +k.vendu || 0; });
+  else (C.prix || []).forEach((t, i) => { const q = +(C.caisse.c || [])[i] || 0; jeu += q * (+t.p); nb += q * (+t.n); });
+  const buv = C.buv ? C.buvA.reduce((s, x) => s + (+x.v || 0) * (+x.prix || 0), 0) : 0, lotsAch = C.lots.filter(l => l.st === 'achete').reduce((s, l) => s + (+l.val || 0), 0), dep = C.dep.reduce((s, x) => s + (+x.mt || 0), 0);
+  return { jeu, nb, resPaid, resDue, buv, lotsAch, dep, res: jeu + buv - lotsAch - dep }; }
+function ltLegal(C){ const W = [];
+  if (C.mode === 'loto') { const maxMise = Math.max(0, ...(C.prix || []).map(t => +t.p || 0)); if (maxMise >= 20) W.push(['warn', `Un tarif atteint ${eur2(maxMise)} : la mise doit rester <b>inférieure à 20 €</b>. Baisse ce tarif ou découpe-le.`]); }
+  else if ((+C.tCar.p || 0) >= 20 || (+C.tPrix || 0) >= 20) W.push(['warn', 'Le prix du ticket ou du carnet atteint 20 € : la mise doit rester <b>inférieure à 20 €</b>.']);
+  if (C.lots.some(l => /€|euros?|esp[eè]ces|cash|ch[eè]que(?! cadeau)|virement/i.test(l.nom) && !/bon|carte cadeau|ch[eè]que cadeau/i.test(l.nom))) W.push(['warn', 'Un lot ressemble à une somme d\'argent : c\'est <b>interdit</b>. Les bons d\'achat non remboursables sont admis.']);
+  W.push(['info', C.mode === 'tombola' ? '📝 Tombola : <b>autorisation du maire</b> de la commune du siège du club à demander avant la vente des tickets (cerfa n° 11823*03). Préciser la date et la façon dont se fera le tirage.' : '🏠 Loto traditionnel : <b>sur place uniquement</b> (pas de partie en ligne ; la réservation de cartons est possible). Pas besoin d\'autorisation si les règles sont respectées. Interdit d\'acheter un « loto clé en main » à une société.']);
+  W.push(['info', '🎁 Lots : biens, services ou bons d\'achat non remboursables, jamais d\'argent ; leur valeur n\'est pas limitée. Le service des impôts peut demander le bilan (recettes et dépenses) : garde-le dans 📄 Bilan.']);
+  if (C.buv) W.push(['info', '🥤 Buvette : autorisation de la mairie (5 par an au maximum), boissons sans alcool ou faiblement alcoolisées ; pas d\'alcool dans une enceinte sportive.']);
+  return W; }
+
+/* ----- onglet ----- */
+function tabLoto(e){ const C = ltCfg(e), ed = CTX.canEdit, M = ltMoney(e, C), tb = C.mode === 'tombola';
+  if (V.ltv === e.id) return ltTv(e, C);
+  const big = C.lots.slice().sort((a, b) => (+b.val || 0) - (+a.val || 0)).slice(0, 3);
+  let b = `<section class="card"><span class="eyebrow">${tb ? '🎫 Tombola' : (e.sub === 'quine' ? '🔢 Quine' : '🎟️ Loto')} · ${esc(fmtShort(e.date))}${e.heure ? ' · ' + esc(e.heure) : ''}</span>
+    <p class="small" style="margin:0">${tb ? `Ticket ${eur2(+C.tPrix)} · carnet de ${C.tCar.n} : ${eur2(+C.tCar.p)}${C.tNb ? ` · ${C.tNb} tickets numérotés` : ''}` : (C.prix || []).map(t => `${t.n} carton${t.n > 1 ? 's' : ''} ${eur2(+t.p)}`).join(' · ')}</p>
+    ${big.length ? `<div class="lt-big">${big.map((l, i) => `<div><span>${['🥇', '🥈', '🥉'][i]}</span><b>${esc(l.nom)}</b>${l.don ? `<small>offert par ${esc(l.don)}</small>` : ''}</div>`).join('')}</div>` : ''}
+    ${ed ? `<div class="pa-kpi rp-kpi"><div><b>${M.nb}</b><small>${ltUnit(C, 2)} payés</small></div><div><b>${C.lots.length}</b><small>lots</small></div><div><b>${eur2(M.jeu + M.buv)}</b><small>encaissé</small></div></div>` : ''}</section>`;
+  if (ed) { const subs = [['ven', '🎫 Ventes'], ['lots', '🎁 Lots'], ['tir', tb ? '🎲 Tirage' : '🎱 Tirage']].concat(C.buv ? [['buv', '🥤 Buvette']] : []).concat([['bil', '📄 Bilan'], ['cfg', '⚙️ Réglages']]);
+    if (!subs.some(s => s[0] === LT.sub)) LT.sub = 'ven';
+    b += `<div class="tabs st-sub lt-sub">${subs.map(([k, l]) => `<button type="button" data-a="ltsub" data-k="${k}" aria-selected="${LT.sub === k}">${l}</button>`).join('')}</div>`;
+    b += ({ ven: ltVentes, lots: ltLots, tir: ltTirage, buv: ltBuv, bil: ltBilan, cfg: ltCfgView }[LT.sub] || ltVentes)(e, C); }
+  else b += ltMember(e, C);
+  return b; }
+
+/* vue membre / famille */
+function ltMember(e, C){ let b = ''; const mine = C.carnets.filter(k => k.uid && k.uid === CTX.me.uid);
+  if (C.pubG && C.gag.length) b += ltGagCard(e, C, false);
+  if (mine.length) b += `<section class="card"><span class="eyebrow">📒 Mes carnets à vendre</span>${mine.map(k => ltCarnetRow(e, C, k, true)).join('')}<small class="muted">Note les tickets vendus au fur et à mesure (souche remplie avec le nom de l'acheteur) et rapporte l'argent au club.</small></section>`;
+  ltMine(e).forEach(r => { b += ltResCard(e, C, r, false); });
+  b += LT.form && LT.form.ev === e.id ? ltForm(e, C, false) : `<section class="card"><button type="button" class="btn pri" data-a="ltnew">＋ Réserver ${C.mode === 'tombola' ? 'des tickets' : 'des cartons'}</button><small class="muted">${C.mode === 'tombola' ? 'Payé au club ; les numéros te sont attribués au paiement.' : 'Le loto se joue sur place ; paiement à l\'entrée.'}</small></section>`;
+  b += ltSponsors(C);
+  return b; }
+function ltResCard(e, C, r, ed){ const px = ltPx(C, r.n), N = (C.nums || {})[r.id] || [];
+  return `<section class="card lt-res"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>${esc(r.nom || '—')}</b><span class="pill ${C.paid[r.id] ? 'ok' : 'gold'}">${r.n} ${ltUnit(C, r.n)}${r.pers ? ' · ' + r.pers + ' pers.' : ''}</span></div>
+    <small class="muted">${esc(r.tel || '')}${r.email ? ' · ' + esc(r.email) : ''}${r.src === 'public' ? ' · 🌐 en ligne' : ''}${N.length ? ' · n° ' + esc(ltRanges(N)) : ''}</small>
+    <div class="row" style="margin-top:6px">${ed ? `<button type="button" class="pill ${C.paid[r.id] ? 'ok' : ''}" data-a="ltpaid" data-id="${r.id}">${C.paid[r.id] ? '✓ payé ' : 'à payer '}${eur2(px)}</button>` : `<span class="pill ${C.paid[r.id] ? 'ok' : 'gold'}">${C.paid[r.id] ? '✓ payé' : 'à régler sur place'} · ${eur2(px)}</span>`}${ed || r.uid === CTX.me.uid ? `<button type="button" class="btn sm ghost keep" data-a="ltcancel" data-id="${r.id}">Annuler</button>` : ''}</div></section>`; }
+const ltRanges = L => { const a = L.slice().sort((x, y) => x - y), out = []; for (let i = 0; i < a.length; i++) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; out.push(i === j ? a[i] : a[i] + '–' + a[j]); i = j; } return out.join(', '); };
+function ltForm(e, C, pub){ const f = LT.form || (LT.form = ltBlank(e, pub)), px = ltPx(C, f.n);
+  return `<section class="card" id="lt-form"><span class="eyebrow">📝 Réservation</span>
+    <div class="grid2"><input data-lf="nom" maxlength="60" placeholder="Nom et prénom" value="${esc(f.nom)}"><input data-lf="tel" type="tel" maxlength="20" placeholder="Téléphone" value="${esc(f.tel)}"></div>
+    <input data-lf="email" type="email" maxlength="120" placeholder="E-mail (facultatif)" value="${esc(f.email)}">
+    <div class="grid2"><label class="f">Nombre de ${ltUnit(C, 2)}<input data-lf="n" type="number" min="1" max="60" value="${f.n}"></label>${C.mode === 'loto' ? `<label class="f">Personnes (places)<input data-lf="pers" type="number" min="1" max="20" value="${f.pers}"></label>` : ''}</div>
+    <p class="pa-tot">Total : <b id="lt-px">${eur2(px)}</b> <small class="muted">${C.mode === 'tombola' ? '(à régler au club)' : '(à régler à l\'entrée)'}</small></p>
+    <div class="row"><button type="button" class="btn pri" data-a="ltsave">${pub ? 'Envoyer la réservation' : 'Réserver'}</button>${pub ? '' : '<button type="button" class="btn ghost" data-a="ltfx">Annuler</button>'}</div></section>`; }
+function ltBlank(e, pub){ const me = CTX.me || {}; return { ev: e.id, nom: pub ? '' : me.nom || '', tel: '', email: '', n: ltCfg(e).mode === 'tombola' ? 10 : 3, pers: 1 }; }
+document.addEventListener('input', ev => { const t = ev.target; if (!t.dataset || !t.dataset.lf || !LT.form) return; const k = t.dataset.lf, f = LT.form;
+  if (k === 'n' || k === 'pers') f[k] = Math.max(1, Math.min(k === 'n' ? 60 : 20, parseInt(t.value, 10) || 1)); else f[k] = t.value.slice(0, k === 'email' ? 120 : 60);
+  const e = evGet(V.id), p = document.getElementById('lt-px'); if (p && e) p.textContent = eur2(ltPx(ltCfg(e), f.n)); });
+const ltCheck = (C, f) => !f.nom.trim() ? 'Ton nom.' : !(f.tel.trim() || f.email.trim()) ? 'Téléphone ou e-mail.' : !(f.n > 0) ? 'Combien ?' : (C.mode === 'loto' && ltPx(C, f.n) / f.n >= 20) ? 'Mise trop élevée.' : '';
+
+/* ventes (organisateur) */
+function ltVentes(e, C){ const tb = C.mode === 'tombola', R = ltAll(e), url = pubBase() + '#lres=' + e.id, M = ltMoney(e, C);
+  let b = '';
+  if (tb) { const own = C.carnets.filter(k => !k.caisse), sold = own.reduce((s, k) => s + (+k.vendu || 0), 0);
+    b += `<section class="card"><span class="eyebrow">📒 Carnets confiés · ${own.length} carnet${own.length > 1 ? 's' : ''} · ${sold} tickets vendus</span>
+      <div class="row lt-give"><select id="lt-cu" aria-label="Confier à"><option value="">Confier un carnet à…</option>${(CTX.members ? CTX.members() : []).map(m => `<option value="${m.uid}">${esc(m.nom)}</option>`).join('')}<option value="__autre">Autre personne…</option></select><button type="button" class="btn sm pri" data-a="ltgive">＋ Carnet de ${C.tCar.n}</button></div>
+      ${own.map(k => ltCarnetRow(e, C, k, true)).join('') || '<p class="small muted" style="margin:0">Aucun carnet confié pour l\'instant.</p>'}</section>`;
+    b += ltRank(C); }
+  b += `<section class="card"><span class="eyebrow">💶 Caisse sur place</span>${tb ? (() => { const k = C.carnets.find(x => x.caisse); return `<div class="row"><button type="button" class="btn" data-a="ltcaisse" data-n="1">＋ 1 ticket · ${eur2(+C.tPrix)}</button><button type="button" class="btn" data-a="ltcaisse" data-n="${C.tCar.n}">＋ ${C.tCar.n} tickets · ${eur2(+C.tCar.p)}</button></div><p class="small muted" style="margin:4px 0 0">${k ? `${k.vendu || 0} tickets vendus sur place (n° ${k.de} à ${+k.de + (+k.vendu || 0) - 1})` : 'Les tickets vendus sur place prennent la suite des carnets.'}</p>`; })()
+    : `<div class="lt-caisse">${(C.prix || []).map((t, i) => `<div><button type="button" class="btn" data-a="ltcaisse" data-i="${i}">＋ ${t.n} carton${t.n > 1 ? 's' : ''} · ${eur2(+t.p)}</button><span><b>${+(C.caisse.c || [])[i] || 0}</b> vendu${(+(C.caisse.c || [])[i] || 0) > 1 ? 's' : ''}</span><button type="button" class="btn sm ghost keep" data-a="ltcaisse" data-i="${i}" data-d="-1" aria-label="Retirer">−1</button></div>`).join('')}</div>`}</section>`;
+  b += C.pub ? `<section class="card"><span class="eyebrow">🔗 Réservation en ligne (sans compte)</span><p class="small muted" style="margin:0">À partager : les familles et les extérieurs réservent leurs ${ltUnit(C, 2)}, paiement sur place.</p><div class="to-link"><span class="small" style="overflow-wrap:anywhere">${esc(url)}</span><button type="button" class="btn sm ghost" data-a="ltcopy">📋 Copier</button></div><div class="row"><button type="button" class="btn sm" data-a="ltqr">🖼️ Affiche avec QR code</button><button type="button" class="btn sm ghost" data-a="ltprev">👀 Voir la page</button></div></section>` : '';
+  b += `<section class="card"><span class="eyebrow">📋 Réservations · ${R.length} · ${eur2(M.resPaid)} payés sur ${eur2(M.resDue)}</span></section>`;
+  b += LT.form && LT.form.ev === e.id ? ltForm(e, C, false) : `<section class="card"><button type="button" class="btn" data-a="ltnew">＋ Ajouter une réservation</button></section>`;
+  b += R.map(r => ltResCard(e, C, r, true)).join('');
+  return b; }
+function ltCarnetRow(e, C, k, can){ const max = +k.a - +k.de + 1, me = k.uid && k.uid === CTX.me.uid, ed = CTX.canEdit || me;
+  return `<div class="st-row lt-car"><div style="flex:1;min-width:0"><b>${esc(k.nom || memWho(k.uid))}</b><small class="muted"> n° ${k.de}–${k.a}</small><br><small>${+k.vendu || 0}/${max} vendus${CTX.canEdit ? ` · ${k.rendu != null && k.rendu !== '' ? '💶 ' + eur2(+k.rendu) + ' rapportés' : 'argent pas encore rapporté'}` : ''}</small></div>
+    ${ed && can ? `<button type="button" class="btn sm ghost keep" data-a="ltvend" data-id="${k.id}" data-d="-1" aria-label="Un ticket de moins">−</button><button type="button" class="btn sm pri keep" data-a="ltvend" data-id="${k.id}" data-d="1" aria-label="Un ticket vendu de plus">＋</button>` : ''}
+    ${CTX.canEdit && can ? `<button type="button" class="btn sm ghost keep" data-a="ltrendu" data-id="${k.id}">💶</button><button type="button" class="btn sm ghost keep" data-a="ltcdel" data-id="${k.id}" aria-label="Reprendre le carnet">✕</button>` : ''}</div>`; }
+function ltRank(C){ const T = {}; C.carnets.filter(k => !k.caisse).forEach(k => { const key = k.uid || k.nom; T[key] = T[key] || { nom: k.nom || memWho(k.uid), n: 0 }; T[key].n += +k.vendu || 0; });
+  const L = Object.values(T).filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 10); if (!L.length) return '';
+  return `<section class="card"><span class="eyebrow">🏅 Classement des vendeurs</span>${L.map((x, i) => `<div class="lt-rk"><span>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'}</span><b>${esc(x.nom)}</b><em>${x.n} ticket${x.n > 1 ? 's' : ''}</em></div>`).join('')}</section>`; }
+
+/* lots, collecte, parties, sponsors */
+const LT_ST = [['chercher', '🔎 à démarcher'], ['promis', '🤝 promis'], ['recu', '✅ reçu'], ['achete', '🛒 acheté par le club']];
+function ltLots(e, C){ const M = CTX.members ? CTX.members() : [], tb = C.mode === 'tombola', L = C.lots.slice().sort((a, b) => (a.ord || 0) - (b.ord || 0));
+  const val = st => C.lots.filter(l => l.st === st).reduce((s, l) => s + (+l.val || 0), 0);
+  let b = `<section class="card"><span class="eyebrow">🎁 Lots · ${C.lots.length} · reçus ${eur2(val('recu'))} · achetés ${eur2(val('achete'))}</span>
+    <div class="grid2"><input id="lt-ln" maxlength="80" placeholder="Lot (ex. Bon d'achat 50 € Intersport)"><input id="lt-lv" inputmode="decimal" placeholder="Valeur €"></div>
+    <div class="grid2"><input id="lt-ld" maxlength="60" placeholder="Offert par (commerçant, sponsor)"><select id="lt-lq" aria-label="Qui démarche"><option value="">Qui s'en occupe ?</option>${M.map(m => `<option value="${m.uid}">${esc(m.nom)}</option>`).join('')}</select></div>
+    <div class="row"><select id="lt-ls" aria-label="Statut">${LT_ST.map(s => `<option value="${s[0]}">${s[1]}</option>`).join('')}</select><label class="small"><input type="checkbox" id="lt-lsp"> sponsor à remercier</label></div>
+    <button type="button" class="btn sm pri" data-a="ltlotadd">＋ Ajouter le lot</button></section>`;
+  b += `<section class="card"><span class="eyebrow">${tb ? '🎲 Lots dans l\'ordre du tirage (le gros lot à la fin)' : '📦 Collecte des lots'}</span>${L.map((l, i) => `<div class="st-row lt-lot"><div style="flex:1;min-width:0"><b>${esc(l.nom)}</b>${l.sp ? ' <span class="pill gold">sponsor</span>' : ''}<br><small class="muted">${l.val ? eur2(+l.val) : 'valeur ?'}${l.don ? ' · ' + esc(l.don) : ''}${l.qui ? ' · 👤 ' + esc(memWho(l.qui)) : ''}</small></div>
+      <button type="button" class="pill ${l.st === 'recu' || l.st === 'achete' ? 'ok' : 'gold'}" data-a="ltlotst" data-id="${l.id}">${(LT_ST.find(s => s[0] === l.st) || LT_ST[0])[1]}</button>${tb ? `<button type="button" class="btn sm ghost keep" data-a="ltlotup" data-id="${l.id}" ${i ? '' : 'disabled'} aria-label="Monter">↑</button>` : ''}<button type="button" class="btn sm ghost keep" data-a="ltlotdel" data-id="${l.id}" aria-label="Supprimer">✕</button></div>`).join('') || '<p class="small muted" style="margin:0">Ajoute les lots au fur et à mesure de la collecte : le statut se change en touchant la pastille.</p>'}</section>`;
+  if (!tb) b += `<section class="card"><span class="eyebrow">🎱 Lots par partie</span>${C.parties.map(p => `<div class="lt-part"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><input data-lp="nom" data-p="${p.id}" maxlength="40" value="${esc(p.nom)}" aria-label="Nom de la partie"><button type="button" class="btn sm ghost keep" data-a="ltpdel" data-p="${p.id}" aria-label="Supprimer la partie">✕</button></div>
+      ${['lq', 'ldq', 'lcp'].map(k => `<label class="f">${LT_PH[k.slice(1)]}<select data-lp="${k}" data-p="${p.id}"><option value="">—</option>${C.lots.map(l => `<option value="${l.id}" ${p[k] === l.id ? 'selected' : ''}>${esc(l.nom)}</option>`).join('')}</select></label>`).join('')}</div>`).join('')}
+    <button type="button" class="btn sm" data-a="ltpadd">＋ Ajouter une partie</button></section>`;
+  b += ltSponsors(C, true);
+  return b; }
+function ltSponsors(C, ed){ const S = [...new Set(C.lots.filter(l => l.sp || l.don).map(l => l.don).filter(Boolean))];
+  if (!S.length) return ed ? '' : '';
+  return `<section class="card"><span class="eyebrow">🙏 Merci à nos partenaires</span><div class="lt-spons">${S.map(s => `<span>${esc(s)}</span>`).join('')}</div>${ed ? '<div class="row"><button type="button" class="btn sm ghost" data-a="ltspprint">🖨️ Affiche des remerciements</button></div>' : ''}</section>`; }
+
+/* tirage */
+function ltTirage(e, C){ return (C.mode === 'tombola' ? ltTirTombola(e, C) : ltTirLoto(e, C)) + ltGagCard(e, C, true); }
+function ltTirLoto(e, C){ const T = C.tir, P = C.parties, p = P.find(x => x.id === T.p) || P[0], D = new Set(T.nums || []), last = (T.nums || []).slice(-1)[0];
+  if (!P.length) return `<section class="card"><p class="muted" style="margin:0">Ajoute d'abord les parties dans 🎁 Lots.</p></section>`;
+  const lotId = p ? p['l' + T.ph] : '';
+  let b = `<section class="card"><div class="row"><button type="button" class="btn sm" data-a="lttv">📺 Écran géant</button></div>
+    <div class="tabs lt-parts">${P.map(x => `<button type="button" data-a="ltp" data-p="${x.id}" aria-selected="${p && x.id === p.id}">${esc(x.nom)}${C.gag.some(g => g.p === x.id && g.ph === 'cp') ? ' ✓' : ''}</button>`).join('')}</div>
+    <div class="rp-seg lt-ph">${['q', 'dq', 'cp'].map(k => `<label><input type="radio" name="lt-ph" data-a="ltph" value="${k}" ${T.ph === k ? 'checked' : ''}><span>${LT_PH[k]}${C.gag.some(g => p && g.p === p.id && g.ph === k) ? ' ✓' : ''}</span></label>`).join('')}</div>
+    <p class="lt-now">En jeu : <b>${esc(ltLotTxt(C, lotId))}</b></p>
+    <div class="lt-last"><span>${last || '–'}</span><small>${D.size} numéro${D.size > 1 ? 's' : ''} sorti${D.size > 1 ? 's' : ''}</small></div>
+    <div class="row"><button type="button" class="btn pri" data-a="ltdraw">🎱 Tirer un numéro</button><button type="button" class="btn ghost" data-a="ltundo" ${D.size ? '' : 'disabled'}>↶ Annuler le dernier</button></div>
+    <small class="muted">Avec un vrai boulier : touche le numéro annoncé dans la grille (toucher à nouveau pour l'enlever).</small>
+    <div class="lt-grid">${Array.from({ length: 90 }, (_, i) => i + 1).map(n => `<button type="button" class="${D.has(n) ? 'on' : ''} ${n === last ? 'last' : ''}" data-a="ltnum" data-n="${n}">${n}</button>`).join('')}</div>
+    <div class="row"><button type="button" class="btn sm ghost" data-a="ltnext">⏭️ Partie suivante (on vide la grille)</button></div></section>`;
+  b += `<section class="card" id="lt-chk"><span class="eyebrow">🔍 Vérifier un carton qui crie « ${LT_PH[T.ph]} »</span>
+    ${C.cart !== 'achat' ? `<div class="row"><input id="lt-cn" type="number" min="1" max="${C.nbCart}" placeholder="N° du carton" value="${esc(LT.chk)}" style="max-width:140px"><button type="button" class="btn sm" data-a="ltchk">Vérifier</button></div>` : ''}
+    ${C.cart !== 'app' ? `<details ${LT.chkTxt ? 'open' : ''}><summary class="small"><b>Carton du commerce</b> : taper ses numéros</summary><textarea id="lt-ct" rows="3" placeholder="Une ligne par rangée : 4 18 33 52 71">${esc(LT.chkTxt)}</textarea><button type="button" class="btn sm" data-a="ltchkt">Vérifier</button></details>` : ''}
+    ${ltChkResult(e, C, D)}</section>`;
+  return b; }
+function ltChkResult(e, C, D){ let G = null, ref = '';
+  if (LT.chk) { const n = +LT.chk; if (!(n >= 1 && n <= +C.nbCart)) return '<p class="small rp-al">Numéro de carton inconnu.</p>'; G = ltCard(e, n); ref = 'carton n° ' + n; }
+  else if (LT.chkTxt) { G = LT.chkTxt.split('\n').map(l => (l.match(/\d+/g) || []).map(Number).filter(n => n >= 1 && n <= 90)).filter(r => r.length).slice(0, 3).map(r => { const row = Array(9).fill(0); r.forEach(n => { const c = Math.min(8, Math.floor(n / 10)); if (!row[c]) row[c] = n; else row.push(n); }); return row; }); ref = 'carton du commerce'; }
+  if (!G || !G.length) return '';
+  const ok = ltRowsOk(G, D), need = ltNeed(C.tir.ph), win = ok >= need, miss = G.flat().filter(n => n && !D.has(n));
+  return `<div class="lt-card">${G.map(r => `<div>${r.map(n => `<span class="${n ? (D.has(n) ? 'hit' : 'no') : 'nil'}">${n || ''}</span>`).join('')}</div>`).join('')}</div>
+    <p class="lt-verdict ${win ? 'ok' : 'ko'}">${win ? `✅ ${LT_PH[C.tir.ph]} valide (${ok} ligne${ok > 1 ? 's' : ''} complète${ok > 1 ? 's' : ''})` : `❌ Pas encore : ${ok} ligne${ok > 1 ? 's' : ''} complète${ok > 1 ? 's' : ''} sur ${need}${miss.length && miss.length < 8 ? ' · manque ' + miss.join(', ') : ''}`}</p>
+    ${win ? `<div class="row"><input id="lt-gw" maxlength="60" placeholder="Nom du gagnant" value="${esc(LT.who)}"><button type="button" class="btn sm pri" data-a="ltwin" data-ref="${esc(ref)}">🏆 Valider le gagnant</button></div>` : ''}`; }
+function ltTirTombola(e, C){ const S = ltSold(C), won = new Set(C.gag.map(g => +g.ref)), L = C.lots.slice().sort((a, b) => (a.ord || 0) - (b.ord || 0)), next = L.find(l => !C.gag.some(g => g.lot === l.id));
+  return `<section class="card"><div class="row"><button type="button" class="btn sm" data-a="lttv">📺 Écran géant</button></div>
+    <p class="small" style="margin:0"><b>${S.size}</b> tickets vendus dans le tirage · ${C.gag.length}/${L.length} lots tirés</p>
+    <p class="lt-now">Prochain lot : <b>${next ? esc(ltLotTxt(C, next.id)) : 'tous les lots sont tirés 🎉'}</b></p>
+    ${C.gag.length ? `<div class="lt-last"><span>${esc(C.gag[C.gag.length - 1].ref)}</span><small>dernier ticket tiré</small></div>` : ''}
+    <div class="row"><button type="button" class="btn pri" data-a="lttdraw" ${next && S.size > won.size ? '' : 'disabled'}>🎲 Tirer le ticket gagnant</button><button type="button" class="btn ghost" data-a="ltgundo" ${C.gag.length ? '' : 'disabled'}>↶ Retirer (gagnant absent)</button></div>
+    <small class="muted">Le tirage se fait au hasard parmi les tickets vendus (carnets, caisse et réservations payées), sans retirer deux fois le même.</small></section>`; }
+function ltGagCard(e, C, ed){ if (!C.gag.length) return '';
+  const line = g => { const p = C.parties.find(x => x.id === g.p); return `${C.mode === 'tombola' ? 'Ticket n° ' + esc(g.ref) : esc((p ? p.nom + ' · ' : '') + LT_PH[g.ph])} → <b>${esc(ltLotTxt(C, g.lot))}</b>${g.qui ? ' · ' + esc(g.qui) : ''}`; };
+  return `<section class="card"><span class="eyebrow">🏆 Gagnants · ${C.gag.length}</span>${C.gag.map(g => `<div class="lt-gag">${line(g)}</div>`).join('')}
+    ${ed ? `<div class="row"><button type="button" class="btn sm ${C.pubG ? 'ghost' : 'pri'}" data-a="ltpubg">${C.pubG ? '✓ Publiés (masquer)' : '📣 Publier les gagnants dans Messages'}</button><button type="button" class="btn sm ghost" data-a="ltgcopy">📋 Copier pour WhatsApp</button></div>` : ''}</section>`; }
+const ltGagText = (e, C) => `🏆 Gagnants — ${e.titre}\n` + C.gag.map(g => { const p = C.parties.find(x => x.id === g.p); return '• ' + (C.mode === 'tombola' ? 'Ticket n° ' + g.ref : (p ? p.nom + ' · ' : '') + LT_PH[g.ph]) + ' : ' + ltLotTxt(C, g.lot) + (g.qui ? ' — ' + g.qui : ''); }).join('\n') + `\nMerci à tous et à nos partenaires ! 💙`;
+
+/* écran géant */
+function ltTv(e, C){ const T = C.tir, D = new Set(T.nums || []), last = (T.nums || []).slice(-1)[0], p = C.parties.find(x => x.id === T.p) || C.parties[0], S = [...new Set(C.lots.map(l => l.don).filter(Boolean))], tb = C.mode === 'tombola', g = C.gag[C.gag.length - 1];
+  const nextLot = tb ? C.lots.slice().sort((a, b) => (a.ord || 0) - (b.ord || 0)).find(l => !C.gag.some(x => x.lot === l.id)) : null;
+  return `<div class="tv lt-tv"><div class="tv-top"><b>${esc(e.titre)}</b><span>${esc(CTX.club.nom)}</span><button type="button" data-a="lttvx" aria-label="Fermer">✕</button></div>
+    ${tb ? `<div class="lt-tvb"><div class="lt-tvl"><small>Dernier ticket gagnant</small><b>${g ? esc(g.ref) : '–'}</b><em>${g ? esc(ltLotTxt(C, g.lot)) : ''}</em></div><div><h3>Prochain lot</h3><p class="lt-tvlot">${nextLot ? esc(ltLotTxt(C, nextLot.id)) : 'Tous les lots sont tirés 🎉'}</p><h3>Gagnants</h3>${C.gag.slice().reverse().slice(0, 8).map(x => `<p>n° <b>${esc(x.ref)}</b> · ${esc(ltLotTxt(C, x.lot))}</p>`).join('') || '<p>—</p>'}</div></div>`
+    : `<div class="lt-tvb"><div class="lt-tvl"><small>${p ? esc(p.nom) + ' · ' : ''}${LT_PH[T.ph]}</small><b>${last || '–'}</b><em>${esc(ltLotTxt(C, p ? p['l' + T.ph] : ''))}</em></div><div class="lt-tvg">${Array.from({ length: 90 }, (_, i) => i + 1).map(n => `<span class="${D.has(n) ? 'on' : ''} ${n === last ? 'last' : ''}">${n}</span>`).join('')}</div></div>`}
+    ${S.length ? `<div class="lt-tvs"><span>🙏 Merci à nos partenaires :</span>${S.map(s => `<b>${esc(s)}</b>`).join('')}</div>` : ''}</div>`; }
+
+/* buvette */
+function ltBuv(e, C){ const tot = C.buvA.reduce((s, x) => s + (+x.v || 0) * (+x.prix || 0), 0);
+  return `<section class="card"><span class="eyebrow">🥤 Buvette · ${eur2(tot)} encaissés</span><div class="lt-buv">${C.buvA.map(x => { const left = x.stock ? +x.stock - (+x.v || 0) : null; return `<div class="${left !== null && left <= 0 ? 'out' : ''}"><button type="button" data-a="ltbv" data-id="${x.id}"><b>${esc(x.nom)}</b><small>${eur2(+x.prix)}</small></button><span>${+x.v || 0} vendu${(+x.v || 0) > 1 ? 's' : ''}${left !== null ? ` · ${left} en stock` : ''}</span><span class="row" style="gap:4px"><button type="button" class="btn sm ghost keep" data-a="ltbv" data-id="${x.id}" data-d="-1">−1</button><button type="button" class="btn sm ghost keep" data-a="ltbvdel" data-id="${x.id}">✕</button></span></div>`; }).join('')}</div>
+    <div class="grid2"><input id="lt-bn" maxlength="40" placeholder="Article (ex. Crêpe)"><input id="lt-bp" inputmode="decimal" placeholder="Prix €"></div><input id="lt-bs" type="number" min="0" placeholder="Stock (facultatif)"><button type="button" class="btn sm" data-a="ltbvadd">＋ Ajouter l'article</button>
+    <small class="muted">Touche un article à chaque vente. Le total part dans le 📄 Bilan.</small></section>`; }
+
+/* bilan */
+function ltBilan(e, C){ const M = ltMoney(e, C);
+  return `<section class="card"><span class="eyebrow">💶 Bilan</span><div class="reu-bil"><div><small>${C.mode === 'tombola' ? 'Tickets' : 'Cartons'}</small><b class="ok">${eur2(M.jeu)}</b></div>${C.buv ? `<div><small>Buvette</small><b class="ok">${eur2(M.buv)}</b></div>` : ''}<div><small>Lots achetés + frais</small><b>${eur2(M.lotsAch + M.dep)}</b></div><div><small>Résultat</small><b>${eur2(M.res)}</b></div></div>
+    <p class="small muted" style="margin:4px 0">Lots offerts : ${eur2(C.lots.filter(l => l.st === 'recu').reduce((s, l) => s + (+l.val || 0), 0))} (non comptés en dépense). Réservations non payées : ${eur2(M.resDue - M.resPaid)}.</p>
+    ${C.dep.map(x => `<div class="st-row"><span style="flex:1">${esc(x.lib)}</span><b>${eur2(x.mt)}</b><button type="button" class="btn sm ghost keep" data-a="ltdepdel" data-id="${x.id}">✕</button></div>`).join('')}
+    <div class="grid2"><input id="lt-dl" maxlength="80" placeholder="Frais (ex. location salle, impression)"><input id="lt-dm" inputmode="decimal" placeholder="Montant €"></div><button type="button" class="btn sm" data-a="ltdepadd">＋ Ajouter</button>
+    <button type="button" class="btn pri" data-a="ltcompta">📤 Envoyer vers la Comptabilité</button></section>`; }
+
+/* réglages */
+function ltCfgView(e, C){ const tb = C.mode === 'tombola';
+  return `${ltLegal(C).map(([k, t]) => `<div class="banner ${k}">${k === 'warn' ? '⚠️ ' : ''}<span>${t}</span></div>`).join('')}
+  <section class="card"><span class="eyebrow">⚙️ Réglages</span>
+    <div class="rp-seg"><label><input type="radio" name="lt-mode" data-lc="mode" value="loto" ${!tb ? 'checked' : ''}><span>🎟️ Loto / quine</span></label><label><input type="radio" name="lt-mode" data-lc="mode" value="tombola" ${tb ? 'checked' : ''}><span>🎫 Tombola</span></label></div>
+    ${tb ? `<div class="grid2"><label class="f">Prix du ticket (€)<input inputmode="decimal" data-lc="tPrix" value="${C.tPrix}"></label><label class="f">Tickets numérotés de 1 à<input type="number" min="10" max="20000" data-lc="tNb" value="${C.tNb}"></label></div>
+      <div class="grid2"><label class="f">Carnet de (tickets)<input type="number" min="2" max="50" data-lc="tcn" value="${C.tCar.n}"></label><label class="f">Prix du carnet (€)<input inputmode="decimal" data-lc="tcp" value="${C.tCar.p}"></label></div>`
+    : `<label class="f">Tarifs des cartons <small class="muted">(une ligne par tarif : « 1 ; 4 » = 1 carton 4 €, « 6 ; 18 » = plaque de 6)</small><textarea rows="3" data-lc="prix">${esc((C.prix || []).map(t => t.n + ' ; ' + t.p).join('\n'))}</textarea></label>
+      <span class="lbl">Cartons</span><div class="rp-seg">${[['app', 'Créés par l\'appli'], ['achat', 'Achetés'], ['mix', 'Les deux']].map(([k, l]) => `<label><input type="radio" name="lt-cart" data-lc="cart" value="${k}" ${C.cart === k ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
+      ${C.cart !== 'achat' ? `<div class="row"><label class="f" style="flex:1">Nombre de cartons à imprimer<input type="number" min="6" max="2000" data-lc="nbCart" value="${C.nbCart}"></label><button type="button" class="btn sm" data-a="ltprint">🖨️ Imprimer les cartons</button></div><small class="muted">Chaque carton a un numéro : pour vérifier une quine, il suffit de taper ce numéro.</small>` : ''}`}
+    <label class="pa-opt"><input type="checkbox" data-lc="pub" ${C.pub ? 'checked' : ''}><span>🌐 Réservation en ligne (lien sans compte)</span></label>
+    <label class="pa-opt"><input type="checkbox" data-lc="buv" ${C.buv ? 'checked' : ''}><span>🥤 Buvette / petite restauration (stock et caisse)</span></label>
+    <small class="muted">Enregistré dès que tu quittes le champ.</small></section>`; }
+document.addEventListener('change', async ev => { const t = ev.target; if (!t.dataset || !t.dataset.lc) return; const e = evGet(V.id); if (!e || !CTX.canEdit) return; const C = ltCfg(e), k = t.dataset.lc, num = v => Math.max(0, Math.round(parseFloat(String(v).replace(',', '.')) * 100) / 100 || 0), p = {};
+  if (k === 'mode' || k === 'cart') p[k] = t.value; if (k === 'tPrix') p.tPrix = num(t.value); if (k === 'tNb') p.tNb = Math.max(10, parseInt(t.value, 10) || 10); if (k === 'nbCart') p.nbCart = Math.max(6, Math.min(2000, parseInt(t.value, 10) || 6));
+  if (k === 'tcn' || k === 'tcp') p.tCar = Object.assign({}, C.tCar, k === 'tcn' ? { n: Math.max(2, parseInt(t.value, 10) || 10) } : { p: num(t.value) });
+  if (k === 'prix') p.prix = t.value.split('\n').map(s => s.split(/[;:=x]/).map(x => num(x))).filter(a => a[0] >= 1 && a[1] > 0).map(a => ({ n: Math.round(a[0]), p: a[1] })).sort((a, b) => a.n - b.n).slice(0, 6);
+  if (k === 'pub' || k === 'buv') p[k] = t.checked;
+  await ltSet(e, p, '✔ Enregistré.'); });
+document.addEventListener('change', async ev => { const t = ev.target; if (!t.dataset || !t.dataset.lp) return; const e = evGet(V.id); if (!e || !CTX.canEdit) return; const C = ltCfg(e);
+  await ltSet(e, { parties: C.parties.map(p => p.id === t.dataset.p ? Object.assign({}, p, { [t.dataset.lp]: t.dataset.lp === 'nom' ? t.value.slice(0, 40) : t.value }) : p) }, '✔ Enregistré.'); });
+async function ltSet(e, patch, msg){ const d = Object.assign({}, e, { loto: Object.assign({}, ltCfg(e), patch) }); delete d.id; const y = scrollY; await save('clubev/' + e.id, d, msg || ''); scrollTo(0, y); }
+function ltInit(doc){ const tb = doc.sub === 'tombola'; doc.loto = { mode: tb ? 'tombola' : 'loto', cart: 'app', nbCart: 200, prix: [{ n: 1, p: 4 }, { n: 3, p: 10 }, { n: 6, p: 18 }], tPrix: 2, tCar: { n: 10, p: 15 }, tNb: 1000,
+    parties: tb ? [] : Array.from({ length: doc.sub === 'quine' ? 4 : 8 }, (_, i) => ({ id: 'p' + (i + 1), nom: 'Partie ' + (i + 1), lq: '', ldq: '', lcp: '' })), lots: [], carnets: [], caisse: { c: [] }, paid: {}, nums: {}, tir: { p: 'p1', ph: 'q', nums: [], hist: {} }, gag: [], pubG: false, buv: !tb, buvA: tb ? [] : [['Boisson', 1.5], ['Café', 1], ['Crêpe', 2], ['Part de gâteau', 2]].map(([nom, prix], i) => ({ id: 'b' + i, nom, prix, stock: 0, v: 0 })), dep: [], pub: true };
+  if (!doc.tabs.includes('loto')) doc.tabs.push('loto');
+  if (!doc.creneaux.length) doc.creneaux = tb ? [['autre', 'Tirage au sort et remise des lots', 2, doc.heure]] .map(([poste, lib, besoin, de]) => ({ id: uid(), poste, lib, de: de || '', a: '', besoin }))
+    : [['install', 'Installation de la salle', 3, -90], ['caisse', 'Caisse / entrées', 2, -45], ['autre', 'Annonceur (boulier)', 1, 0], ['arbitre', 'Vérificateurs des cartons', 2, 0], ['buvette', 'Buvette', 2, -45], ['install', 'Rangement', 3, null]].map(([poste, lib, besoin, off]) => { const h = doc.heure && off !== null ? (m => pad(Math.floor(m / 60)) + ':' + pad(m % 60))(Math.max(0, (+doc.heure.slice(0, 2)) * 60 + (+doc.heure.slice(3, 5)) + off)) : off === null ? (doc.fin || '') : ''; return { id: uid(), poste, lib, de: h, a: '', besoin }; }); }
+
+/* clics */
+async function lotoClick(a, t, e){ if (!e) return false; const C = ltCfg(e), y = scrollY;
+  if (a === 'lttvx') { V.ltv = null; document.documentElement.classList.remove('tv-on'); render(); return true; }
+  if (a === 'ltpvback') { V.view = 'event'; V.shopOnly = false; V.tab = 'loto'; LT.form = null; render(); scrollTo(0, 0); return true; }
+  if (a === 'ltnew') { LT.form = ltBlank(e, false); reRender(); setTimeout(() => { const f = document.getElementById('lt-form'); if (f) f.scrollIntoView({ block: 'start' }); }, 30); return true; }
+  if (a === 'ltfx') { LT.form = null; reRender(); return true; }
+  if (a === 'ltsave') { const f = LT.form, err = ltCheck(C, f); if (err) { toast(err); return true; } const id = sid16(), doc = { ev: e.id, uid: CTX.canEdit && f.nom.trim() !== (CTX.me.nom || '').trim() ? '' : CTX.me.uid || '', src: 'app', nom: f.nom.trim(), tel: f.tel.trim(), email: f.email.trim(), n: f.n, pers: C.mode === 'loto' ? f.pers : 0, st: 'ok', at: Date.now() };
+    LT.form = null; await save('clubloto/' + id, doc, '✅ Réservation enregistrée.'); respsOf(e).forEach(u => { if (u !== CTX.me.uid) notifyTo(u, `🎟️ Réservation « ${e.titre} » : ${doc.nom}, ${doc.n} ${ltUnit(C, doc.n)}.`, e.id); }); scrollTo(0, y); return true; }
+  if (a === 'ltcancel') { const x = CTX.get('clubloto', t.dataset.id); if (!x || !(CTX.canEdit || x.uid === CTX.me.uid)) return true; if (!confirm('Annuler cette réservation ?')) return true;
+    const d = Object.assign({}, x, { st: 'annule' }); delete d.id; await save('clubloto/' + x.id, d, 'Réservation annulée.'); if (C.nums[x.id]) { const nums = Object.assign({}, C.nums); delete nums[x.id]; await ltSet(e, { nums }); } scrollTo(0, y); return true; }
+  if (a === 'ltvend') { const k = C.carnets.find(x => x.id === t.dataset.id); if (!k || !(CTX.canEdit || k.uid === CTX.me.uid)) return true; const max = +k.a - +k.de + 1, v = Math.max(0, Math.min(max, (+k.vendu || 0) + (+t.dataset.d)));
+    await ltSet(e, { carnets: C.carnets.map(x => x.id === k.id ? Object.assign({}, x, { vendu: v }) : x) }); return true; }
+  if (!CTX.canEdit) return false;
+  if (a === 'ltsub') { LT.sub = t.dataset.k; LT.form = null; render(); const n = document.querySelector('.lt-sub'); if (n) n.scrollIntoView({ block: 'start' }); return true; }
+  if (a === 'ltprev') { V.view = 'lres'; V.shopOnly = true; LT.form = null; LT.ok = null; render(); scrollTo(0, 0); return true; }
+  if (a === 'ltcopy') { copy(pubBase() + '#lres=' + e.id, '🔗 Lien copié.'); return true; }
+  if (a === 'ltpaid') { const paid = Object.assign({}, C.paid), nums = Object.assign({}, C.nums), id = t.dataset.id, r = CTX.get('clubloto', id); if (paid[id]) { delete paid[id]; delete nums[id]; } else { paid[id] = true; if (C.mode === 'tombola' && r) { const N = ltFree(C, +r.n); if (N.length < +r.n) { toast('Plus assez de tickets libres : augmente le nombre de tickets dans ⚙️ Réglages.'); return true; } nums[id] = N; } }
+    await ltSet(e, { paid, nums }, paid[id] ? (nums[id] ? `💶 Payé · tickets n° ${ltRanges(nums[id])}` : '💶 Noté payé.') : 'Paiement retiré.'); if (paid[id] && r && r.uid && nums[id]) notifyTo(r.uid, `🎫 Tombola « ${e.titre} » : tes tickets n° ${ltRanges(nums[id])}. Bonne chance !`, e.id); return true; }
+  if (a === 'ltgive') { const s = document.getElementById('lt-cu'); let u = s ? s.value : '', nom = ''; if (!u) { toast('Choisis à qui confier le carnet.'); return true; } if (u === '__autre') { nom = (prompt('Nom de la personne :') || '').trim().slice(0, 60); u = ''; if (!nom) return true; }
+    const [de, aa] = ltNextRange(C, +C.tCar.n); if (de > +C.tNb) { toast('Plus de tickets disponibles : augmente le nombre dans ⚙️ Réglages.'); return true; }
+    const k = { id: 'k' + uid(), uid: u, nom: nom || memWho(u), de, a: aa, vendu: 0, rendu: '' }; await ltSet(e, { carnets: C.carnets.filter(x => !x.caisse).concat([k], C.carnets.filter(x => x.caisse)) }, `📒 Carnet n° ${de}–${aa} confié à ${k.nom}.`); if (u) notifyTo(u, `📒 Tombola « ${e.titre} » : un carnet de ${C.tCar.n} tickets (n° ${de}–${aa}) t'est confié. Note tes ventes dans Événements.`, e.id); return true; }
+  if (a === 'ltrendu') { const k = C.carnets.find(x => x.id === t.dataset.id); const v = prompt('Argent rapporté pour ce carnet (€) :', k.rendu !== '' && k.rendu != null ? k.rendu : ((+k.vendu || 0) * (+C.tPrix || 0))); if (v === null) return true;
+    await ltSet(e, { carnets: C.carnets.map(x => x.id === k.id ? Object.assign({}, x, { rendu: v === '' ? '' : Math.max(0, Math.round(parseFloat(String(v).replace(',', '.')) * 100) / 100 || 0) }) : x) }, '💶 Enregistré.'); return true; }
+  if (a === 'ltcdel') { const k = C.carnets.find(x => x.id === t.dataset.id); if (k && +k.vendu && !confirm('Des tickets de ce carnet sont vendus : les retirer du tirage ?')) return true; await ltSet(e, { carnets: C.carnets.filter(x => x.id !== t.dataset.id) }, 'Carnet repris.'); return true; }
+  if (a === 'ltcaisse') { if (C.mode === 'tombola') { let k = C.carnets.find(x => x.caisse), L = C.carnets.slice(); const n = +t.dataset.n || 1;
+      if (!k) { const [de] = ltNextRange(C, 1); k = { id: 'kcaisse', uid: '', nom: 'Caisse sur place', caisse: true, de, a: +C.tNb, vendu: 0, rendu: '' }; L.push(k); }
+      if (+k.de + (+k.vendu || 0) + n - 1 > +k.a) { toast('Plus de tickets disponibles.'); return true; } const cash = n === +C.tCar.n ? +C.tCar.p : n * (+C.tPrix);
+      L = L.map(x => x.id === k.id ? Object.assign({}, x, { vendu: (+x.vendu || 0) + n, rendu: (x.rendu === '' || x.rendu == null ? 0 : +x.rendu) + cash }) : x); await ltSet(e, { carnets: L }, `🎫 n° ${+k.de + (+k.vendu || 0)}${n > 1 ? ' à ' + (+k.de + (+k.vendu || 0) + n - 1) : ''} · ${eur2(cash)}`); return true; }
+    const i = +t.dataset.i, c = (C.caisse.c || []).slice(); while (c.length <= i) c.push(0); c[i] = Math.max(0, (+c[i] || 0) + (+t.dataset.d || 1)); await ltSet(e, { caisse: Object.assign({}, C.caisse, { c }) }); return true; }
+  if (a === 'ltlotadd') { const g = id => ((document.getElementById(id) || {}).value || '').trim(), nom = g('lt-ln').slice(0, 80); if (!nom) { toast('Nom du lot.'); return true; }
+    const l = { id: 'l' + uid(), nom, val: Math.max(0, Math.round(parseFloat(g('lt-lv').replace(',', '.')) * 100) / 100 || 0), don: g('lt-ld').slice(0, 60), qui: g('lt-lq'), st: g('lt-ls') || 'chercher', sp: !!(document.getElementById('lt-lsp') || {}).checked, ord: C.lots.length ? Math.min(...C.lots.map(x => x.ord || 0)) - 1 : 0 };
+    await ltSet(e, { lots: C.lots.concat([l]) }, '🎁 Lot ajouté.'); if (l.qui) notifyTo(l.qui, `🎁 « ${e.titre} » : tu t'occupes du lot « ${l.nom} »${l.don ? ' (' + l.don + ')' : ''}.`, e.id); return true; }
+  if (a === 'ltlotst') { const o = LT_ST.map(s => s[0]); await ltSet(e, { lots: C.lots.map(l => l.id === t.dataset.id ? Object.assign({}, l, { st: o[(o.indexOf(l.st) + 1) % o.length] }) : l) }); return true; }
+  if (a === 'ltlotdel') { if (C.gag.some(g => g.lot === t.dataset.id)) { toast('Ce lot est déjà gagné.'); return true; } await ltSet(e, { lots: C.lots.filter(l => l.id !== t.dataset.id), parties: C.parties.map(p => { const q = Object.assign({}, p); ['lq', 'ldq', 'lcp'].forEach(k => { if (q[k] === t.dataset.id) q[k] = ''; }); return q; }) }, 'Lot supprimé.'); return true; }
+  if (a === 'ltlotup') { const L = C.lots.slice().sort((x, z) => (x.ord || 0) - (z.ord || 0)), i = L.findIndex(l => l.id === t.dataset.id); if (i > 0) { [L[i - 1], L[i]] = [L[i], L[i - 1]]; } await ltSet(e, { lots: L.map((l, j) => Object.assign({}, l, { ord: j })) }); return true; }
+  if (a === 'ltpadd') { await ltSet(e, { parties: C.parties.concat([{ id: 'p' + uid(), nom: 'Partie ' + (C.parties.length + 1), lq: '', ldq: '', lcp: '' }]) }); return true; }
+  if (a === 'ltpdel') { await ltSet(e, { parties: C.parties.filter(p => p.id !== t.dataset.p) }); return true; }
+  if (a === 'ltspprint') { ltPrintSponsors(e, C); return true; }
+  if (a === 'lttv') { V.ltv = e.id; document.documentElement.classList.add('tv-on'); render(); scrollTo(0, 0); return true; }
+  if (a === 'ltp') { const T = Object.assign({}, C.tir); if (T.p !== t.dataset.p) { T.hist = Object.assign({}, T.hist, { [T.p]: T.nums || [] }); T.p = t.dataset.p; T.nums = (C.tir.hist || {})[t.dataset.p] || []; T.ph = 'q'; } LT.chk = ''; LT.chkTxt = ''; await ltSet(e, { tir: T }); return true; }
+  if (a === 'ltdraw' || a === 'ltnum') { const T = Object.assign({}, C.tir), N = (T.nums || []).slice(); if (!T.p && C.parties[0]) T.p = C.parties[0].id;
+    if (a === 'ltdraw') { const free = []; for (let n = 1; n <= 90; n++) if (!N.includes(n)) free.push(n); if (!free.length) { toast('Les 90 numéros sont sortis.'); return true; } const r = new Uint32Array(1); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(r) : (r[0] = Math.floor(Math.random() * 4294967295)); N.push(free[r[0] % free.length]); }
+    else { const n = +t.dataset.n, i = N.indexOf(n); if (i >= 0) N.splice(i, 1); else N.push(n); }
+    T.nums = N; await ltSet(e, { tir: T }); return true; }
+  if (a === 'ltundo') { const T = Object.assign({}, C.tir); T.nums = (T.nums || []).slice(0, -1); await ltSet(e, { tir: T }); return true; }
+  if (a === 'ltnext') { const i = C.parties.findIndex(p => p.id === C.tir.p), nx = C.parties[i + 1]; if (!nx) { toast('C\'était la dernière partie.'); return true; } if (!confirm(`Passer à « ${nx.nom} » ? La grille est vidée.`)) return true;
+    const T = { p: nx.id, ph: 'q', nums: [], hist: Object.assign({}, C.tir.hist, { [C.tir.p]: C.tir.nums || [] }) }; LT.chk = ''; LT.chkTxt = ''; await ltSet(e, { tir: T }, '⏭️ ' + nx.nom); return true; }
+  if (a === 'ltchk') { LT.chk = ((document.getElementById('lt-cn') || {}).value || '').trim(); LT.chkTxt = ''; reRender(); const c = document.getElementById('lt-chk'); if (c) c.scrollIntoView({ block: 'nearest' }); return true; }
+  if (a === 'ltchkt') { LT.chkTxt = ((document.getElementById('lt-ct') || {}).value || '').trim().slice(0, 300); LT.chk = ''; reRender(); return true; }
+  if (a === 'ltwin') { const p = C.parties.find(x => x.id === C.tir.p) || C.parties[0], qui = ((document.getElementById('lt-gw') || {}).value || '').trim().slice(0, 60), ph = C.tir.ph;
+    const g = { id: 'g' + uid(), p: p.id, ph, lot: p['l' + ph] || '', qui, ref: t.dataset.ref || '', at: Date.now() }, T = Object.assign({}, C.tir, { ph: ph === 'q' ? 'dq' : ph === 'dq' ? 'cp' : 'cp' });
+    LT.chk = ''; LT.chkTxt = ''; LT.who = ''; await ltSet(e, { gag: C.gag.concat([g]), tir: T }, `🏆 ${LT_PH[ph]} : ${qui || 'gagnant enregistré'}${ph === 'cp' ? ' · partie terminée, passe à la suivante' : ' · on continue en ' + LT_PH[T.ph]}`); return true; }
+  if (a === 'lttdraw') { const S = ltSold(C), won = new Set(C.gag.map(g => String(g.ref))), pool = [...S.keys()].filter(n => !won.has(String(n))), next = C.lots.slice().sort((x, z) => (x.ord || 0) - (z.ord || 0)).find(l => !C.gag.some(g => g.lot === l.id));
+    if (!pool.length || !next) return true; const r = new Uint32Array(1); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(r) : (r[0] = Math.floor(Math.random() * 4294967295)); const n = pool[r[0] % pool.length];
+    const resId = Object.keys(C.nums || {}).find(id => (C.nums[id] || []).includes(n)), res = resId ? CTX.get('clubloto', resId) : null;
+    await ltSet(e, { gag: C.gag.concat([{ id: 'g' + uid(), lot: next.id, ref: String(n), qui: res ? res.nom : S.get(n), at: Date.now() }]) }, `🎉 Ticket n° ${n} gagne : ${next.nom}`); if (res && res.uid) notifyTo(res.uid, `🎉 Ton ticket n° ${n} gagne « ${next.nom} » à la tombola « ${e.titre} » !`, e.id); return true; }
+  if (a === 'ltgundo') { await ltSet(e, { gag: C.gag.slice(0, -1) }, '↶ Dernier tirage retiré.'); return true; }
+  if (a === 'ltpubg') { const on = !C.pubG; await ltSet(e, { pubG: on }, on ? '📣 Gagnants publiés.' : 'Gagnants masqués.'); if (on && CTX.postMur) { try { await CTX.postMur(ltGagText(e, C), e.eqs || []); } catch(er){} } else if (on) copy(ltGagText(e, C), '📋 Liste copiée (à coller dans Messages).'); return true; }
+  if (a === 'ltgcopy') { copy(ltGagText(e, C), '📋 Liste des gagnants copiée.'); return true; }
+  if (a === 'ltbv') { const L = C.buvA.map(x => { if (x.id !== t.dataset.id) return x; const d = +t.dataset.d || 1, v = Math.max(0, (+x.v || 0) + d); if (d > 0 && x.stock && v > +x.stock) { toast('Plus de stock.'); return x; } return Object.assign({}, x, { v }); }); await ltSet(e, { buvA: L }); return true; }
+  if (a === 'ltbvadd') { const g = id => ((document.getElementById(id) || {}).value || '').trim(), nom = g('lt-bn').slice(0, 40), prix = Math.round(parseFloat(g('lt-bp').replace(',', '.')) * 100) / 100; if (!nom || !(prix >= 0)) { toast('Article et prix.'); return true; } await ltSet(e, { buvA: C.buvA.concat([{ id: 'b' + uid(), nom, prix, stock: parseInt(g('lt-bs'), 10) || 0, v: 0 }]) }); return true; }
+  if (a === 'ltbvdel') { await ltSet(e, { buvA: C.buvA.filter(x => x.id !== t.dataset.id) }); return true; }
+  if (a === 'ltdepadd') { const lib = ((document.getElementById('lt-dl') || {}).value || '').trim().slice(0, 80), mt = Math.round(parseFloat(String((document.getElementById('lt-dm') || {}).value || '').replace(',', '.')) * 100) / 100; if (!lib || !(mt > 0)) { toast('Libellé et montant.'); return true; } await ltSet(e, { dep: C.dep.concat([{ id: 'd' + uid(), lib, mt }]) }); return true; }
+  if (a === 'ltdepdel') { await ltSet(e, { dep: C.dep.filter(x => x.id !== t.dataset.id) }); return true; }
+  if (a === 'ltcompta') { const M = ltMoney(e, C), L = [{ id: 'lo-jeu', lib: (C.mode === 'tombola' ? 'Tombola : tickets vendus' : 'Loto : cartons vendus'), mt: M.jeu }].concat(C.buv ? [{ id: 'lo-buv', lib: 'Buvette', mt: M.buv }] : [], M.lotsAch ? [{ id: 'lo-lots', lib: 'Lots achetés', mt: -M.lotsAch }] : [], C.dep.map(x => ({ id: 'lo-' + x.id, lib: x.lib, mt: -x.mt })));
+    const d = Object.assign({}, e, { bilan: Object.assign({}, e.bilan || {}, { lignes: ((e.bilan || {}).lignes || []).filter(l => !String(l.id).startsWith('lo-')).concat(L) }) }); delete d.id; await save('clubev/' + e.id, d, '💶 Envoyé : à valider dans Comptabilité → 🔄 À intégrer.'); scrollTo(0, y); return true; }
+  if (a === 'ltprint') { ltPrintCards(e, C); return true; }
+  if (a === 'ltqr') { const url = pubBase() + '#lres=' + e.id, cv = typeof pQR === 'function' ? pQR(url, 480) : null, w = window.open('', '_blank'); if (!w) { toast('Autorise les fenêtres pour imprimer.'); return true; }
+    const big = C.lots.slice().sort((x, z) => (+z.val || 0) - (+x.val || 0)).slice(0, 6), tb = C.mode === 'tombola';
+    w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Affiche · ${esc(e.titre)}</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;text-align:center;color:#0a2a6e}h1{font-size:42px;margin:6mm 0 2mm}h2{font-size:22px;margin:0 0 6mm;color:#333}ul{list-style:none;padding:0;font-size:20px;line-height:1.6;margin:0 0 6mm}img{width:70mm;height:70mm}p{font-size:16px;color:#333}</style></head><body>
+      <h2>${esc(CTX.club.nom)}</h2><h1>${tb ? '🎫' : '🎟️'} ${esc(e.titre)}</h1><h2>${esc(fmtLong(e.date))}${e.heure ? ' · ' + esc(e.heure) : ''}${e.lieu ? ' · ' + esc(e.lieu) : ''}</h2>
+      ${big.length ? `<p><b>À gagner :</b></p><ul>${big.map(l => `<li>🎁 ${esc(l.nom)}</li>`).join('')}</ul>` : ''}
+      <p>${tb ? `Ticket ${eur2(+C.tPrix)} · carnet de ${C.tCar.n} : ${eur2(+C.tCar.p)}` : (C.prix || []).map(t => `${t.n} carton${t.n > 1 ? 's' : ''} : ${eur2(+t.p)}`).join(' · ')}</p>
+      ${cv ? `<img src="${cv.toDataURL()}" alt="QR code"><p>Réservez en scannant le QR code</p>` : `<p>${esc(url)}</p>`}${tb ? '' : '<p>Buvette et petite restauration sur place</p>'}<script>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close(); return true; }
+  return false; }
+function ltPrintCards(e, C){ const w = window.open('', '_blank'); if (!w) { toast('Autorise les fenêtres pour imprimer.'); return; } const N = Math.min(+C.nbCart || 0, 2000);
+  let h = ''; for (let n = 1; n <= N; n++) { const G = ltCard(e, n); h += `<div class="c"><div class="h"><b>${esc(CTX.club.nom)}</b><span>N° ${n}</span></div><table>${G.map(r => `<tr>${r.map(x => `<td class="${x ? '' : 'v'}">${x || ''}</td>`).join('')}</tr>`).join('')}</table></div>`; }
+  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Cartons · ${esc(e.titre)}</title><style>@page{size:A4;margin:8mm}body{font-family:Arial,sans-serif;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:5mm}.c{border:2px solid #0a2a6e;border-radius:3mm;padding:2mm;break-inside:avoid}.h{display:flex;justify-content:space-between;font-size:11px;color:#0a2a6e;margin-bottom:1mm}.h span{font-weight:700}table{width:100%;border-collapse:collapse}td{border:1px solid #0a2a6e;height:9mm;text-align:center;font-size:17px;font-weight:700}td.v{background:#dbe4f5}</style></head><body>${h}<script>setTimeout(()=>print(),500)<\/script></body></html>`); w.document.close(); }
+function ltPrintSponsors(e, C){ const w = window.open('', '_blank'); if (!w) { toast('Autorise les fenêtres pour imprimer.'); return; } const S = [...new Set(C.lots.map(l => l.don).filter(Boolean))];
+  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Merci · ${esc(e.titre)}</title><style>@page{size:A4;margin:16mm}body{font-family:Arial,sans-serif;text-align:center;color:#0a2a6e}h1{font-size:40px}p{font-size:26px;margin:5mm 0}</style></head><body><h1>🙏 Merci à nos partenaires</h1><h2>${esc(e.titre)} · ${esc(CTX.club.nom)}</h2>${S.map(s => `<p>${esc(s)}</p>`).join('')}<script>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close(); }
+
+/* ----- pages publiques (sans compte) : #lres=<ev>  et  #lsuivi=<ev>.<id> ----- */
+function viewLRes(e){ const C = ltCfg(e), bk = !CTX.pub && CTX.canCreate ? `<div class="row"><button type="button" class="btn sm ghost" data-a="ltpvback">‹ Retour (aperçu de la page publique)</button></div>` : '';
+  const big = C.lots.slice().sort((a, b) => (+b.val || 0) - (+a.val || 0)).slice(0, 5);
+  if (LT.ok) return bk + `<section class="card" style="text-align:center"><h2 style="margin:0">✅ Réservation envoyée</h2><p>${LT.ok.n} ${ltUnit(C, LT.ok.n)} · ${eur2(ltPx(C, LT.ok.n))} ${C.mode === 'tombola' ? 'à régler au club' : 'à régler à l\'entrée'}.</p>${LT.ok.link ? `<p class="small">Gardez ce lien pour retrouver votre réservation :<br><a href="${esc(LT.ok.link)}">${esc(LT.ok.link)}</a></p>` : ''}</section>`;
+  if (!C.pub) return bk + `<section class="card"><p>La réservation en ligne n'est pas ouverte.</p></section>`;
+  return bk + `<section class="hero"><span class="pill gold">${C.mode === 'tombola' ? '🎫' : '🎟️'} ${esc(CTX.club.nom)}</span><h2>${esc(e.titre)}</h2><div class="meta"><span>📅 ${esc(fmtLong(e.date))}</span>${e.heure ? `<span>🕘 ${esc(e.heure)}</span>` : ''}${e.lieu ? `<span>📍 ${esc(e.lieu)}</span>` : ''}</div></section>
+    ${big.length ? `<section class="card"><span class="eyebrow">🎁 À gagner</span>${big.map(l => `<p style="margin:2px 0">🎁 <b>${esc(l.nom)}</b>${l.don ? ` <small class="muted">offert par ${esc(l.don)}</small>` : ''}</p>`).join('')}</section>` : ''}
+    <section class="card"><p class="small" style="margin:0">${C.mode === 'tombola' ? `Ticket ${eur2(+C.tPrix)} · carnet de ${C.tCar.n} : ${eur2(+C.tCar.p)}. Vos numéros vous sont donnés au paiement.` : (C.prix || []).map(t => `${t.n} carton${t.n > 1 ? 's' : ''} : ${eur2(+t.p)}`).join(' · ') + '. Le loto se joue sur place ; la réservation garde vos cartons et vos places.'}</p></section>
+    ${ltForm(e, C, true)}${ltSponsors(C)}`; }
+function viewLSuivi(e, id){ const r = CTX.get('clubloto', id); if (!r) return `<section class="card"><p>Réservation introuvable.</p></section>`; const C = ltCfg(e);
+  return `<section class="hero"><span class="pill gold">🎟️ ${esc(CTX.club.nom)}</span><h2>${esc(e.titre)}</h2><div class="meta"><span>📅 ${esc(fmtLong(e.date))}</span>${e.heure ? `<span>🕘 ${esc(e.heure)}</span>` : ''}${e.lieu ? `<span>📍 ${esc(e.lieu)}</span>` : ''}</div></section>` + ltResCard(e, C, Object.assign({ id }, r), false).replace(/<button type="button" class="btn sm ghost keep" data-a="ltcancel"[^>]*>Annuler<\/button>/, '') + (C.pubG ? ltGagCard(e, C, false) : '') + ltSponsors(C); }
+async function ltPubClick(a, t, e){ if (!CTX.pub || !e) return false;
+  if (a === 'ltsave') { const C = ltCfg(e), f = LT.form, err = ltCheck(C, f); if (err) { toast(err); return true; } const id = sid16(), doc = { id, ev: e.id, src: 'public', nom: f.nom.trim(), tel: f.tel.trim(), email: f.email.trim(), n: f.n, pers: C.mode === 'loto' ? f.pers : 0 };
+    const r = CTX.lotoRes ? await CTX.lotoRes(e.id, doc) : null; if (!r) return true; LT.ok = { n: f.n, link: pubBase() + '#lsuivi=' + e.id + '.' + id }; LT.form = null; render(); scrollTo(0, 0); return true; }
+  return false; }
+/* =====================================================================
    🙋 Participation (evts-25) — soirées, repas, fêtes, tournois…
    Onglet à cocher dans l'événement, comme 🛒 Vente.
    Réglages de l'organisateur (dans l'événement, champ part) :
@@ -3605,6 +3959,10 @@ applyPalette();
     AP.innerHTML = '<p style="padding:40px;text-align:center">Chargement…</p>'; const ok = await CTX.loadStage(id, k === 'ssuivi' ? sid : ''); applyPalette();
     if (!ok) { AP.innerHTML = `<section class="card" style="margin:40px 16px;text-align:center"><h2>Stage introuvable</h2><p class="muted">Vérifiez le lien reçu, ou contactez le club.</p></section>`; return; }
     V.id = id; V.view = k; V.sid = sid; V.shopOnly = true; render(); return; }
+  if (CTX.pub && /^#l(res|suivi)=/.test(hs)) { const AP = document.getElementById('app'), k = hs.slice(1, hs.indexOf('=')), [id, rid] = hs.slice(hs.indexOf('=') + 1).split('.');
+    AP.innerHTML = '<p style="padding:40px;text-align:center">Chargement…</p>'; const ok = await CTX.loadLoto(id, k === 'lsuivi' ? rid : ''); applyPalette();
+    if (!ok) { AP.innerHTML = `<section class="card" style="margin:40px 16px;text-align:center"><h2>Loto introuvable</h2><p class="muted">Vérifiez le lien reçu, ou contactez le club.</p></section>`; return; }
+    V.id = id; V.view = k; V.sid = rid; V.shopOnly = true; render(); return; }
   if (CTX.pub && /^#t(ins|suivi|score)=/.test(hs)) { const AP = document.getElementById('app'), k = hs.slice(1, hs.indexOf('=')), [id, terr, code] = hs.slice(hs.indexOf('=') + 1).split('.');
     AP.innerHTML = '<p style="padding:40px;text-align:center">Chargement…</p>'; const ok = await CTX.loadTour(id); applyPalette();
     if (!ok) { AP.innerHTML = `<section class="card" style="margin:40px 16px;text-align:center"><h2>Tournoi introuvable</h2><p class="muted">Vérifiez le lien reçu, ou contactez le club.</p></section>`; return; }
