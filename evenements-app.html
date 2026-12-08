@@ -264,6 +264,7 @@ main p,.sheet p,.card>small{text-wrap:pretty}
 html,body{max-width:100%;overflow-x:hidden}main,.card,.sheet,section{max-width:100%;min-width:0}img,video,canvas,svg,iframe,table{max-width:100%}table{display:block;overflow-x:auto}pre{white-space:pre-wrap}main p,.card,.hero{overflow-wrap:anywhere}
 @media (max-width:400px){body{font-size:15px}.hero h2{font-size:1.35rem!important}.hero{padding:14px!important}.card{gap:8px}h2{font-size:1.15rem}.topbar h1,.top h1{font-size:1.05rem}}
 [hidden]{display:none!important}.hero>h2{text-align:center}.hero>.pill,.hero>.row:first-child{align-self:center;justify-content:center}
+.sheet>*{flex-shrink:0!important}.btn.fit1,button.fit1{min-height:fit-content}
 .fit1{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;padding-top:.18em;margin-top:-.18em;padding-bottom:.08em;margin-bottom:-.08em}
 </style>
 </head>
@@ -284,7 +285,7 @@ html,body{max-width:100%;overflow-x:hidden}main,.card,.sheet,section{max-width:1
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-38';
+const VERSION = 'evts-39';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
