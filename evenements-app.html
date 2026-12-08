@@ -3159,9 +3159,12 @@ async function stPubClick(a, t, e){ if (!CTX.pub || !e) return false;
 const LT = { sub: 'ven', form: null, ok: null, chk: '', chkTxt: '', who: '' };
 const LT_PH = { q: 'Quine', dq: 'Double quine', cp: 'Carton plein' };
 const ltMode = e => (e.loto && e.loto.mode) || (e.sub === 'tombola' ? 'tombola' : 'loto');
-const ltCfg = e => Object.assign({ mode: ltMode(e), cart: 'app', nbCart: 200, prix: [{ n: 1, p: 4 }, { n: 3, p: 10 }, { n: 6, p: 18 }], tPrix: 2, tCar: { n: 10, p: 15 }, tNb: 1000,
+const ltCfg0 = e => Object.assign({ mode: ltMode(e), cart: 'app', nbCart: 200, prix: [{ n: 1, p: 4 }, { n: 3, p: 10 }, { n: 6, p: 18 }], tPrix: 2, tCar: { n: 10, p: 15 }, tNb: 1000,
   parties: [], lots: [], carnets: [], caisse: { c: [] }, paid: {}, nums: {}, tir: { p: '', ph: 'q', nums: [], hist: {} }, gag: [], pubG: false, buv: false, buvA: [], dep: [], pub: true }, e.loto || {});
-const ltAll = e => CTX.list('clubloto').filter(x => x.ev === e.id && x.st !== 'annule').sort((a, b) => (a.at || 0) - (b.at || 0));
+/* ventes d'un carnet : document à part (clubloto/{ev}__k__{carnet}) pour que la famille puisse le tenir à jour elle-même */
+const ltKey = (e, k) => e.id + '__k__' + k.id;
+const ltCfg = e => { const C = ltCfg0(e); C.carnets = C.carnets.map(k => { const d = k.caisse ? null : CTX.get('clubloto', ltKey(e, k)); return d && d.vendu != null ? Object.assign({}, k, { vendu: +d.vendu }) : k; }); return C; };
+const ltAll = e => CTX.list('clubloto').filter(x => x.ev === e.id && x.kind !== 'car' && x.st !== 'annule').sort((a, b) => (a.at || 0) - (b.at || 0));
 const ltMine = e => ltAll(e).filter(x => x.uid && x.uid === CTX.me.uid);
 const ltUnit = (C, n) => C.mode === 'tombola' ? (n > 1 ? 'tickets' : 'ticket') : (n > 1 ? 'cartons' : 'carton');
 /* prix le plus bas pour n cartons (ou tickets) avec les tarifs dégressifs */
@@ -3392,7 +3395,7 @@ async function lotoClick(a, t, e){ if (!e) return false; const C = ltCfg(e), y =
   if (a === 'ltcancel') { const x = CTX.get('clubloto', t.dataset.id); if (!x || !(CTX.canEdit || x.uid === CTX.me.uid)) return true; if (!confirm('Annuler cette réservation ?')) return true;
     const d = Object.assign({}, x, { st: 'annule' }); delete d.id; await save('clubloto/' + x.id, d, 'Réservation annulée.'); if (C.nums[x.id]) { const nums = Object.assign({}, C.nums); delete nums[x.id]; await ltSet(e, { nums }); } scrollTo(0, y); return true; }
   if (a === 'ltvend') { const k = C.carnets.find(x => x.id === t.dataset.id); if (!k || !(CTX.canEdit || k.uid === CTX.me.uid)) return true; const max = +k.a - +k.de + 1, v = Math.max(0, Math.min(max, (+k.vendu || 0) + (+t.dataset.d)));
-    await ltSet(e, { carnets: C.carnets.map(x => x.id === k.id ? Object.assign({}, x, { vendu: v }) : x) }); return true; }
+    await save('clubloto/' + ltKey(e, k), { ev: e.id, uid: k.uid || '', kind: 'car', car: k.id, vendu: v, at: Date.now() }, ''); scrollTo(0, y); return true; }
   if (!CTX.canEdit) return false;
   if (a === 'ltsub') { LT.sub = t.dataset.k; LT.form = null; render(); const n = document.querySelector('.lt-sub'); if (n) n.scrollIntoView({ block: 'start' }); return true; }
   if (a === 'ltprev') { V.view = 'lres'; V.shopOnly = true; LT.form = null; LT.ok = null; render(); scrollTo(0, 0); return true; }
