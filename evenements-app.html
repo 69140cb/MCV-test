@@ -3163,7 +3163,7 @@ const ltCfg0 = e => Object.assign({ mode: ltMode(e), cart: 'app', nbCart: 200, p
   parties: [], lots: [], carnets: [], caisse: { c: [] }, paid: {}, nums: {}, tir: { p: '', ph: 'q', nums: [], hist: {} }, gag: [], pubG: false, buv: false, buvA: [], dep: [], pub: true }, e.loto || {});
 /* ventes d'un carnet : document à part (clubloto/{ev}__k__{carnet}) pour que la famille puisse le tenir à jour elle-même */
 const ltKey = (e, k) => e.id + '__k__' + k.id;
-const ltCfg = e => { const C = ltCfg0(e); C.carnets = C.carnets.map(k => { const d = k.caisse ? null : CTX.get('clubloto', ltKey(e, k)); return d && d.vendu != null ? Object.assign({}, k, { vendu: +d.vendu }) : k; }); return C; };
+const ltCfg = e => { const C = ltCfg0(e); C.carnets = C.carnets.map(k => { const d = k.caisse ? null : CTX.get('clubloto', ltKey(e, k)); return d && d.vendu != null && (d.uid || '') === (k.uid || '') ? Object.assign({}, k, { vendu: +d.vendu }) : k; }); return C; };
 const ltAll = e => CTX.list('clubloto').filter(x => x.ev === e.id && x.kind !== 'car' && x.st !== 'annule').sort((a, b) => (a.at || 0) - (b.at || 0));
 const ltMine = e => ltAll(e).filter(x => x.uid && x.uid === CTX.me.uid);
 const ltUnit = (C, n) => C.mode === 'tombola' ? (n > 1 ? 'tickets' : 'ticket') : (n > 1 ? 'cartons' : 'carton');
