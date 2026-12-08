@@ -263,7 +263,7 @@ main p,.sheet p,.card>small{text-wrap:pretty}
 .tabs button[aria-selected="true"],.tabs button.on{background:var(--navy,#0a2a6e)!important;color:#fff!important}
 html,body{max-width:100%;overflow-x:hidden}main,.card,.sheet,section{max-width:100%;min-width:0}img,video,canvas,svg,iframe,table{max-width:100%}table{display:block;overflow-x:auto}pre{white-space:pre-wrap}main p,.card,.hero{overflow-wrap:anywhere}
 @media (max-width:400px){body{font-size:15px}.hero h2{font-size:1.35rem!important}.hero{padding:14px!important}.card{gap:8px}h2{font-size:1.15rem}.topbar h1,.top h1{font-size:1.05rem}}
-[hidden]{display:none!important}.hero>h2{text-align:center}.hero>.pill,.hero>.row:first-child{align-self:center;justify-content:center}
+[hidden]{display:none!important}.rp-seg{display:flex;gap:6px;flex-wrap:wrap}.rp-seg label{flex:1 1 auto;min-width:0}.rp-seg input{position:absolute;opacity:0;pointer-events:none}.rp-seg span{display:block;text-align:center;border:1.5px solid var(--line);border-radius:999px;padding:7px 8px;font-weight:600;font-size:.86rem;background:#fff;white-space:nowrap}.rp-seg input:checked+span{background:var(--navy,#0a2a6e);color:#fff;border-color:transparent}.rp-eqs{display:flex;flex-wrap:wrap;gap:6px}.rp-eqs .pill{display:inline-flex;gap:4px;align-items:center;cursor:pointer}.rp-go{gap:6px}.rp-kpi{grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important}.rp-kpi em{display:block;font-style:normal;font-size:.7rem;color:var(--muted)}.rp-part{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;display:flex;flex-direction:column}.rp-am{display:flex;flex-direction:column}.rp-am div{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:6px 0;border-bottom:1px solid var(--line)}.rp-am small{grid-column:1/-1;color:var(--muted)}.rp-al{color:#b45309;font-weight:600}.hero>h2{text-align:center}.hero>.pill,.hero>.row:first-child{align-self:center;justify-content:center}
 .sheet>*{flex-shrink:0!important}.f-save{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom,0px));margin:4px -16px calc(-24px - env(safe-area-inset-bottom,0px));padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--bg) 75%,transparent);z-index:3}.f-save .btn{width:100%;min-height:48px!important;font-size:1rem}.btn.fit1,button.fit1{min-height:fit-content}
 .fit1{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;padding-top:.18em;margin-top:-.18em;padding-bottom:.08em;margin-bottom:-.08em}
 </style>
@@ -285,7 +285,7 @@ html,body{max-width:100%;overflow-x:hidden}main,.card,.sheet,section{max-width:1
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-39';
+const VERSION = 'evts-40';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -457,7 +457,7 @@ function makeAppCtx(B){
   const later = () => { clearTimeout(tmr); tmr = setTimeout(() => { if (Date.now() - lastW < 1500 && V.view === 'drive') return; if (V.pend && evGet(V.pend)) { V.id = V.pend; V.view = 'event'; V.tab = 'pres'; V.pend = null; } render(); }, 250); };
   const C = {
     club: B.club(), me: B.me(), isAdmin: B.isAdmin(), canCreate: B.canCreate(), canEdit: B.canCreate(), app: true,
-    members(){ return B.members(); },
+    members(){ return B.members(); }, teams(){ return B.teams ? B.teams() : []; }, salles(){ return B.salles ? B.salles() : []; },
     list(col){ const d = CACHE[col] || {}; return Object.keys(d).map(id => Object.assign({ id }, d[id])); },
     get(col, id){ const d = (CACHE[col] || {})[id]; return d ? Object.assign({ id }, d) : null; },
     async set(path, doc){ const [col, id] = path.split('/'); const d = JSON.parse(JSON.stringify(doc)); delete d.id; CACHE[col] = CACHE[col] || {}; CACHE[col][id] = d; lastW = Date.now(); await B.set(col, id, d); },
@@ -500,7 +500,7 @@ const V = { view:'home', id:null, tab:'pres', filter:'up', sheet:null, sheetArg:
 const evAll = () => CTX.list('clubev').map(e => Object.assign(migrate(e), { id:e.id })).filter(e => e.date);
 const evGet = id => { const e = CTX.get('clubev', id); return e ? Object.assign(migrate(e), { id }) : null; };
 const insOf = (ev, cr) => CTX.list('clubins').filter(x => x.ev === ev && !x.part && (cr == null || x.cr === cr));   /* evts-25 : les réponses « Participation » ne sont pas des créneaux */
-const visible = e => e.statut !== 'brouillon' || evCan(e);
+const visible = e => (e.statut !== 'brouillon' || evCan(e)) && audOk(e);   /* evts-40 : événement réservé à des équipes */
 const endDate = e => { const d = e.dateFin || e.date; if (!(e.kind === 'vente' && (e.tabs || []).includes('livraison'))) return d; try { const L = livSlots(e).map(x => x.d).sort(); return L.length && L[L.length - 1] > d ? L[L.length - 1] : d; } catch(er){ return d; } };
 /* evts-14 : vente = période de commande (du … à … au … à …) ; livraison = jours + heures ; départ des bénévoles */
 const isSale = e => e.kind === 'vente' && (e.tabs || []).includes('vente');
@@ -590,7 +590,7 @@ function evCard(e){
 function viewList(){
   const L = V.filter === 'past' ? evPast() : V.filter === 'draft' ? evDraft() : evUp();
   const segs = [['up','À venir'], ['past','Passés']].concat(CTX.canEdit ? [['draft','Brouillons · ' + evDraft().length]] : []);
-  return `${CTX.canCreate ? '<button type="button" class="btn pri" data-a="new">＋ Nouvel événement</button>' : ''}${CTX.isAdmin && !CTX.app ? '<button type="button" class="btn sm ghost" data-a="rights">⚙️ Qui peut créer des événements</button>' : ''}${CTX.isAdmin && CTX.app ? '<p class="small muted">Qui peut créer des événements : Réglages de l\'appli → 📅 Événements : qui peut créer.</p>' : ''}
+  return `${CTX.canCreate ? '<button type="button" class="btn pri" data-a="new">＋ Nouvel événement</button>' : ''}${CTX.isAdmin ? '<button type="button" class="btn sm ghost" data-a="lzopen">📍 Lieux du club</button>' : ''}${CTX.isAdmin && !CTX.app ? '<button type="button" class="btn sm ghost" data-a="rights">⚙️ Qui peut créer des événements</button>' : ''}${CTX.isAdmin && CTX.app ? '<p class="small muted">Qui peut créer des événements : Réglages de l\'appli → 📅 Événements : qui peut créer.</p>' : ''}
     <div class="seg">${segs.map(([k,l]) => `<button type="button" class="${V.filter === k ? 'on' : ''}" data-a="filter" data-f="${k}">${l}</button>`).join('')}</div>
     ${V.filter === 'draft' ? '<p class="muted small">Un brouillon n\'est visible que des responsables. Les membres ne sont prévenus qu\'à la publication.</p>' + (L.length ? (V.delDrafts ? `<div class="banner warn">⚠️ <span><b>Effacer ${L.length} brouillon${L.length > 1 ? 's' : ''} ?</b> Leurs inscriptions, commandes et tournées sont effacées aussi. Impossible de revenir en arrière.</span></div><div class="row" style="gap:6px"><button type="button" class="btn sm danger" data-a="drdelok">Oui, tout effacer</button><button type="button" class="btn sm ghost" data-a="drdelno">Annuler</button></div>` : `<button type="button" class="btn sm ghost" data-a="drdel">🗑️ Effacer les brouillons (${L.length})</button>`) : '') : ''}
     ${L.length ? L.map(evCard).join('') : `<div class="card" style="text-align:center"><p class="muted">${V.filter === 'past' ? 'Aucun événement passé.' : V.filter === 'draft' ? 'Aucun brouillon.' : 'Aucun événement à venir.'}</p></div>`}`;
@@ -622,8 +622,8 @@ function tabPres(e){
     ${isSale(e) ? `<dt>Vente</dt><dd>🛒 ${esc(saleTxt(e))}</dd>${livOn(e) ? `<dt>Livraison</dt><dd>🚚 ${esc(livTxt(e) || 'jours à préciser')}</dd>` : ''}` : `<dt>Date</dt><dd>${esc(fmtLong(e.date))}${e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtLong(e.dateFin)) : ''}</dd>
     <dt>Horaires</dt><dd>${e.heure ? esc(e.heure) + (e.fin ? ' → ' + esc(e.fin) : '') : '—'}</dd>`}
     ${e.tabs.includes('vente') && !isSale(e) ? (() => { const S = venteGet(e); return (periodTxt(S) ? `<dt>Commandes</dt><dd>${esc(periodTxt(S))}</dd>` : '') + (S.slots.length ? `<dt>Créneaux</dt><dd>${S.slots.map(x => esc(slotTxt(x)) + (x.liv && S.modes.liv ? ' 🚚' : '') + (x.ret && S.modes.ret ? ' 🏠' : '')).join('<br>')}</dd>` : ''); })() : ''}
-    ${isSale(e) && livOn(e) ? '' : `<dt>Lieu</dt><dd>${esc(e.lieu || '—')}</dd>`}</dl>
-    <div class="row">${e.lieu && !(isSale(e) && livOn(e)) ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${mapsQ(e.lieu)}">🗺️ Google Maps</a><a class="btn sm ghost" target="_blank" rel="noopener" href="https://waze.com/ul?q=${mapsQ(e.lieu)}&navigate=yes">🚗 Waze</a>` : ''}
+    ${isSale(e) && livOn(e) ? '' : `<dt>Lieu</dt><dd>${esc(e.lieu || '—')}${e.adresse ? `<br><small class="muted">${esc(e.adresse)}</small>` : ''}</dd>`}${e.eqs && e.eqs.length ? `<dt>Pour</dt><dd>${esc(audTxt(e))}</dd>` : ''}</dl>
+    <div class="row">${e.lieu && !(isSale(e) && livOn(e)) ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${mapsQ(e.adresse || e.lieu)}">🗺️ Google Maps</a><a class="btn sm ghost" target="_blank" rel="noopener" href="https://waze.com/ul?q=${mapsQ(e.adresse || e.lieu)}&navigate=yes">🚗 Waze</a>` : ''}
     <button type="button" class="btn sm ghost" data-a="ics" data-id="${e.id}">📅 Ajouter à mon agenda</button>
     <button type="button" class="btn sm ghost" data-a="share" data-id="${e.id}">📤 Partager</button></div></section>`;
   if (t) b += `<section class="card"><span class="eyebrow">Bénévoles</span><p>${n ? `<b>Il manque ${n} bénévole${n>1?'s':''}</b> sur ${t} places.` : `✅ Toutes les places sont prises (${t}).`}</p>
@@ -2163,7 +2163,7 @@ function renderSheet(){
     <span class="eyebrow" style="margin-top:4px">L'événement dure</span><small class="muted sale-help">Pour une vente : c'est la période de commande (la boutique ouvre au début et ferme à la fin).</small>
     <div class="grid2"><label class="f">Du<input type="date" name="date" required value="${esc(e.date)}"></label><label class="f">à<input type="time" name="heure" value="${esc(e.heure)}"></label></div>
     <div class="grid2"><label class="f">Au<input type="date" name="dateFin" value="${esc(e.dateFin || e.date)}"></label><label class="f">à<input type="time" name="fin" value="${esc(e.fin)}"></label></div>
-    <label class="f f-lieu">Lieu (facultatif)<input name="lieu" maxlength="80" value="${esc(e.lieu)}" placeholder="ex. Stade municipal"><small class="muted">À remplir si les gens viennent sur place (marché, retrait, loto…). Inutile pour une vente en ligne livrée.</small></label>
+    <div class="f-lieu">${lieuBlock(e)}</div>${audBlock(e)}
     <label class="f">Description<textarea name="desc" maxlength="600" placeholder="Ce que les familles doivent savoir">${esc(e.desc)}</textarea></label>
     <label class="f">Infos pratiques<textarea name="infos" maxlength="1000" placeholder="Horaires d'ouverture, parking, matériel à prévoir…">${esc(e.infos)}</textarea></label>
     <span class="eyebrow" style="margin-top:4px">Onglets à activer</span>
@@ -2201,7 +2201,7 @@ function fitAll(){ document.querySelectorAll('.btn, .tabs button, .eyebrow, .car
 { const _r = render; render = function(){ const v = _r.apply(this, arguments); requestAnimationFrame(() => { try { fitAll(); } catch(e){} }); return v; }; const _rs = renderSheet; renderSheet = function(){
     /* formulaire ouvert : on garde ce qui a été saisi si l'écran se redessine (données qui arrivent après l'ouverture) */
     const old = document.querySelector('#f-ev'), snap = old && V.sheet === 'form' && old.dataset.id === (V.sheetArg || '') ? [...old.elements].filter(x => x.name).map(x => [x.name, x.type === 'checkbox' || x.type === 'radio' ? x.checked : x.value, x.type]) : null, st = old ? old.scrollTop : 0;
-    const v = _rs.apply(this, arguments);
+    const v = _rs.apply(this, arguments); if (LZ.open) lieuxRender();
     const nw = document.querySelector('#f-ev');
     if (snap && nw && nw !== old) { snap.forEach(([n, val, ty]) => { const el = nw.elements[n]; if (!el || el.length > 1 && !el.tagName) return; if (ty === 'checkbox' || ty === 'radio') el.checked = val; else if (ty !== 'file') el.value = val; });
       const k = nw.elements.kind ? nw.elements.kind.value : '', hid = KIND_HIDE_TABS[k] || [];
@@ -2245,6 +2245,8 @@ document.addEventListener('click', async ev => {
   if (a.startsWith('nv') && await navClick(a, t, e)) return;
   if (a.startsWith('trk') && await trackClick(a, t, e)) return;
   if (a.startsWith('pa') && await partClick(a, t, e)) return;
+  if (a.startsWith('rp') && await repClick(a, t, e)) return;
+  if (a.startsWith('lz') && await lieuxClick(a, t, ev)) return;
   if (a.startsWith('to') && await tourClick(a, t, e)) return;
   if (a === 'appclose' && BRIDGE){ BRIDGE.close(); return; }
   if (a === 'rights' && CTX.isAdmin){ V.sheet = 'rights'; renderSheet(); return; }
@@ -2330,12 +2332,17 @@ document.addEventListener('submit', async ev => {
     const coresp = (CTX.members ? CTX.members() : []).map(m => m.uid).filter(u => fd.get('co_' + u) && u !== resp);
     const doc = migrate(Object.assign({}, old || {}, {
       titre: g('titre').slice(0,80), kind: g('kind') || 'autre', date: g('date'), dateFin: g('dateFin') > g('date') ? g('dateFin') : '',
-      heure: g('heure'), fin: g('fin'), lieu: g('lieu').slice(0,80), desc: g('desc').slice(0,600), infos: g('infos').slice(0,1000),
+      heure: g('heure'), fin: g('fin'), lieu: g('lieu').slice(0,80), adresse: g('adresse').slice(0,140), lieuType: ['club','resto','autre'].includes(g('lieuType')) ? g('lieuType') : '', eqs: audFromForm(fd), desc: g('desc').slice(0,600), infos: g('infos').slice(0,1000),
       tabs: OPT_TABS.map(o => o[0]).filter(k => fd.get('tab_' + k) && !(KIND_HIDE_TABS[fd.get('kind')] || []).includes(k)), depart: { lieu: g('depLieu').slice(0,80), heure: g('depHeure') }, unite: g('unite').slice(0,20),
       statut: g('statut') === 'publie' ? 'publie' : 'brouillon',
       by: (old && old.by) || CTX.me.uid, byName: (old && old.byName) || CTX.me.nom, at: (old && old.at) || Date.now(), resp, coresp
     }));
     delete doc.id; if (!doc.date || !doc.titre) return;
+    if (!old && doc.kind === 'repas') {   /* evts-40 : repas pré-rempli (apéritif, date limite 3 jours avant, bénévoles) */
+      const lim = (() => { const d = pd(doc.date); d.setDate(d.getDate() - 3); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); })();
+      doc.part = Object.assign({ repas: true, apero: true, prixA: 0, prixE: 0, limite: lim, gratuit: true, paid: {} }, doc.part || {});
+      if (!doc.tabs.includes('part')) doc.tabs.push('part');
+      if (!doc.creneaux.length) doc.creneaux = [['install', 'Installation de la salle', 2, doc.heure], ['autre', 'Cuisine / service', 3, doc.heure], ['install', 'Rangement', 3, doc.fin]].map(([poste, lib, besoin, de]) => Object.assign({ id: uid(), poste, lib, de: de || '', a: '', besoin }, de ? {} : { tp1: 1, tp2: 2 })); }
     if (!doc.dateFin) doc.dateFin = '';
     if ((doc.dateFin || doc.date) + (doc.fin || '23:59') < doc.date + (doc.heure || '00:00')) { toast('La fin est avant le début : vérifie les dates et les heures.'); return; }
     const livR = { du: g('livDu'), au: g('livAu') || g('livDu'), de: g('livDe'), a: g('livA') };
@@ -2355,7 +2362,7 @@ document.addEventListener('submit', async ev => {
     V.sheet = null; V.view = 'event'; V.id = id; V.tab = old ? V.tab : 'benev';
     if (resp !== CTX.me.uid && (!old || (old.resp || old.by) !== resp)) await notifyTo(resp, `👤 Tu es responsable de l'événement « ${doc.titre} » (${fmtShort(doc.date)}).`, id);
     for (const u of coresp) if (u !== CTX.me.uid && !(old && (old.coresp || []).includes(u))) await notifyTo(u, `👥 Tu es co-responsable de l'événement « ${doc.titre} ».`, id);
-    if (doc.statut === 'publie' && !wasPub) CTX.notify(`🎉 Nouvel événement du club : ${doc.titre} le ${fmtShort(doc.date)}.`);
+    if (doc.statut === 'publie' && !wasPub) { if (doc.eqs && doc.eqs.length) audMembers(doc).forEach(m => { if (m.uid !== CTX.me.uid) notifyTo(m.uid, `🎉 ${doc.titre} le ${fmtShort(doc.date)} : réponds dans Événements.`, id); }); else CTX.notify(`🎉 Nouvel événement du club : ${doc.titre} le ${fmtShort(doc.date)}.`); }
     render(); toast(old ? 'Événement modifié.' : doc.statut === 'publie' ? '🎉 Événement publié : ajoute les créneaux de bénévoles.' : '📝 Brouillon créé : ajoute les créneaux, puis publie.');
     return;
   }
@@ -2396,6 +2403,167 @@ function applyPalette(){ const P = clubPalette(); let p = P.p, a = P.s;
   CTX.club.c1 = p; CTX.club.c2 = a; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = p; }
 
 /* =====================================================================
+   🍽️ Repas (evts-40) — repas / soirée du club ou d'une équipe
+   Dans l'onglet 🙋 Participation quand l'événement est un « Repas / soirée » (part.repas).
+   Réglages de l'organisateur (part) : apero (bool), prixA / prixE (€ adulte / enfant, 0 = gratuit), limite (date), paid { uid: true }
+   Réponse d'une famille : clubins/{ev}__p__{uid} = { ev, part:true, uid, nom, rep, ap:{a,e}, re:{a,e}, am:[{t,q}], allerg, note, n, at }
+   Lieux du club : clubcfg/lieux = { L:[{ id, nom, type:'club'|'resto', adr }] } (géré par l'admin) + salles de l'appli + lieux déjà utilisés.
+   Qui voit : e.eqs = [équipes] → seules ces équipes voient et répondent ; le reste du club voit la date réservée dans l'agenda de l'appli.
+   ===================================================================== */
+const RP = { form: null };
+const LIEU_T = [['club', '🏠', 'Au club'], ['resto', '🍽️', 'Au restaurant'], ['autre', '📍', 'Ailleurs']];
+function lieuxAll(){ const out = [], seen = new Set(), add = (x) => { const k = (x.nom || '').trim().toLowerCase(); if (!k || seen.has(k)) return; seen.add(k); out.push(x); };
+  ((CTX.get('clubcfg', 'lieux') || {}).L || []).forEach(x => add(Object.assign({ src: 'cfg' }, x)));
+  (CTX.salles ? CTX.salles() : []).forEach(n => add({ id: 's-' + n, nom: n, type: 'club', adr: '', src: 'app' }));
+  evAll().filter(e => e.lieu).sort((a, b) => (b.at || 0) - (a.at || 0)).forEach(e => add({ id: 'e-' + e.id, nom: e.lieu, type: e.lieuType || 'autre', adr: e.adresse || '', src: 'ev' }));
+  return out; }
+const lieuFind = n => lieuxAll().find(x => x.nom.trim().toLowerCase() === String(n || '').trim().toLowerCase());
+const mapsBtns = (q, cls) => q ? `<div class="row rp-go ${cls || ''}"><a class="btn sm ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${mapsQ(q)}">🗺️ Google Maps</a><a class="btn sm ghost" target="_blank" rel="noopener" href="https://waze.com/ul?q=${mapsQ(q)}&navigate=yes">🚗 Waze</a></div>` : '';
+
+/* ----- formulaire : lieu + adresse + « y aller » ----- */
+function lieuBlock(e){ const t = e.lieuType || (e.kind === 'repas' ? 'club' : 'autre'), L = lieuxAll();
+  const opts = k => L.filter(x => (x.type || 'autre') === k);
+  return `<div class="card rp-lieu" style="padding:10px 12px;gap:8px"><span class="eyebrow">📍 Lieu</span>
+    <div class="rp-seg" role="radiogroup">${LIEU_T.map(([k, ic, l]) => `<label><input type="radio" name="lieuType" value="${k}" ${t === k ? 'checked' : ''} data-a="lieut"><span>${ic} ${l}</span></label>`).join('')}</div>
+    ${LIEU_T.map(([k]) => { const O = opts(k); return O.length ? `<select class="rp-pick" data-t="${k}" data-a="lieupick" ${t === k ? '' : 'hidden'} aria-label="Choisir un lieu"><option value="">— ${k === 'club' ? 'Choisir une salle' : k === 'resto' ? 'Choisir un restaurant' : 'Lieux déjà utilisés'} —</option>${O.map(x => `<option value="${esc(x.nom)}" data-adr="${esc(x.adr || '')}" ${x.nom === e.lieu ? 'selected' : ''}>${esc(x.nom)}</option>`).join('')}<option value="__new">＋ Nouveau lieu</option></select>` : ''; }).join('')}
+    <label class="f">Nom du lieu<input name="lieu" maxlength="80" value="${esc(e.lieu)}" placeholder="ex. Salle des Ronzières, Restaurant Le Saint-Martin" list="rp-lieux"></label>
+    <datalist id="rp-lieux">${L.map(x => `<option value="${esc(x.nom)}">`).join('')}</datalist>
+    <label class="f">Adresse<input name="adresse" maxlength="140" value="${esc(e.adresse || '')}" placeholder="ex. 12 rue des Ronzières, 69380 Chazay-d'Azergues" autocomplete="street-address"><small class="muted">Remplie toute seule pour un lieu déjà enregistré.${CTX.isAdmin ? ' Les lieux se règlent dans <b>📍 Lieux du club</b> (liste des événements).' : ''}</small></label>
+    <div id="rp-go-prev">${mapsBtns(e.adresse || e.lieu)}</div></div>`; }
+function lieuInput(t){ const f = t.form; if (!f || f.id !== 'f-ev') return false;
+  if (t.name === 'lieuType') { f.querySelectorAll('.rp-pick').forEach(s => { s.hidden = s.dataset.t !== t.value; }); return true; }
+  if (t.dataset.a === 'lieupick') { if (t.value === '__new') { f.elements.lieu.value = ''; f.elements.adresse.value = ''; f.elements.lieu.focus(); t.value = ''; } else if (t.value) { const o = t.selectedOptions[0]; f.elements.lieu.value = t.value; f.elements.adresse.value = o.dataset.adr || ''; } }
+  if (t.name === 'lieu') { const x = lieuFind(t.value); if (x && x.adr && !f.elements.adresse.value) f.elements.adresse.value = x.adr; }
+  const p = document.getElementById('rp-go-prev'); if (p) p.innerHTML = mapsBtns((f.elements.adresse.value || f.elements.lieu.value).trim()); return true; }
+document.addEventListener('change', ev => { if (ev.target.closest && ev.target.closest('.rp-lieu')) lieuInput(ev.target); });
+document.addEventListener('input', ev => { const t = ev.target; if (t.form && t.form.id === 'f-ev' && (t.name === 'lieu' || t.name === 'adresse')) lieuInput(t); });
+
+/* ----- qui voit (équipes) ----- */
+const myEqs = () => (CTX.me && CTX.me.eqs) || [];
+const teamsAll = () => CTX.teams ? CTX.teams() : [];
+const teamNom = id => (teamsAll().find(t => t.id === id) || {}).nom || id;
+function audOk(e){ if (!e.eqs || !e.eqs.length || CTX.isAdmin || evCan(e)) return true; const M = myEqs(); return e.eqs.some(x => M.includes(x)); }
+function audMembers(e){ const M = CTX.members ? CTX.members() : []; if (!e.eqs || !e.eqs.length) return M; return M.filter(m => !m.eqs || m.eqs.some(x => e.eqs.includes(x)) || respsOf(e).includes(m.uid)); }
+const audTxt = e => e.eqs && e.eqs.length ? '👥 ' + e.eqs.map(teamNom).join(', ') : '🏟️ Tout le club';
+function audBlock(e){ const T = teamsAll(); if (!T.length) return ''; const isNew = !e.at, mine = myEqs().filter(id => T.some(t => t.id === id)), byRole = CTX.isAdmin || (typeof canCreateUid === 'function' && EV_ROLES.some(r => (memFn(CTX.me.uid) || '').includes(r)));
+  const sel = e.eqs ? e.eqs : (isNew && !byRole && mine.length && mine.length < T.length ? mine : []);
+  return `<div class="card" style="padding:10px 12px;gap:6px"><span class="eyebrow">👀 Qui voit et répond</span>
+    <div class="rp-seg"><label><input type="radio" name="aud" value="club" ${sel.length ? '' : 'checked'} data-a="aud"><span>🏟️ Tout le club</span></label><label><input type="radio" name="aud" value="eq" ${sel.length ? 'checked' : ''} data-a="aud"><span>👥 Une ou plusieurs équipes</span></label></div>
+    <div class="rp-eqs" ${sel.length ? '' : 'hidden'}>${T.map(t => `<label class="pill"><input type="checkbox" name="eq_${esc(t.id)}" ${sel.includes(t.id) ? 'checked' : ''}> ${esc(t.nom)}</label>`).join('')}</div>
+    <small class="muted">Équipes choisies : seuls leurs joueuses, parents et staff voient l'événement et répondent. Le reste du club voit seulement la date réservée dans l'agenda.</small></div>`; }
+document.addEventListener('change', ev => { const t = ev.target; if (t.name !== 'aud' || !t.form) return; const b = t.form.querySelector('.rp-eqs'); if (b) b.hidden = t.value !== 'eq'; });
+function audFromForm(fd){ if (fd.get('aud') !== 'eq') return []; return teamsAll().map(t => t.id).filter(id => fd.get('eq_' + id)); }
+
+/* ----- onglet Participation en mode Repas ----- */
+const rpCfg = e => { const P = partCfg(e); return Object.assign({ apero: true, prixA: 0, prixE: 0, limite: '', paid: {} }, P); };
+const rpClosed = (e, P) => !!P.limite && todayStr() > P.limite;
+const nz = v => Math.max(0, Math.min(30, parseInt(v, 10) || 0));
+function rpPrice(P, r){ if (P.gratuit || r.rep !== 'oui') return 0; const re = r.re || {}; return (re.a || 0) * (+P.prixA || 0) + (re.e || 0) * (+P.prixE || 0); }
+function rpNorm(t){ return String(t || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/s\b/g, '').replace(/\s+/g, ' '); }
+function rpStats(e, P){ const R = partAll(e), S = { ap: { a: 0, e: 0 }, re: { a: 0, e: 0 }, fam: 0, peut: 0, non: 0, eur: 0, paye: 0, am: {} };
+  R.forEach(r => { if (r.rep === 'non') { S.non++; return; } if (r.rep === 'peut') { S.peut++; return; } if (r.rep !== 'oui') return; S.fam++;
+    ['ap', 're'].forEach(k => { S[k].a += (r[k] || {}).a || 0; S[k].e += (r[k] || {}).e || 0; });
+    const px = rpPrice(P, r); S.eur += px; if (P.paid[r.uid]) S.paye += px;
+    (r.am || []).filter(l => l.t).forEach(l => { const k = rpNorm(l.t); const x = S.am[k] = S.am[k] || { t: l.t.trim(), q: 0, who: [] }; x.q += +l.q || 1; x.who.push(String(r.nom || '').split(' ')[0]); }); });
+  return S; }
+function tabRepas(e){ const P = rpCfg(e), S = rpStats(e, P), mine = partMine(e), closed = rpClosed(e, P);
+  if (CTX.canEdit && PA.edit) return rpEditor(e, P);
+  let b = `<section class="card"><span class="eyebrow">🍽️ Qui vient ?</span>
+    <div class="pa-kpi rp-kpi">${P.apero ? `<div><b>${S.ap.a + S.ap.e}</b><small>🥂 apéritif</small><em>${S.ap.a} ad. · ${S.ap.e} enf.</em></div>` : ''}<div><b>${S.re.a + S.re.e}</b><small>🍽️ repas</small><em>${S.re.a} ad. · ${S.re.e} enf.</em></div><div><b>${S.fam}</b><small>famille${S.fam > 1 ? 's' : ''}</small><em>${S.peut ? S.peut + ' peut-être' : '&nbsp;'}</em></div></div>
+    <p class="small muted" style="margin:8px 0 0">${esc(audTxt(e))}${P.limite ? ` · réponses ${closed ? 'closes depuis' : 'jusqu\'au'} ${esc(fmtShort(P.limite))}` : ''}${!P.gratuit && (+P.prixA || +P.prixE) ? ` · ${+P.prixA ? eur2(+P.prixA) + ' / adulte' : ''}${+P.prixA && +P.prixE ? ', ' : ''}${+P.prixE ? eur2(+P.prixE) + ' / enfant' : ''}` : ' · 🎁 gratuit'}</p>
+    ${CTX.canEdit ? `<div class="row" style="margin-top:10px"><button type="button" class="btn sm" data-a="paedit">⚙️ Réglages du repas</button><button type="button" class="btn sm ghost" data-a="rpprint">🖨️ Récapitulatif</button></div>${S.eur ? `<p class="small" style="margin:8px 0 0">💶 <b>${eur2(S.paye)}</b> payés sur <b>${eur2(S.eur)}</b></p>` : ''}` : ''}</section>`;
+  /* déjà prévu */
+  const AM = Object.values(S.am).sort((x, y) => y.q - x.q);
+  b += `<section class="card"><span class="eyebrow">🧺 Déjà prévu</span>${AM.length ? `<div class="rp-am">${AM.map(x => `<div><b>${esc(x.t)}</b><span>× ${x.q}</span><small>${esc([...new Set(x.who)].join(', '))}</small></div>`).join('')}</div>` : '<p class="muted small" style="margin:0">Personne n\'a encore indiqué ce qu\'il amène.</p>'}</section>`;
+  b += closed && !CTX.canEdit ? `<section class="card"><p style="margin:0">⏰ Les réponses sont closes depuis le ${esc(fmtShort(P.limite))}.${mine ? ' Ta réponse est enregistrée.' : ''}</p></section>` : rpForm(e, P, mine);
+  if (CTX.canEdit) { const R = partAll(e).sort((a, c) => ({ oui: 0, peut: 1, non: 2 }[a.rep] - { oui: 0, peut: 1, non: 2 }[c.rep]) || String(a.nom).localeCompare(c.nom)), sans = audMembers(e).filter(m => !R.some(r => r.uid === m.uid));
+    b += `<section class="card"><span class="eyebrow">Réponses (${R.length})</span>${R.length ? R.map(r => { const px = rpPrice(P, r), ap = r.ap || {}, re = r.re || {};
+      return `<div class="pa-li"><span class="pa-rep ${r.rep}">${{ oui: '✅', peut: '🤔', non: '❌' }[r.rep] || ''}</span><div style="flex:1;min-width:0"><b>${esc(r.nom)}</b>${r.rep === 'oui' ? `<br><small>${P.apero ? `🥂 ${ap.a || 0} ad. ${ap.e || 0} enf. · ` : ''}🍽️ ${re.a || 0} ad. ${re.e || 0} enf.</small>` : ''}${(r.am || []).length ? `<br><small class="muted">🧺 ${esc(r.am.map(l => l.t + ' × ' + (l.q || 1)).join(', '))}</small>` : ''}${r.allerg ? `<br><small class="rp-al">⚠️ ${esc(r.allerg)}</small>` : ''}${r.note ? `<br><small>📝 ${esc(r.note)}</small>` : ''}</div>
+        ${px ? `<button type="button" class="pill ${P.paid[r.uid] ? 'ok' : ''}" data-a="rppaid" data-u="${esc(r.uid)}" aria-pressed="${!!P.paid[r.uid]}">${P.paid[r.uid] ? '✓ payé' : eur2(px)}</button>` : ''}</div>`; }).join('') : '<p class="muted">Pas encore de réponse.</p>'}
+      ${sans.length ? `<p class="small muted" style="margin-top:8px">Sans réponse (${sans.length}) : ${sans.map(m => esc(m.nom)).join(', ')}</p><button type="button" class="btn sm ghost" data-a="parelance">🔔 Relancer ceux qui n'ont pas répondu</button>` : ''}</section>`; }
+  b += partChat(e);
+  return b; }
+function rpForm(e, P, mine){
+  const r = RP.form && RP.form.ev === e.id && RP.form._u === CTX.me.uid ? RP.form : Object.assign({ _u: CTX.me.uid, ev: e.id, rep: '', ap: { a: 1, e: 0 }, re: { a: 1, e: 0 }, am: [{ t: '', q: 1 }], allerg: '', note: '' }, JSON.parse(JSON.stringify(mine || {})), { _u: CTX.me.uid, ev: e.id });
+  if (!r.am || !r.am.length) r.am = [{ t: '', q: 1 }]; r.ap = r.ap || { a: 0, e: 0 }; r.re = r.re || { a: 0, e: 0 }; RP.form = r;
+  const step = (k, w, lab) => `<div class="pa-row"><span>${lab}</span><span class="pa-step"><button type="button" data-a="rpn" data-k="${k}" data-w="${w}" data-d="-1" ${(r[k][w] || 0) <= 0 ? 'disabled' : ''}>−</button><b>${r[k][w] || 0}</b><button type="button" data-a="rpn" data-k="${k}" data-w="${w}" data-d="1">+</button></span></div>`;
+  let b = `<section class="card" id="rp-form"><span class="eyebrow">${mine ? 'Ma réponse · modifiable' : 'Je réponds'}</span>
+    <p class="small" style="margin:0 0 6px">👤 <b>${esc(CTX.me.nom)}</b></p>
+    <div class="pa-seg">${[['oui', '✅ Je viens'], ['peut', '🤔 Peut-être'], ['non', '❌ Je ne viens pas']].map(([k, l]) => `<button type="button" class="${r.rep === k ? 'on' : ''}" data-a="rprep" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if (r.rep === 'oui' || r.rep === 'peut') {
+    if (P.apero) b += `<div class="rp-part"><b>🥂 Apéritif</b>${step('ap', 'a', 'Adultes')}${step('ap', 'e', 'Enfants')}</div>`;
+    b += `<div class="rp-part"><b>🍽️ Repas</b>${step('re', 'a', 'Adultes')}${step('re', 'e', 'Enfants')}</div>
+      <div class="rp-part"><b>🧺 J'amène</b><small class="muted">Ex. « Saumon » 1, « Chips » 3 paquets, « Rosé » 2 bouteilles. Regarde « Déjà prévu » pour éviter les doublons.</small>
+        ${r.am.map((l, i) => `<div class="pa-opt pa-lib"><input type="text" maxlength="50" placeholder="Ce que j'amène" data-rpch="amt" data-i="${i}" value="${esc(l.t)}"><input type="number" min="1" max="99" inputmode="numeric" class="pa-qte" data-rpch="amq" data-i="${i}" value="${l.q || 1}" aria-label="Quantité">${r.am.length > 1 ? `<button type="button" class="pa-del" data-a="rpamdel" data-i="${i}" aria-label="Retirer">×</button>` : ''}</div>`).join('')}
+        <button type="button" class="btn sm ghost" data-a="rpamadd">＋ Ajouter une ligne</button></div>
+      <label class="lbl" style="margin-top:8px">Allergies / régimes <small class="muted">(visible seulement par l'organisateur dans l'appli)</small></label><input type="text" maxlength="120" data-rpch="allerg" value="${esc(r.allerg || '')}" placeholder="ex. sans porc, végétarien, allergie aux arachides">`;
+    const px = rpPrice(P, Object.assign({}, r, { rep: 'oui' })); if (px) b += `<p class="pa-tot">Total à régler : <b id="rp-px">${eur2(px)}</b> <small class="muted">(sur place ou par virement)</small></p>`; }
+  if (r.rep) b += `<label class="lbl" style="margin-top:8px">Remarque <small class="muted">(arrivée tardive…)</small></label><textarea rows="2" maxlength="200" data-rpch="note">${esc(r.note || '')}</textarea>
+    <button type="button" class="btn pri" style="margin-top:10px;width:100%" data-a="rpsave">${mine ? 'Mettre à jour ma réponse' : 'Envoyer ma réponse'}</button>`;
+  return b + '</section>'; }
+function rpEditor(e, P){ const D = PA.draft || (PA.draft = JSON.parse(JSON.stringify(P)));
+  return `<section class="card"><span class="eyebrow">⚙️ Réglages du repas</span>
+    <label class="pa-opt"><input type="checkbox" data-rpch="dap" ${D.apero ? 'checked' : ''}><span>🥂 Il y a un <b>apéritif</b> <small class="muted">(compté à part : des parents peuvent venir seulement à l'apéritif)</small></span></label>
+    <label class="pa-opt"><input type="checkbox" data-pach="dgrat" ${D.gratuit ? 'checked' : ''}><span>🎁 <b>Repas gratuit</b> <small class="muted">(aucun prix ni total)</small></span></label>
+    ${D.gratuit ? '' : `<div class="grid2"><label class="f">Prix adulte (€)<input type="number" min="0" step="0.5" inputmode="decimal" data-rpch="dpa" value="${+D.prixA || ''}" placeholder="0"></label><label class="f">Prix enfant (€)<input type="number" min="0" step="0.5" inputmode="decimal" data-rpch="dpe" value="${+D.prixE || ''}" placeholder="0"></label></div><small class="muted">Payé sur place ou par virement ; tu coches « payé » dans la liste des réponses.</small>`}
+    <label class="f" style="margin-top:8px">Date limite de réponse<input type="date" data-rpch="dlim" value="${esc(D.limite || '')}"><small class="muted">Après cette date, les familles ne peuvent plus répondre ni modifier. Vide = pas de limite.</small></label>
+    <div class="row" style="margin-top:10px"><button type="button" class="btn pri" data-a="rpcfg">Enregistrer</button><button type="button" class="btn ghost" data-a="paedcancel">Annuler</button></div></section>`; }
+document.addEventListener('input', ev => { const t = ev.target.closest && ev.target.closest('[data-rpch]'); if (t) rpInput(t); });
+document.addEventListener('change', ev => { const t = ev.target.closest && ev.target.closest('[data-rpch]'); if (t) rpInput(t, true); });
+function rpInput(t, chg){ const k = t.dataset.rpch, r = RP.form, D = PA.draft, e = V.id ? evGet(V.id) : null; if (!e) return;
+  if (r) { if (k === 'amt') r.am[+t.dataset.i].t = t.value.slice(0, 50); if (k === 'amq') r.am[+t.dataset.i].q = Math.max(1, Math.min(99, parseInt(t.value, 10) || 1));
+    if (k === 'allerg') r.allerg = t.value.slice(0, 120); if (k === 'note') r.note = t.value.slice(0, 200); }
+  if (D) { if (k === 'dap') D.apero = t.checked; if (k === 'dpa') D.prixA = Math.max(0, parseFloat(String(t.value).replace(',', '.')) || 0); if (k === 'dpe') D.prixE = Math.max(0, parseFloat(String(t.value).replace(',', '.')) || 0); if (k === 'dlim') D.limite = t.value; } }
+async function repClick(a, t, e){ if (!e) return false; const P = rpCfg(e), r = RP.form, y = scrollY, stay = () => { render(); scrollTo(0, y); };
+  if (a === 'rprep') { r.rep = t.dataset.v; if (r.rep !== 'non' && !(r.re.a + r.re.e + r.ap.a + r.ap.e)) r.re.a = 1; stay(); return true; }
+  if (a === 'rpn') { const k = t.dataset.k, w = t.dataset.w; r[k][w] = nz((r[k][w] || 0) + +t.dataset.d); stay(); return true; }
+  if (a === 'rpamadd') { r.am = r.am.concat([{ t: '', q: 1 }]).slice(0, 12); stay(); return true; }
+  if (a === 'rpamdel') { r.am.splice(+t.dataset.i, 1); stay(); return true; }
+  if (a === 'rpsave') { if (!r.rep) { toast('Choisis : je viens, peut-être ou je ne viens pas.'); return true; }
+    if (rpClosed(e, P) && !CTX.canEdit) { toast('Les réponses sont closes.'); return true; }
+    const non = r.rep === 'non', ap = P.apero && !non ? { a: nz(r.ap.a), e: nz(r.ap.e) } : { a: 0, e: 0 }, re = non ? { a: 0, e: 0 } : { a: nz(r.re.a), e: nz(r.re.e) };
+    if (!non && !(ap.a + ap.e + re.a + re.e)) { toast('Indique combien vous serez (apéritif ou repas).'); return true; }
+    const doc = { ev: e.id, part: true, uid: CTX.me.uid, nom: CTX.me.nom, rep: r.rep, ap, re, am: non ? [] : r.am.filter(l => l.t && l.t.trim()).map(l => ({ t: l.t.trim(), q: l.q || 1 })), allerg: non ? '' : (r.allerg || '').trim(), note: r.note || '', n: Math.max(ap.a + ap.e, re.a + re.e), at: Date.now() };
+    RP.form = null; await save('clubins/' + partId(e, CTX.me.uid), doc, r.rep === 'oui' ? '✅ Réponse enregistrée : à bientôt !' : '👍 Réponse enregistrée.'); scrollTo(0, y); return true; }
+  if (!CTX.canEdit) return false;
+  if (a === 'rppaid') { const u = t.dataset.u, paid = Object.assign({}, P.paid); if (paid[u]) delete paid[u]; else paid[u] = true; const doc = Object.assign({}, e, { part: Object.assign({}, e.part || {}, { paid }) }); delete doc.id; await save('clubev/' + e.id, doc, paid[u] ? '💶 Noté payé.' : 'Paiement retiré.'); scrollTo(0, y); return true; }
+  if (a === 'rpcfg') { const D = PA.draft; const doc = Object.assign({}, e, { part: Object.assign({}, e.part || {}, { repas: true, apero: !!D.apero, gratuit: !!D.gratuit, prixA: D.gratuit ? 0 : +D.prixA || 0, prixE: D.gratuit ? 0 : +D.prixE || 0, limite: D.limite || '' }) }); delete doc.id;
+    PA.edit = false; PA.draft = null; await save('clubev/' + e.id, doc, '✅ Réglages du repas enregistrés.'); scrollTo(0, 0); return true; }
+  if (a === 'rpprint') { rpPrint(e, P); return true; }
+  return false; }
+function rpPrint(e, P){ const S = rpStats(e, P), R = partAll(e).filter(r => r.rep !== 'non').sort((a, c) => String(a.nom).localeCompare(c.nom)), w = window.open('', '_blank'); if (!w) { toast('Autorise les fenêtres pour imprimer.'); return; }
+  const td = v => `<td>${esc(String(v == null ? '' : v))}</td>`;
+  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Repas · ${esc(e.titre)}</title><style>body{font-family:Arial,sans-serif;font-size:12px;color:#1b2333;margin:14mm}h1{font-size:20px;margin:0}h2{font-size:14px;margin:16px 0 6px;border-bottom:2px solid #0a2a6e;color:#0a2a6e}table{width:100%;border-collapse:collapse}td,th{padding:4px 6px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}th{background:#f1f4f9}.k{display:flex;gap:10px;margin-top:8px}.k div{border:1px solid #dde;border-radius:8px;padding:6px 10px}.k b{display:block;font-size:16px}</style></head><body>
+    <h1>${esc(e.titre)}</h1><div>${esc(fmtLong(e.date))}${e.heure ? ' · ' + esc(e.heure) : ''}${e.lieu ? ' · ' + esc(e.lieu) : ''}${e.adresse ? ' (' + esc(e.adresse) + ')' : ''} · ${esc(audTxt(e))}</div>
+    <div class="k">${P.apero ? `<div>🥂 Apéritif<b>${S.ap.a} adultes · ${S.ap.e} enfants</b></div>` : ''}<div>🍽️ Repas<b>${S.re.a} adultes · ${S.re.e} enfants</b></div><div>Familles<b>${S.fam}${S.peut ? ' (+' + S.peut + ' peut-être)' : ''}</b></div>${S.eur ? `<div>Paiements<b>${eur2(S.paye)} / ${eur2(S.eur)}</b></div>` : ''}</div>
+    <h2>Qui vient</h2><table><tr><th>Nom</th><th>Réponse</th>${P.apero ? '<th>Apéro ad./enf.</th>' : ''}<th>Repas ad./enf.</th><th>J'amène</th><th>Allergies / régimes</th>${S.eur ? '<th>Montant</th><th>Payé</th>' : ''}</tr>
+    ${R.map(r => `<tr>${td(r.nom)}${td(r.rep === 'oui' ? 'Oui' : 'Peut-être')}${P.apero ? td(((r.ap || {}).a || 0) + ' / ' + ((r.ap || {}).e || 0)) : ''}${td(((r.re || {}).a || 0) + ' / ' + ((r.re || {}).e || 0))}${td((r.am || []).map(l => l.t + ' × ' + (l.q || 1)).join(', '))}${td(r.allerg || '')}${S.eur ? td(rpPrice(P, r) ? eur2(rpPrice(P, r)) : '') + td(P.paid[r.uid] ? '✓' : '') : ''}</tr>`).join('')}</table>
+    <h2>Déjà prévu</h2><table>${Object.values(S.am).sort((x, y) => y.q - x.q).map(x => `<tr>${td(x.t)}${td('× ' + x.q)}${td([...new Set(x.who)].join(', '))}</tr>`).join('') || '<tr><td>—</td></tr>'}</table>
+    <script>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close(); }
+
+/* ----- 📍 Lieux du club (admin) ----- */
+const LZ = { open: false, d: null };
+function lieuxSheet(){ const D = LZ.d || (LZ.d = JSON.parse(JSON.stringify((CTX.get('clubcfg', 'lieux') || {}).L || [])));
+  return `<div class="ov" data-a="lzclose"><div class="sheet"><div class="grab"></div><div class="sheet-h"><h3>📍 Lieux du club</h3><button type="button" class="x" style="font-size:1.4rem" data-a="lzclose" aria-label="Fermer">✕</button></div>
+    <p class="small muted" style="margin:0">Salles et restaurants proposés quand on crée un événement, avec leur adresse et les boutons pour y aller.${CTX.salles && CTX.salles().length ? ' Les salles de l\'appli (' + CTX.salles().map(esc).join(', ') + ') sont déjà proposées : ajoute-les ici pour leur donner une adresse.' : ''}</p>
+    ${D.map((x, i) => `<div class="card" style="padding:10px;gap:6px"><div class="rp-seg">${LIEU_T.slice(0, 2).map(([k, ic, l]) => `<label><input type="radio" name="lzt${i}" value="${k}" ${x.type === k ? 'checked' : ''} data-lz="type" data-i="${i}"><span>${ic} ${l}</span></label>`).join('')}</div>
+      <input maxlength="60" placeholder="Nom (ex. Salle des Ronzières)" data-lz="nom" data-i="${i}" value="${esc(x.nom)}"><input maxlength="140" placeholder="Adresse" data-lz="adr" data-i="${i}" value="${esc(x.adr || '')}">
+      <div class="row">${mapsBtns(x.adr || x.nom)}<button type="button" class="btn sm ghost" data-a="lzdel" data-i="${i}">🗑️</button></div></div>`).join('')}
+    <button type="button" class="btn" data-a="lzadd">＋ Ajouter un lieu</button>
+    <div class="f-save"><button type="button" class="btn pri" data-a="lzsave">Enregistrer les lieux</button></div></div></div>`; }
+document.addEventListener('input', ev => { const t = ev.target; if (!t.dataset || !t.dataset.lz || !LZ.d) return; const x = LZ.d[+t.dataset.i]; if (!x) return; if (t.dataset.lz === 'nom') x.nom = t.value.slice(0, 60); if (t.dataset.lz === 'adr') x.adr = t.value.slice(0, 140); if (t.dataset.lz === 'type' && t.checked) x.type = t.value; });
+document.addEventListener('change', ev => { const t = ev.target; if (t.dataset && t.dataset.lz === 'type' && LZ.d && t.checked) LZ.d[+t.dataset.i].type = t.value; });
+function lieuxRender(){ const root = document.getElementById('sheet-root'); if (!root) return; root.innerHTML = LZ.open ? lieuxSheet() : ''; }
+async function lieuxClick(a, t, ev){
+  if (a === 'lzopen' && CTX.isAdmin) { LZ.open = true; LZ.d = null; lieuxRender(); return true; }
+  if (!LZ.open) return false;
+  if (a === 'lzclose') { if (ev && ev.target !== t && t.classList.contains('ov')) return true; LZ.open = false; LZ.d = null; lieuxRender(); return true; }
+  if (a === 'lzadd') { LZ.d.push({ id: uid(), nom: '', type: 'club', adr: '' }); lieuxRender(); return true; }
+  if (a === 'lzdel') { LZ.d.splice(+t.dataset.i, 1); lieuxRender(); return true; }
+  if (a === 'lzsave') { const L = LZ.d.filter(x => x.nom.trim()).map(x => ({ id: x.id || uid(), nom: x.nom.trim(), type: x.type === 'resto' ? 'resto' : 'club', adr: (x.adr || '').trim() }));
+    await CTX.set('clubcfg/lieux', { L }); LZ.open = false; LZ.d = null; lieuxRender(); toast('📍 ' + L.length + ' lieu' + (L.length > 1 ? 'x' : '') + ' enregistré' + (L.length > 1 ? 's' : '') + '.'); render(); return true; }
+  return false; }
+/* =====================================================================
    🙋 Participation (evts-25) — soirées, repas, fêtes, tournois…
    Onglet à cocher dans l'événement, comme 🛒 Vente.
    Réglages de l'organisateur (dans l'événement, champ part) :
@@ -2425,6 +2593,7 @@ function partStats(e){ const P = partCfg(e), R = partAll(e), S = { oui: 0, peut:
 const formNom = (P, id) => !id || id === 'complete' ? 'Soirée complète' : ((P.formules.find(f => f.id === id) || {}).nom || '—');
 
 function tabPart(e){
+  if (partCfg(e).repas) return tabRepas(e);   /* evts-40 : repas (apéritif / repas, j'amène, prix) */
   const P = partCfg(e), S = partStats(e), mine = partMine(e);
   let b = '';
   if (CTX.canEdit && PA.edit) return b + partEditor(e, P);
@@ -2441,7 +2610,7 @@ function tabPart(e){
         ${(S.lib[q.id] || []).length ? `<p class="small muted" style="margin:6px 0 0">✍️ Autres : ${S.lib[q.id].map(l => esc(l.t) + ' × ' + l.q + (CTX.canEdit ? ' <small>(' + esc(l.nom) + ')</small>' : '')).join(' · ')}</p>` : ''}</div>`; }).join('')}</section>`;
   /* liste (organisateur) */
   if (CTX.canEdit) { const R = partAll(e).sort((a, c) => ({ oui: 0, peut: 1, non: 2 }[a.rep] - { oui: 0, peut: 1, non: 2 }[c.rep]) || String(a.nom).localeCompare(c.nom));
-    const sans = (CTX.members ? CTX.members() : []).filter(m => !R.some(r => r.uid === m.uid));
+    const sans = audMembers(e).filter(m => !R.some(r => r.uid === m.uid));
     b += `<section class="card"><span class="eyebrow">Réponses (${R.length})</span>${R.length ? R.map(r => `<div class="pa-li"><span class="pa-rep ${r.rep}">${{ oui: '✅', peut: '🤔', non: '❌' }[r.rep] || ''}</span><div><b>${esc(r.nom)}</b>${r.rep !== 'non' ? ` · ${+r.n || 1} pers.${P.partiel ? ' · ' + esc(formNom(P, r.formule)) : ''}${partPrice(e, r) ? ' · ' + eur2(partPrice(e, r)) : ''}` : ''}${partChoixTxt(P, r) ? `<br><small class="muted">${esc(partChoixTxt(P, r))}</small>` : ''}${r.note ? `<br><small>📝 ${esc(r.note)}</small>` : ''}</div></div>`).join('') : '<p class="muted">Pas encore de réponse.</p>'}
       ${sans.length ? `<p class="small muted" style="margin-top:8px">Sans réponse (${sans.length}) : ${sans.map(m => esc(m.nom)).join(', ')}</p><button type="button" class="btn sm ghost" data-a="parelance">🔔 Relancer ceux qui n'ont pas répondu</button>` : ''}</section>`; }
   b += partChat(e);
@@ -2542,7 +2711,7 @@ async function partClick(a, t, e){
       .concat(P.questions.map(q => { const c = (r.ch || {})[q.id] || {}; return q.opts.filter(o => c[o.id]).map(o => o.nom + ' x' + c[o.id]).concat(((r.lib || {})[q.id] || []).map(l => l.t + ' x' + (l.q || 1))).join(', '); }))
       .concat(P.gratuit ? [r.note || ''] : [String(partPrice(e, r)).replace('.', ','), r.note || ''])));
     await copy(rows.map(x => x.map(v => String(v == null ? '' : v).replace(/\t|\n/g, ' ')).join('\t')).join('\n'), '📋 Liste copiée : colle-la dans Excel.'); return true; }
-  if (a === 'parelance') { const R = partAll(e), sans = (CTX.members ? CTX.members() : []).filter(m => !R.some(r => r.uid === m.uid));
+  if (a === 'parelance') { const R = partAll(e), sans = audMembers(e).filter(m => !R.some(r => r.uid === m.uid));
     sans.forEach(m => { try { CTX.notifyTo && CTX.notifyTo(m.uid, '🙋 ' + (e.titre || 'Événement') + ' : viens-tu ? Réponds dans l\'appli (onglet Participation).'); } catch(er){} });
     toast('🔔 ' + sans.length + ' relance' + (sans.length > 1 ? 's' : '') + ' envoyée' + (sans.length > 1 ? 's' : '') + '.'); return true; }
   return false;
