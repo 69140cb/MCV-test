@@ -362,7 +362,7 @@ const KIND_HIDE_TABS = Object.fromEntries(Object.entries(KIND_HIDE_TABS0).map(([
 const KIND_DEF_TABS = { vente:['vente'], repas:['part'], fete:['part'], loto:['loto'], tournoi:['tour'], ag:['reu'], reunion:['reu'], stage:['stage'], solid:['part'], po:['part'], sortie:['part'], vide:[] };   /* evts-08 : 🚚 Livraison seulement si on la coche */
 /* evts-48 : notice en images du module, ouverte depuis l'événement (PDF hébergé avec l'appli) */
 const EV_NOTICE_BASE = 'https://69140cb.github.io/MCV-test/notices/';
-const EV_NOTICE = { vente: 'Notice-Vente-de-sapins.pdf' };
+const EV_NOTICE = { vente: 'Notice-Vente-de-sapins.pdf', tournoi: 'Notice-Tournoi.pdf', repas: 'Notice-Repas-et-soirees.pdf', ag: 'Notice-Reunion-et-AG.pdf', reunion: 'Notice-Reunion-et-AG.pdf', stage: 'Notice-Stage.pdf', loto: 'Notice-Loto-et-tombola.pdf', fete: 'Notice-Benevoles-et-participation.pdf', solid: 'Notice-Benevoles-et-participation.pdf', po: 'Notice-Benevoles-et-participation.pdf', sortie: 'Notice-Benevoles-et-participation.pdf', vide: 'Notice-Benevoles-et-participation.pdf', autre: 'Notice-Benevoles-et-participation.pdf' };
 const lbl = (L,k) => L.find(x => x[0] === k) || L[L.length - 1];
 
 /* ---------- outils ---------- */
