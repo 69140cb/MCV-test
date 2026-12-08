@@ -266,6 +266,9 @@ html,body{max-width:100%;overflow-x:hidden}main,.card,.sheet,section{max-width:1
 [hidden]{display:none!important}.rp-seg{display:flex;gap:6px;flex-wrap:wrap}.rp-seg label{flex:1 1 auto;min-width:0}.rp-seg input{position:absolute;opacity:0;pointer-events:none}.rp-seg span{display:block;text-align:center;border:1.5px solid var(--line);border-radius:999px;padding:7px 8px;font-weight:600;font-size:.86rem;background:#fff;white-space:nowrap}.rp-seg input:checked+span{background:var(--navy,#0a2a6e);color:#fff;border-color:transparent}.rp-eqs{display:flex;flex-wrap:wrap;gap:6px}.rp-eqs .pill{display:inline-flex;gap:4px;align-items:center;cursor:pointer}.rp-go{gap:6px}.rp-kpi{grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important}.rp-kpi em{display:block;font-style:normal;font-size:.7rem;color:var(--muted)}.rp-part{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;display:flex;flex-direction:column}.rp-am{display:flex;flex-direction:column}.rp-am div{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:6px 0;border-bottom:1px solid var(--line)}.rp-am small{grid-column:1/-1;color:var(--muted)}.rp-al{color:#b45309;font-weight:600}.rp-pick{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#fff;color:var(--ink)}.pa-li>.pill{align-self:center;flex:none;padding:6px 10px}.hero>h2{text-align:center}.hero>.pill,.hero>.row:first-child{align-self:center;justify-content:center}
 .sheet>*{flex-shrink:0!important}.f-save{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom,0px));margin:4px -16px calc(-24px - env(safe-area-inset-bottom,0px));padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--bg) 75%,transparent);z-index:3}.f-save .btn{width:100%;min-height:48px!important;font-size:1rem}.btn.fit1,button.fit1{min-height:fit-content}
 .tabs{gap:7px!important;background:transparent!important;border:0!important;border-radius:0!important;overflow:visible!important;padding:2px 0 8px!important}.tabs button{border:1.5px solid var(--line)!important;border-radius:14px!important;box-shadow:0 1px 3px rgba(11,31,68,.06)!important;background:#fff!important;padding:10px 4px!important}.tabs button[aria-selected="true"],.tabs button.on{border-color:transparent!important;box-shadow:0 4px 12px -4px rgba(11,31,68,.45)!important}
+/* ombres douces (evts-42) */
+.btn{box-shadow:0 1px 2px rgba(11,31,68,.10);transition:transform .08s,box-shadow .12s}.btn.pri{box-shadow:0 6px 16px -6px rgba(10,42,110,.55)}.btn.ghost{box-shadow:none}.btn:active{transform:translateY(1px);box-shadow:none}
+.hero{box-shadow:0 14px 34px -16px rgba(10,42,110,.6)!important}.pill{box-shadow:0 1px 2px rgba(11,31,68,.06)}.opt-card{box-shadow:0 1px 2px rgba(11,31,68,.05),0 6px 16px -12px rgba(11,31,68,.25)}.rp-seg span{box-shadow:0 1px 2px rgba(11,31,68,.08)}.rp-seg input:checked+span{box-shadow:0 4px 10px -4px rgba(10,42,110,.5)}
 .fit1{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;padding-top:.18em;margin-top:-.18em;padding-bottom:.08em;margin-bottom:-.08em}
 </style>
 </head>
@@ -286,7 +289,7 @@ html,body{max-width:100%;overflow-x:hidden}main,.card,.sheet,section{max-width:1
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-41';
+const VERSION = 'evts-42';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
