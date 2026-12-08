@@ -263,7 +263,7 @@ main p,.sheet p,.card>small{text-wrap:pretty}
 .tabs button[aria-selected="true"],.tabs button.on{background:var(--navy,#0a2a6e)!important;color:#fff!important}
 html,body{max-width:100%;overflow-x:hidden}main,.card,.sheet,section{max-width:100%;min-width:0}img,video,canvas,svg,iframe,table{max-width:100%}table{display:block;overflow-x:auto}pre{white-space:pre-wrap}main p,.card,.hero{overflow-wrap:anywhere}
 @media (max-width:400px){body{font-size:15px}.hero h2{font-size:1.35rem!important}.hero{padding:14px!important}.card{gap:8px}h2{font-size:1.15rem}.topbar h1,.top h1{font-size:1.05rem}}
-.hero>h2{text-align:center}.hero>.pill,.hero>.row:first-child{align-self:center;justify-content:center}
+.opt-card[hidden]{display:none!important}.hero>h2{text-align:center}.hero>.pill,.hero>.row:first-child{align-self:center;justify-content:center}
 .fit1{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;padding-top:.18em;margin-top:-.18em;padding-bottom:.08em;margin-bottom:-.08em}
 </style>
 </head>
@@ -284,7 +284,7 @@ html,body{max-width:100%;overflow-x:hidden}main,.card,.sheet,section{max-width:1
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-35';
+const VERSION = 'evts-36';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -304,6 +304,7 @@ const OPT_TABS = [
   ['tour','🏆','Tournoi','Catégories, terrains, équipes, poules, planning automatique, scores en direct, classements, phase finale, écran géant'],
   ['part','🙋','Participation','Qui vient ? Oui / peut-être / non, nombre de personnes et d\'invités, soirée complète ou partielle, questions à cocher avec quantité, discussion façon WhatsApp']
 ];
+const KIND_HIDE_TABS = { repas:['tour','livraison'] };   /* repas / soirée : pas de tournoi ni de livraison */
 const KIND_DEF_TABS = { vente:['vente'], repas:['part'], fete:['part'], loto:['vente'], tournoi:['tour'] };   /* evts-08 : 🚚 Livraison seulement si on la coche */
 const lbl = (L,k) => L.find(x => x[0] === k) || L[L.length - 1];
 
@@ -2165,7 +2166,7 @@ function renderSheet(){
     <label class="f">Description<textarea name="desc" maxlength="600" placeholder="Ce que les familles doivent savoir">${esc(e.desc)}</textarea></label>
     <label class="f">Infos pratiques<textarea name="infos" maxlength="1000" placeholder="Horaires d'ouverture, parking, matériel à prévoir…">${esc(e.infos)}</textarea></label>
     <span class="eyebrow" style="margin-top:4px">Onglets à activer</span>
-    ${OPT_TABS.map(o => `<label class="opt-card"><input type="checkbox" name="tab_${o[0]}" ${e.tabs.includes(o[0]) ? 'checked' : ''} data-a="opt"><span><b>${o[1]} ${o[2]}</b><small>${o[3]}</small></span></label>`).join('')}
+    ${OPT_TABS.map(o => `<label class="opt-card" data-opt="${o[0]}" ${(KIND_HIDE_TABS[e.kind] || []).includes(o[0]) ? 'hidden' : ''}><input type="checkbox" name="tab_${o[0]}" ${e.tabs.includes(o[0]) && !(KIND_HIDE_TABS[e.kind] || []).includes(o[0]) ? 'checked' : ''} data-a="opt"><span><b>${o[1]} ${o[2]}</b><small>${o[3]}</small></span></label>`).join('')}
     <label class="f" id="unit" ${e.tabs.includes('vente') || e.tabs.includes('livraison') ? '' : 'hidden'}>On compte en… (unité des produits)<input name="unite" maxlength="20" value="${esc(e.unite)}" placeholder="ex. sapins, brioches, colis"><small class="muted">Rempli tout seul d'après le nom quand c'est possible ; vide = « produits ».</small></label>
     ${(() => { const L0 = e.id ? livSlots(e) : [], lv = e.liv || (L0.length ? { du: L0[0].d, au: L0[L0.length - 1].d, de: L0[0].h1, a: L0[0].h2 } : {});
       return `<div id="dep" class="card" style="padding:10px 12px;gap:8px" ${e.tabs.includes('livraison') ? '' : 'hidden'}><span class="eyebrow">🚚 Livraison</span>
@@ -2298,6 +2299,7 @@ document.addEventListener('change', async ev => {
   if (t.dataset.a === 'crtp' && CTX.canEdit){ const e = evGet(V.id); if (!e) return; const d = Object.assign({}, e, { creneaux: e.creneaux.map(c => { if (c.id !== t.dataset.cr) return c; const n = Object.assign({}, c); n[t.name] = +t.value || 0; if (!n.tp1 && !n.tp2) { delete n.tp1; delete n.tp2; } else { const lo = Math.min(n.tp1 || n.tp2, n.tp2 || n.tp1), hi = Math.max(n.tp1 || 0, n.tp2 || 0); n.tp1 = lo; n.tp2 = hi; } return n; }) }); delete d.id; await save('clubev/' + e.id, d, '⏱️ Temps à prévoir enregistré.'); return; }
   if (t.dataset.a && t.dataset.a.startsWith('pm') && await promoChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a === 'role'){ setRole(t.value); if (V.filter === 'draft' && !CTX.canEdit) V.filter = 'up'; if (V.view === 'event' && !visible(evGet(V.id) || {})) V.view = 'list'; render(); return; }
+  if (t.dataset.a === 'kind') { const hid = KIND_HIDE_TABS[t.value] || []; OPT_TABS.forEach(o => { const c = document.querySelector(`[name="tab_${o[0]}"]`), card = c && c.closest('.opt-card'); if (!card) return; card.hidden = hid.includes(o[0]); if (card.hidden) c.checked = false; }); }
   if (t.dataset.a === 'kind' && !V.sheetArg){ const def = KIND_DEF_TABS[t.value] || []; OPT_TABS.forEach(o => { const c = document.querySelector(`[name="tab_${o[0]}"]`); if (c) c.checked = def.includes(o[0]); }); }
   if (t.dataset.a === 'kind' || t.dataset.a === 'opt'){ const l = document.querySelector('[name="tab_livraison"]'), v = document.querySelector('[name="tab_vente"]');
     if (t.name === 'tab_livraison' && t.checked && v) v.checked = true;   /* la livraison suppose une vente */
@@ -2317,7 +2319,7 @@ document.addEventListener('submit', async ev => {
     const doc = migrate(Object.assign({}, old || {}, {
       titre: g('titre').slice(0,80), kind: g('kind') || 'autre', date: g('date'), dateFin: g('dateFin') > g('date') ? g('dateFin') : '',
       heure: g('heure'), fin: g('fin'), lieu: g('lieu').slice(0,80), desc: g('desc').slice(0,600), infos: g('infos').slice(0,1000),
-      tabs: OPT_TABS.map(o => o[0]).filter(k => fd.get('tab_' + k)), depart: { lieu: g('depLieu').slice(0,80), heure: g('depHeure') }, unite: g('unite').slice(0,20),
+      tabs: OPT_TABS.map(o => o[0]).filter(k => fd.get('tab_' + k) && !(KIND_HIDE_TABS[fd.get('kind')] || []).includes(k)), depart: { lieu: g('depLieu').slice(0,80), heure: g('depHeure') }, unite: g('unite').slice(0,20),
       statut: g('statut') === 'publie' ? 'publie' : 'brouillon',
       by: (old && old.by) || CTX.me.uid, byName: (old && old.byName) || CTX.me.nom, at: (old && old.at) || Date.now(), resp, coresp
     }));
