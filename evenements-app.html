@@ -2387,6 +2387,7 @@ document.addEventListener('change', async ev => {
   if (t.dataset.a === 'crtp' && CTX.canEdit){ const e = evGet(V.id); if (!e) return; const d = Object.assign({}, e, { creneaux: e.creneaux.map(c => { if (c.id !== t.dataset.cr) return c; const n = Object.assign({}, c); n[t.name] = +t.value || 0; if (!n.tp1 && !n.tp2) { delete n.tp1; delete n.tp2; } else { const lo = Math.min(n.tp1 || n.tp2, n.tp2 || n.tp1), hi = Math.max(n.tp1 || 0, n.tp2 || 0); n.tp1 = lo; n.tp2 = hi; } return n; }) }); delete d.id; await save('clubev/' + e.id, d, '⏱️ Temps à prévoir enregistré.'); return; }
   if (t.dataset.a && t.dataset.a.startsWith('pm') && await promoChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a === 'role'){ setRole(t.value); if (V.filter === 'draft' && !CTX.canEdit) V.filter = 'up'; if (V.view === 'event' && !visible(evGet(V.id) || {})) V.view = 'list'; render(); return; }
+  if (t.name === 'date' && t.closest('#f-ev')) { const f = t.closest('#f-ev'), ti = f.elements.titre; if (ti && f.dataset.autoT && ti.value === f.dataset.autoT && t.value) { ti.value = ti.value.replace(/\d{4}$/, t.value.slice(0, 4)); f.dataset.autoT = ti.value; } }   /* evts-46 : l'année du titre suit la date */
   if (t.dataset.a === 'opt'){ const l = document.querySelector('[name="tab_livraison"]'), v = document.querySelector('[name="tab_vente"]');
     if (t.name === 'tab_livraison' && t.checked && v) v.checked = true;   /* la livraison suppose une vente */
     if (t.name === 'tab_vente' && !t.checked && l) l.checked = false;
