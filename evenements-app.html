@@ -284,7 +284,7 @@ html,body{max-width:100%;overflow-x:hidden}main,.card,.sheet,section{max-width:1
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-36';
+const VERSION = 'evts-37';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -2195,7 +2195,16 @@ function fitAll(){ document.querySelectorAll('.btn, .tabs button, .eyebrow, .car
     while (ov() && f > min && n++ < 14) { f -= base * .04; el.style.fontSize = f + 'px'; }
     if (ov() && !btn) { el.classList.remove('fit1'); el.style.fontSize = ''; } });
   document.querySelectorAll('.row, .tabs').forEach(r => { const B = [...r.children].filter(x => x.matches('.btn, button') && x.offsetParent !== null); if (B.length < 2) return; const fs = B.map(x => parseFloat(getComputedStyle(x).fontSize)), m = Math.min(...fs); if (Math.max(...fs) - m > .3) B.forEach(x => { x.style.fontSize = m + 'px'; }); }); }
-{ const _r = render; render = function(){ const v = _r.apply(this, arguments); requestAnimationFrame(() => { try { fitAll(); } catch(e){} }); return v; }; const _rs = renderSheet; renderSheet = function(){ const v = _rs.apply(this, arguments); requestAnimationFrame(() => { try { fitAll(); } catch(e){} }); return v; }; addEventListener('resize', () => { try { fitAll(); } catch(e){} }); }
+{ const _r = render; render = function(){ const v = _r.apply(this, arguments); requestAnimationFrame(() => { try { fitAll(); } catch(e){} }); return v; }; const _rs = renderSheet; renderSheet = function(){
+    /* formulaire ouvert : on garde ce qui a été saisi si l'écran se redessine (données qui arrivent après l'ouverture) */
+    const old = document.querySelector('#f-ev'), snap = old && V.sheet === 'form' && old.dataset.id === (V.sheetArg || '') ? [...old.elements].filter(x => x.name).map(x => [x.name, x.type === 'checkbox' || x.type === 'radio' ? x.checked : x.value, x.type]) : null, st = old ? old.scrollTop : 0;
+    const v = _rs.apply(this, arguments);
+    const nw = document.querySelector('#f-ev');
+    if (snap && nw && nw !== old) { snap.forEach(([n, val, ty]) => { const el = nw.elements[n]; if (!el || el.length > 1 && !el.tagName) return; if (ty === 'checkbox' || ty === 'radio') el.checked = val; else if (ty !== 'file') el.value = val; });
+      const k = nw.elements.kind ? nw.elements.kind.value : '', hid = KIND_HIDE_TABS[k] || [];
+      OPT_TABS.forEach(o => { const c = nw.elements['tab_' + o[0]], card = c && c.closest('.opt-card'); if (card) { card.hidden = hid.includes(o[0]); if (card.hidden) c.checked = false; } });
+      const l = nw.elements.tab_livraison, vt = nw.elements.tab_vente, dep = nw.querySelector('#dep'), un = nw.querySelector('#unit');
+      if (dep && l) dep.hidden = !l.checked; if (un) un.hidden = !((l && l.checked) || (vt && vt.checked)); nw.scrollTop = st; } requestAnimationFrame(() => { try { fitAll(); } catch(e){} }); return v; }; addEventListener('resize', () => { try { fitAll(); } catch(e){} }); }
 
 /* ---------- actions ---------- */
 function icsFor(e){
