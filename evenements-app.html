@@ -2186,7 +2186,7 @@ function renderSheet(){
 function fitAll(){ document.querySelectorAll('.btn, .tabs button, .eyebrow, .card h2, .card h3, .k b, .k small').forEach(el => { if (el.offsetParent === null || el.querySelector('input,select,textarea,img,svg,canvas')) return;
     el.classList.remove('fit1'); el.style.fontSize = ''; el.style.flexBasis = ''; if (el.clientWidth < 24) return;
     const ov = () => el.scrollWidth > el.clientWidth; el.classList.add('fit1'); if (!ov()) return;
-    if (el.parentElement && /flex/.test(getComputedStyle(el.parentElement).display)) el.style.flexBasis = el.getBoundingClientRect().width + 'px';
+    if (el.parentElement && /flex/.test(getComputedStyle(el.parentElement).display) && /^row/.test(getComputedStyle(el.parentElement).flexDirection)) el.style.flexBasis = el.getBoundingClientRect().width + 'px';
     const base = parseFloat(getComputedStyle(el).fontSize) || 14, btn = el.matches('.btn, button'), min = base * (btn ? .7 : .72); let f = base, n = 0;
     while (ov() && f > min && n++ < 14) { f -= base * .04; el.style.fontSize = f + 'px'; }
     if (ov() && !btn) { el.classList.remove('fit1'); el.style.fontSize = ''; } });
