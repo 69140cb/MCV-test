@@ -125,6 +125,15 @@ label.f textarea{min-height:80px;resize:vertical}
 label.f{min-width:0}
 .slotrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.slotrow input[type=date]{width:auto;flex:0 1 150px}
 #f-shop:has(input[name=mode][value=liv]:checked) .sl-ret,#f-shop:has(input[name=mode][value=ret]:checked) .sl-liv{display:none}
+.fam-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fam-t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:74px;padding:8px 4px;border:1.5px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;font:inherit;color:inherit;box-shadow:0 1px 2px rgba(11,31,68,.05),0 6px 16px -12px rgba(11,31,68,.25);text-align:center}
+.fam-t .fi{font-size:1.5rem;line-height:1}.fam-t .fn{font-size:.74rem;font-weight:700;line-height:1.15}
+.fam-t.on{border-color:var(--navy,#0a2a6e);background:#eef3ff;box-shadow:0 6px 14px -6px rgba(10,42,110,.45)}
+.fam-sub{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:#f6f8fc}
+.fam-chips{display:flex;flex-wrap:wrap;gap:6px}
+.fam-c{--fc:var(--navy,#0a2a6e);border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;background:#fff;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;color:inherit}
+.fam-c.on{background:var(--fc);border-color:var(--fc);color:#fff;box-shadow:0 4px 10px -4px rgba(10,42,110,.5)}
+@media (min-width:640px){.fam-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .opt-card{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:#fff;cursor:pointer}
 .opt-card input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--navy)}
 .opt-card b{display:block}
@@ -289,14 +298,35 @@ html,body{max-width:100%;overflow-x:hidden}main,.card,.sheet,section{max-width:1
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-45';
+const VERSION = 'evts-46';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
   ['vente','🛒','Vente du club'], ['tournoi','🏆','Tournoi du club'], ['loto','🎟️','Loto'],
   ['fete','🎉','Fête du club'], ['repas','🍽️','Repas / soirée'], ['ag','🏛️','Assemblée générale'],
-  ['reunion','🗣️','Réunion'], ['stage','⚽','Stage'], ['autre','📌','Autre']
+  ['reunion','🗣️','Réunion'], ['stage','⚽','Stage'], ['solid','🎗️','Action solidaire'], ['vide','🧺','Vide-grenier / brocante'],
+  ['po','🚪','Portes ouvertes'], ['sortie','🚌','Sortie / voyage'], ['autre','📌','Autre']
 ];
+/* evts-46 : le menu regroupé en familles (tuiles) ; chaque famille propose plusieurs noms d'événement.
+   variante = [id, emoji, nom, kind (si différent de la famille), couleur] — e.kind garde le fonctionnement, e.sub le nom choisi */
+const FAMS = [
+  { f:'vente', ic:'🛒', n:'Vente', v:[['sapins','🎄','Vente de sapins'], ['choco','🍫','Vente de chocolats'], ['calend','📆','Calendriers du club'], ['boutique','👕','Boutique / maillots'], ['autre','🛒','Autre vente']] },
+  { f:'tournoi', ic:'🏆', n:'Tournoi', v:[['club','🏆','Tournoi du club'], ['noel','🎄','Tournoi de Noël','','#15803d'], ['paques','🐣','Tournoi de Pâques'], ['pentecote','☀️','Tournoi de Pentecôte'], ['futsal','🥅','Tournoi futsal'], ['beach','🏖️','Beach soccer'], ['efoot','🎮','Tournoi eFoot','','#7c3aed']] },
+  { f:'repas', ic:'🍽️', n:'Repas / soirée', v:[['repas','🍽️','Repas du club'], ['saison','🏅','Soirée de fin de saison'], ['match','📺','Soirée match']] },
+  { f:'fete', ic:'🎉', n:'Fête & journées festives', v:[['fete','🎉','Fête du club'], ['noel','🎅','Arbre de Noël','','#15803d'], ['halloween','🎃','Halloween','','#ea580c'], ['oeufs','🥚','Chasse aux œufs'], ['parents','👨‍👧','Foot avec les parents']] },
+  { f:'loto', ic:'🎟️', n:'Loto / tombola', v:[['loto','🎟️','Loto du club'], ['tombola','🎫','Tombola'], ['quine','🔢','Quine']] },
+  { f:'solid', ic:'🎗️', n:'Action solidaire', v:[['rose','🎗️','Octobre Rose','','#db2777'], ['telethon','💙','Téléthon','','#1d4ed8'], ['sante','❤️','Journée foot santé','','#dc2626'], ['eco','🌱','Journée éco-citoyenne','','#16a34a']] },
+  { f:'vide', ic:'🧺', n:'Vide-grenier', v:[['vide','🧺','Vide-grenier'], ['broc','🪑','Brocante'], ['bourse','👟','Bourse aux équipements']] },
+  { f:'po', ic:'🚪', n:'Portes ouvertes', v:[['po','🚪','Portes ouvertes'], ['decouv','⚽','Journée découverte'], ['detect','🔎','Détection']] },
+  { f:'sortie', ic:'🚌', n:'Sortie / voyage', v:[['stade','🏟️','Match pro au stade'], ['fin','🎒','Sortie de fin de saison'], ['voyage','🚌','Voyage'], ['dep','🚐','Déplacement tournoi']] },
+  { f:'reu', ic:'🏛️', n:'AG / réunion', v:[['ago','🏛️','Assemblée générale','ag'], ['age','⚖️','AG extraordinaire','ag'], ['cd','🗂️','Comité directeur','reunion'], ['eq','👥','Réunion d\'équipe / parents','reunion']] },
+  { f:'stage', ic:'⚽', n:'Stage', v:[['vac','⚽','Stage vacances'], ['gard','🧤','Stage gardiens'], ['perf','🎯','Stage perfectionnement']] },
+  { f:'autre', ic:'📌', n:'Autre', v:[['autre','📌','Autre événement']] }
+];
+const famOf = kind => FAMS.find(F => F.f === kind || F.v.some(x => x[3] === kind)) || FAMS[FAMS.length - 1];
+const varOf = e => { const F = famOf(e.kind); return e.sub ? F.v.find(x => x[0] === e.sub && (x[3] || F.f) === e.kind) || null : null; };
+/* étiquette affichée : [kind, emoji, nom, couleur] — le nom choisi l'emporte sur le type */
+const kLbl = e => { const v = varOf(e || {}), k = lbl(KINDS, (e || {}).kind); return v ? [k[0], v[1], v[2], v[4] || ''] : [k[0], k[1], k[2], '']; };
 const POSTES = [
   ['buvette','🥤','Buvette'], ['accueil','🙋','Accueil / bénévoles'], ['install','🧱','Installation / rangement'],
   ['caisse','💶','Caisse / entrées'], ['arbitre','🟨','Arbitrage / table de marque'], ['secu','🦺','Sécurité / parking'],
@@ -311,8 +341,9 @@ const OPT_TABS = [
   ['reu','🏛️','Réunion / AG','Convocation, ordre du jour, documents, pouvoirs, questions écrites, émargement, quorum, votes, élections, procès-verbal signé'],
   ['part','🙋','Participation','Qui vient ? Oui / peut-être / non, nombre de personnes et d\'invités, soirée complète ou partielle, questions à cocher avec quantité, discussion façon WhatsApp']
 ];
-const KIND_HIDE_TABS = { repas:['tour','livraison','reu','stage'], ag:['tour','livraison','vente','stage'], reunion:['tour','livraison','vente','stage'], stage:['tour','livraison','vente','reu'] };   /* repas / soirée : pas de tournoi ni de livraison */
-const KIND_DEF_TABS = { vente:['vente'], repas:['part'], fete:['part'], loto:['vente'], tournoi:['tour'], ag:['reu'], reunion:['reu'], stage:['stage'] };   /* evts-08 : 🚚 Livraison seulement si on la coche */
+const KIND_HIDE_TABS = { repas:['tour','livraison','reu','stage'], ag:['tour','livraison','vente','stage'], reunion:['tour','livraison','vente','stage'], stage:['tour','livraison','vente','reu'],
+  vente:['reu','stage'], tournoi:['reu','stage','livraison'], fete:['reu','stage','livraison'], loto:['tour','livraison','reu','stage'], solid:['livraison','reu','stage'], vide:['tour','livraison','reu','stage'], po:['tour','livraison','reu','vente'], sortie:['tour','livraison','reu','stage'] };   /* repas / soirée : pas de tournoi ni de livraison */
+const KIND_DEF_TABS = { vente:['vente'], repas:['part'], fete:['part'], loto:['vente'], tournoi:['tour'], ag:['reu'], reunion:['reu'], stage:['stage'], solid:['part'], po:['part'], sortie:['part'], vide:[] };   /* evts-08 : 🚚 Livraison seulement si on la coche */
 const lbl = (L,k) => L.find(x => x[0] === k) || L[L.length - 1];
 
 /* ---------- outils ---------- */
@@ -555,7 +586,7 @@ function render(){
   else if (['tpub', 'tins', 'tscore'].includes(V.view) && evGet(V.id)){ const e = evGet(V.id); CTX.canEdit = false; title = V.view === 'tins' ? '📝 Inscription' : V.view === 'tscore' ? '⚽ Table de marque' : '🏆 ' + (e.titre || 'Tournoi'); sub = CTX.club.nom; back = false; body = V.view === 'tins' ? viewTIns(e) : V.view === 'tscore' ? viewTScore(e) : viewTPub(e); }
   else if ((V.view === 'sins' || V.view === 'ssuivi') && evGet(V.id)){ const e = evGet(V.id); CTX.canEdit = false; title = V.view === 'sins' ? '⚽ Inscription au stage' : '⚽ Mon inscription'; sub = CTX.club.nom; back = false; body = V.view === 'sins' ? viewSIns(e) : viewSSuivi(e, V.sid); }
   else if (V.view === 'shop' && evGet(V.id)){ const e = evGet(V.id); title = '🛒 Boutique'; sub = CTX.club.nom; back = CTX.canEdit && !V.shopOnly; body = viewShop(e); }
-  else if (V.view === 'event' && evGet(V.id)){ const e = evGet(V.id); title = e.titre || lbl(KINDS, e.kind)[2]; sub = 'Événements du club'; back = true; body = viewEvent(e); }
+  else if (V.view === 'event' && evGet(V.id)){ const e = evGet(V.id); title = e.titre || kLbl(e)[2]; sub = 'Événements du club'; back = true; body = viewEvent(e); }
   else if (V.view === 'list'){ title = 'Événements'; sub = CTX.club.nom; back = true; body = viewList(); }
   else { V.view = 'home'; title = 'Mon Vestiaire Club'; sub = CTX.club.nom + ' · accueil (aperçu)'; body = viewHome(); }
   const role = CTX.canEdit ? 'resp' : 'memb';
@@ -590,9 +621,9 @@ function viewHome(){
 }
 
 function evCard(e){
-  const k = lbl(KINDS, e.kind), d = pd(e.date), t = total(e), n = need(e), past = endDate(e) < todayStr();
+  const k = kLbl(e), d = pd(e.date), t = total(e), n = need(e), past = endDate(e) < todayStr();
   const mods = e.tabs.map(x => { const o = lbl(OPT_TABS, x); return `<span class="pill mod">${o[1]} ${o[2]}</span>`; }).join(' ');
-  return `<button type="button" class="evc ${past ? 'past' : ''}" data-a="open" data-id="${e.id}">
+  return `<button type="button" class="evc ${past ? 'past' : ''}" data-a="open" data-id="${e.id}"${k[3] ? ` style="border-left:5px solid ${k[3]}"` : ''}>
     <span class="dt"><b>${d.getDate()}</b><span>${MOIS[d.getMonth()].replace('.','')}</span></span>
     <span class="bd"><strong>${k[1]} ${esc(e.titre || k[2])}</strong>
       <small>${isSale(e) ? '🛒 Vente ' + esc(saleTxt(e)) + (livOn(e) && livTxt(e) ? '<br>🚚 Livraison ' + esc(livTxt(e)) : '') + (!livOn(e) && e.lieu ? ' · ' + esc(e.lieu) : '') : esc(fmtLong(e.date)) + (e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtShort(e.dateFin)) : '') + (e.heure ? ' · ' + esc(e.heure) : '') + (e.lieu ? ' · ' + esc(e.lieu) : '') + evSaleLine(e)}</small>
@@ -610,10 +641,10 @@ function viewList(){
 }
 
 function viewEvent(e){
-  const k = lbl(KINDS, e.kind), tabs = tabsOf(e);
+  const k = kLbl(e), tabs = tabsOf(e);
   if (!tabs.some(t => t[0] === V.tab)) V.tab = 'pres';
   let b = !CTX.canEdit && CTX.canCreate ? `<div class="banner info">👁️ <span>Événement géré par <b>${esc(memName(e.resp || e.by))}</b>${(e.coresp || []).length ? ' et ' + e.coresp.length + ' co-responsable(s)' : ''} : tu le vois comme un membre. Pour le modifier, demande à être co-responsable.</span></div>` : '';
-  b += `<section class="hero"><span class="row" style="gap:6px"><span class="pill gold">${k[1]} ${esc(k[2])}</span>${e.statut === 'brouillon' ? '<span class="pill">Brouillon</span>' : ''}</span>
+  b += `<section class="hero"><span class="row" style="gap:6px"><span class="pill gold"${k[3] ? ` style="background:${k[3]};color:#fff"` : ''}>${k[1]} ${esc(k[2])}</span>${e.statut === 'brouillon' ? '<span class="pill">Brouillon</span>' : ''}</span>
     <h2>${esc(e.titre || k[2])}</h2>
     <div class="meta">${isSale(e) ? `<span>🛒 Vente ${esc(saleTxt(e))}</span>${livOn(e) && livTxt(e) ? `<span>🚚 Livraison ${esc(livTxt(e))}</span>` : ''}${!livOn(e) && e.lieu ? `<span>📍 ${esc(e.lieu)}</span>` : ''}` : `<span>📅 ${esc(fmtLong(e.date))}${e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtLong(e.dateFin)) : ''}</span>${e.heure ? `<span>🕘 ${esc(e.heure)}${e.fin ? ' → ' + esc(e.fin) : ''}</span>` : ''}${e.lieu ? `<span>📍 ${esc(e.lieu)}</span>` : ''}${evSaleMeta(e)}`}</div>
     ${CTX.canEdit ? `<div class="row"><button type="button" class="btn sm" style="background:#fff" data-a="edit" data-id="${e.id}">✏️ Modifier</button>${e.statut === 'brouillon' ? `<button type="button" class="btn sm pri" data-a="publish" data-id="${e.id}">📣 Publier</button>` : ''}</div>` : ''}
@@ -2158,6 +2189,32 @@ function tabBilan(e){
   return b;
 }
 
+/* ---------- evts-46 : choix du type en tuiles + nom ---------- */
+function famBlock(e){ const F = e.kind ? famOf(e.kind) : null, v = varOf(e);
+  return `<input type="hidden" name="kind" value="${esc(e.kind)}"><input type="hidden" name="sub" value="${esc(e.sub || '')}">
+    <span class="eyebrow">Type d'événement</span>
+    <div class="fam-grid">${FAMS.map(G => `<button type="button" class="fam-t ${F && F.f === G.f ? 'on' : ''}" data-a="fam" data-f="${G.f}"><span class="fi">${G.ic}</span><span class="fn">${esc(G.n)}</span></button>`).join('')}</div>
+    <div class="fam-sub" ${F ? '' : 'hidden'}><span class="small muted">Quel événement ?</span><div class="fam-chips">${F ? famChips(F, v) : ''}</div></div>`; }
+function famChips(F, v){ return F.v.map(x => `<button type="button" class="fam-c ${v && v[0] === x[0] ? 'on' : ''}" data-a="famsub" data-f="${F.f}" data-s="${x[0]}"${x[4] ? ` style="--fc:${x[4]}"` : ''}>${x[1]} ${esc(x[2])}</button>`).join(''); }
+/* recolore les tuiles d'après les champs cachés (après un redessin) */
+function famSync(f){ if (!f || !f.elements.kind) return; const kind = f.elements.kind.value, sub = f.elements.sub.value, F = kind ? famOf(kind) : null, v = F ? F.v.find(x => x[0] === sub && (x[3] || F.f) === kind) : null;
+  f.querySelectorAll('.fam-t').forEach(b => b.classList.toggle('on', !!F && b.dataset.f === F.f));
+  const box = f.querySelector('.fam-sub'); if (box) { box.hidden = !F; box.querySelector('.fam-chips').innerHTML = F ? famChips(F, v) : ''; } }
+function famPick(fam, sub){ const f = document.querySelector('#f-ev'); if (!f) return; const F = FAMS.find(x => x.f === fam); if (!F) return;
+  const v = sub ? F.v.find(x => x[0] === sub) : (F.v.length === 1 ? F.v[0] : null), kind = (v && v[3]) || (F.v[0][3] || F.f);
+  const old = f.elements.kind.value; f.elements.kind.value = kind; f.elements.sub.value = v ? v[0] : '';
+  famSync(f);
+  /* titre proposé : nom choisi + année de l'événement (seulement si l'utilisateur ne l'a pas écrit lui-même) */
+  const ti = f.elements.titre, y = (f.elements.date && f.elements.date.value || todayStr()).slice(0, 4);
+  if (v && (!ti.value.trim() || ti.value === f.dataset.autoT)) { ti.value = v[2] + ' ' + y; f.dataset.autoT = ti.value; }
+  if (kind !== old) kindChanged(kind);
+  if (!sub && F.v.length > 1) { const c = f.querySelector('.fam-sub'); if (c) c.scrollIntoView({ block:'nearest', behavior:'smooth' }); } }
+function kindChanged(kind){ const hid = KIND_HIDE_TABS[kind] || [];
+  OPT_TABS.forEach(o => { const c = document.querySelector(`[name="tab_${o[0]}"]`), card = c && c.closest('.opt-card'); if (!card) return; card.hidden = hid.includes(o[0]); if (card.hidden) c.checked = false; });
+  if (!V.sheetArg) { const def = KIND_DEF_TABS[kind] || []; OPT_TABS.forEach(o => { const c = document.querySelector(`[name="tab_${o[0]}"]`); if (c) c.checked = def.includes(o[0]); }); }
+  const l = document.querySelector('[name="tab_livraison"]'), vt = document.querySelector('[name="tab_vente"]'), dep = $('#dep'), un = $('#unit');
+  if (dep && l) dep.hidden = !l.checked; if (un) un.hidden = !((l && l.checked) || (vt && vt.checked)); }
+
 /* ---------- feuille : créer / modifier ---------- */
 function renderSheet(){
   const root = $('#sheet-root');
@@ -2168,11 +2225,11 @@ function renderSheet(){
         ${adm ? '<span class="pill ok">toujours</span>' : `<button type="button" class="pill ${on ? 'ok' : ''}" data-a="rgt" data-u="${m.uid}" aria-pressed="${on}">${on ? '✓ peut créer' : '— non'}</button>`}</div>`; }).join('')}
     </div></div>`; return; }
   if (V.sheet !== 'form'){ root.innerHTML = ''; return; }
-  const e = V.sheetArg ? evGet(V.sheetArg) : migrate({ kind:'vente', statut:'brouillon', tabs:KIND_DEF_TABS.vente.slice() });
+  const e = V.sheetArg ? evGet(V.sheetArg) : Object.assign(migrate({ statut:'brouillon', tabs:[] }), { kind:'' });
   root.innerHTML = `<div class="ov" data-a="closesheet"><form class="sheet" id="f-ev" data-id="${esc(V.sheetArg || '')}">
     <div class="grab"></div><div class="sheet-h"><h3>${V.sheetArg ? 'Modifier l\'événement' : 'Nouvel événement'}</h3><button type="button" class="x" style="font-size:1.4rem" data-a="closesheet">✕</button></div>
-    <label class="f">Nom de l'événement<input name="titre" maxlength="80" required value="${esc(e.titre)}" placeholder="ex. Vente de sapins 2027"></label>
-    <label class="f">Type<select name="kind" data-a="kind">${KINDS.map(k => `<option value="${k[0]}" ${k[0] === e.kind ? 'selected' : ''}>${k[1]} ${k[2]}</option>`).join('')}</select></label>
+    ${famBlock(e)}
+    <label class="f">Nom de l'événement<input name="titre" maxlength="80" required value="${esc(e.titre)}" placeholder="ex. Vente de sapins 2027"><small class="muted">Rempli tout seul quand tu choisis le type ; tu peux le changer.</small></label>
     <span class="eyebrow" style="margin-top:4px">L'événement dure</span><small class="muted sale-help">Pour une vente : c'est la période de commande (la boutique ouvre au début et ferme à la fin).</small>
     <div class="grid2"><label class="f">Du<input type="date" name="date" required value="${esc(e.date)}"></label><label class="f">à<input type="time" name="heure" value="${esc(e.heure)}"></label></div>
     <div class="grid2"><label class="f">Au<input type="date" name="dateFin" value="${esc(e.dateFin || e.date)}"></label><label class="f">à<input type="time" name="fin" value="${esc(e.fin)}"></label></div>
@@ -2217,7 +2274,7 @@ function fitAll(){ document.querySelectorAll('.btn, .tabs button, .eyebrow, .car
     const v = _rs.apply(this, arguments); if (LZ.open) lieuxRender(); if (RZ.open) reuSheetRender();
     const nw = document.querySelector('#f-ev');
     if (snap && nw && nw !== old) { snap.forEach(([n, val, ty]) => { const el = nw.elements[n]; if (!el || el.length > 1 && !el.tagName) return; if (ty === 'checkbox' || ty === 'radio') el.checked = val; else if (ty !== 'file') el.value = val; });
-      const k = nw.elements.kind ? nw.elements.kind.value : '', hid = KIND_HIDE_TABS[k] || [];
+      famSync(nw); const k = nw.elements.kind ? nw.elements.kind.value : '', hid = KIND_HIDE_TABS[k] || [];
       OPT_TABS.forEach(o => { const c = nw.elements['tab_' + o[0]], card = c && c.closest('.opt-card'); if (card) { card.hidden = hid.includes(o[0]); if (card.hidden) c.checked = false; } });
       const l = nw.elements.tab_livraison, vt = nw.elements.tab_vente, dep = nw.querySelector('#dep'), un = nw.querySelector('#unit');
       if (dep && l) dep.hidden = !l.checked; if (un) un.hidden = !((l && l.checked) || (vt && vt.checked)); nw.scrollTop = st; } requestAnimationFrame(() => { try { fitAll(); } catch(e){} }); return v; }; addEventListener('resize', () => { try { fitAll(); } catch(e){} }); }
@@ -2238,6 +2295,7 @@ document.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-a]'); if (!t) return;
   const a = t.dataset.a;
   if (a === 'closesheet'){ if (ev.target !== t) return; V.sheet = null; renderSheet(); return; }
+  if (a === 'fam' || a === 'famsub'){ famPick(t.dataset.f, a === 'famsub' ? t.dataset.s : null); return; }
   if (['role','kind','opt','lvauto','lvveh','lvmove','vtmode','vtfin','vtouv','vtslot','vtslotf','vtremise','vtoslot','vtbenset','suvhrs','crtp','vtprepay','lvgpsok','palsel','prveh','prforce','pmphoto','pmkick','pmon','pmfrom','pmto','pmfreq','pmbtn'].includes(a)) return;
   if (a === 'back'){ V.delAsk = false; if (V.view === 'drive') { navStop(); V.view = 'event'; V.tab = 'livraison'; render(); return; } if (V.view === 'shop') { V.view = 'event'; V.tab = 'vente'; render(); return; } if (BRIDGE && V.view !== 'event') { BRIDGE.close(); return; }   /* dans l'appli : la liste est la première page, retour = accueil de l'appli */
     V.view = V.view === 'event' ? 'list' : 'home'; render(); scrollTo(0,0); return; }
@@ -2282,7 +2340,7 @@ document.addEventListener('click', async ev => {
   const inFrame = (() => { try { return window.top !== window; } catch(er){ return true; } })();
   if (a === 'ics' && e && inFrame){ toast('Dans l\'aperçu Claude, le fichier agenda est bloqué : il se télécharge depuis l\'appli en ligne.'); return; }
   if (a === 'ics' && e){ const blob = new Blob([icsFor(e)], { type:'text/calendar' }); const url = URL.createObjectURL(blob); const l = document.createElement('a'); l.href = url; l.download = (e.titre || 'evenement').replace(/[^\wÀ-ÿ -]/g,'') + '.ics'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); toast('Fichier agenda créé.'); return; }
-  if (a === 'share' && e){ const txt = `${lbl(KINDS, e.kind)[1]} ${e.titre}\n📅 ${fmtLong(e.date)}${e.heure ? ' à ' + e.heure : ''}\n📍 ${e.lieu || ''}\n${e.desc || ''}`.trim();
+  if (a === 'share' && e){ const txt = `${kLbl(e)[1]} ${e.titre}\n📅 ${fmtLong(e.date)}${e.heure ? ' à ' + e.heure : ''}\n📍 ${e.lieu || ''}\n${e.desc || ''}`.trim();
     if (navigator.share && !inFrame){ try { await navigator.share({ title:e.titre, text:txt }); } catch(er){} } else await copy(txt, 'Texte copié : colle-le dans WhatsApp.'); return; }
   if (a === 'ldel' && CTX.canEdit && e){ const d = Object.assign({}, e, { bilan: Object.assign({}, e.bilan, { lignes: e.bilan.lignes.filter(l => l.id !== t.dataset.l) }) }); delete d.id; await save('clubev/' + e.id, d); return; }
   if (a === 'dup' && CTX.canEdit && e){
@@ -2329,9 +2387,7 @@ document.addEventListener('change', async ev => {
   if (t.dataset.a === 'crtp' && CTX.canEdit){ const e = evGet(V.id); if (!e) return; const d = Object.assign({}, e, { creneaux: e.creneaux.map(c => { if (c.id !== t.dataset.cr) return c; const n = Object.assign({}, c); n[t.name] = +t.value || 0; if (!n.tp1 && !n.tp2) { delete n.tp1; delete n.tp2; } else { const lo = Math.min(n.tp1 || n.tp2, n.tp2 || n.tp1), hi = Math.max(n.tp1 || 0, n.tp2 || 0); n.tp1 = lo; n.tp2 = hi; } return n; }) }); delete d.id; await save('clubev/' + e.id, d, '⏱️ Temps à prévoir enregistré.'); return; }
   if (t.dataset.a && t.dataset.a.startsWith('pm') && await promoChange(t, V.id ? evGet(V.id) : null)) return;
   if (t.dataset.a === 'role'){ setRole(t.value); if (V.filter === 'draft' && !CTX.canEdit) V.filter = 'up'; if (V.view === 'event' && !visible(evGet(V.id) || {})) V.view = 'list'; render(); return; }
-  if (t.dataset.a === 'kind') { const hid = KIND_HIDE_TABS[t.value] || []; OPT_TABS.forEach(o => { const c = document.querySelector(`[name="tab_${o[0]}"]`), card = c && c.closest('.opt-card'); if (!card) return; card.hidden = hid.includes(o[0]); if (card.hidden) c.checked = false; }); }
-  if (t.dataset.a === 'kind' && !V.sheetArg){ const def = KIND_DEF_TABS[t.value] || []; OPT_TABS.forEach(o => { const c = document.querySelector(`[name="tab_${o[0]}"]`); if (c) c.checked = def.includes(o[0]); }); }
-  if (t.dataset.a === 'kind' || t.dataset.a === 'opt'){ const l = document.querySelector('[name="tab_livraison"]'), v = document.querySelector('[name="tab_vente"]');
+  if (t.dataset.a === 'opt'){ const l = document.querySelector('[name="tab_livraison"]'), v = document.querySelector('[name="tab_vente"]');
     if (t.name === 'tab_livraison' && t.checked && v) v.checked = true;   /* la livraison suppose une vente */
     if (t.name === 'tab_vente' && !t.checked && l) l.checked = false;
     const dep = $('#dep'); if (dep && l) dep.hidden = !l.checked; const un = $('#unit'); if (un) un.hidden = !((l && l.checked) || (v && v.checked)); }
@@ -2347,13 +2403,13 @@ document.addEventListener('submit', async ev => {
     const id = f.dataset.id || uid(), old = f.dataset.id ? evGet(f.dataset.id) : null, resp = g('resp') || (old && (old.resp || old.by)) || CTX.me.uid;
     const coresp = (CTX.members ? CTX.members() : []).map(m => m.uid).filter(u => fd.get('co_' + u) && u !== resp);
     const doc = migrate(Object.assign({}, old || {}, {
-      titre: g('titre').slice(0,80), kind: g('kind') || 'autre', date: g('date'), dateFin: g('dateFin') > g('date') ? g('dateFin') : '',
+      titre: g('titre').slice(0,80), kind: g('kind') || 'autre', sub: g('sub'), date: g('date'), dateFin: g('dateFin') > g('date') ? g('dateFin') : '',
       heure: g('heure'), fin: g('fin'), lieu: g('lieu').slice(0,80), adresse: g('adresse').slice(0,140), lieuType: ['club','resto','autre'].includes(g('lieuType')) ? g('lieuType') : '', eqs: audFromForm(fd), desc: g('desc').slice(0,600), infos: g('infos').slice(0,1000),
       tabs: OPT_TABS.map(o => o[0]).filter(k => fd.get('tab_' + k) && !(KIND_HIDE_TABS[fd.get('kind')] || []).includes(k)), depart: { lieu: g('depLieu').slice(0,80), heure: g('depHeure') }, unite: g('unite').slice(0,20),
       statut: g('statut') === 'publie' ? 'publie' : 'brouillon',
       by: (old && old.by) || CTX.me.uid, byName: (old && old.byName) || CTX.me.nom, at: (old && old.at) || Date.now(), resp, coresp
     }));
-    delete doc.id; if (!doc.date || !doc.titre) return;
+    delete doc.id; if (!g('kind')) { toast('Choisis d\'abord le type d\'événement (les tuiles en haut).'); const fb = f.querySelector('.fam-grid'); if (fb) fb.scrollIntoView({ block:'center', behavior:'smooth' }); return; } if (!doc.date || !doc.titre) return;
     if (!old && doc.kind === 'stage' && !doc.stage) { const y = new Date().getFullYear(); doc.stage = { h1: doc.heure || '09:00', h2: doc.fin || '17:00', ans: [y - 12, y - 6], places: 24, prix: { jl: 20, sl: 80, jx: 25, sx: 100 }, fra: 10, opts: [{ id: 'op1', nom: 'Repas du midi', prix: 6, pj: true }, { id: 'op2', nom: 'Tenue du stage', prix: 15, pj: false }],
         plan: [['9:00', 'Accueil des enfants'], ['9:30', 'Échauffement et ateliers techniques'], ['12:00', 'Repas'], ['13:30', 'Temps calme'], ['14:00', 'Matchs et jeux'], ['16:00', 'Goûter'], ['16:30', 'Départ des enfants']].map(([h, t]) => ({ h, t })), grp: [], grpOv: {}, pub: true, paid: {}, appel: {}, dep: [], satis: false, photos: [] };
       doc.stage.grp = stAutoGroups(doc.stage); if (!doc.tabs.includes('stage')) doc.tabs.push('stage'); V.tabNext = 'stage';
@@ -2613,7 +2669,7 @@ const reuRoles = () => { const s = new Set(); (CTX.members ? CTX.members() : [])
 function reuWho(w){ const M = CTX.members ? CTX.members() : []; if (!w || w.all) return M.map(m => m.uid); const E = w.eqs || [];
   return M.filter(m => { const fn = String(m.fn || m.role || ''), par = /parent de/i.test(fn), inEq = !E.length || (m.eqs || []).some(x => E.includes(x)), roleOk = (w.roles || []).some(r => fn.split(' · ').map(x => x.trim()).includes(r));
     return (w.par && par && inEq) || roleOk || (E.length && !par && (m.eqs || []).some(x => E.includes(x))); }).map(m => m.uid); }
-function reuInit(doc){ const t = doc.kind === 'ag' ? 'ago' : 'cd', T = reuTpl(t);
+function reuInit(doc){ const t = REU_T[doc.sub] ? doc.sub : doc.kind === 'ag' ? 'ago' : 'cd', T = reuTpl(t);   /* evts-46 : le nom choisi (AG, AGE, comité, équipe) donne le modèle */
   doc.reu = { type: t, odj: T.odj.map(x => ({ id: uid(), t: x })), docs: [], conv: reuWho(T.who), quorum: +T.quorum || 0, maxPouv: +T.maxPouv || 0, out: T.out, em: {}, res: [], pv: {} }; }
 /* comptes : présents, pouvoirs, quorum */
 function reuCount(e){ const R = reuOf(e), A = reuAns(e), conv = R.conv, inConv = u => conv.includes(u);
