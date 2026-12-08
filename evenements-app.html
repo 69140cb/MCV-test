@@ -284,7 +284,7 @@ html,body{max-width:100%;overflow-x:hidden}main,.card,.sheet,section{max-width:1
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-37';
+const VERSION = 'evts-38';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -2176,7 +2176,9 @@ function renderSheet(){
       <div class="grid2"><label class="f">Départ des bénévoles (lieu)<input name="depLieu" maxlength="80" value="${esc(e.depart.lieu)}" placeholder="ex. GAEC des Prés"></label><label class="f">Rendez-vous<input type="time" name="depHeure" value="${esc(e.depart.heure)}"></label></div>
       <small class="muted">Visible des bénévoles seulement (onglet Bénévoles), pas des clients.</small></div>`; })()}
     <span class="eyebrow" style="margin-top:4px">Responsable</span>
-    ${(() => { const M = CTX.members ? CTX.members() : [{ uid: CTX.me.uid, nom: CTX.me.nom }], r = e.resp || e.by || CTX.me.uid, co = e.coresp || [];
+    ${(() => { const cr = e.by || CTX.me.uid, M0 = CTX.members ? CTX.members() : [], r = e.resp || cr, co = e.coresp || [];
+      /* le créateur de l'événement en tête de liste (ajouté s'il n'est pas dans les membres) */
+      const me0 = M0.find(m => m.uid === cr) || (cr === CTX.me.uid ? { uid: CTX.me.uid, nom: CTX.me.nom || 'Moi' } : { uid: cr, nom: memWho(cr) || 'Créateur' }), M = [me0].concat(M0.filter(m => m.uid !== cr));
       return `<label class="f">Responsable de l'événement<select name="resp">${M.map(m => `<option value="${m.uid}" ${m.uid === r ? 'selected' : ''}>${esc(m.nom)}${m.uid === CTX.me.uid ? ' (moi)' : ''}${memFn(m.uid) ? ' — ' + esc(memFn(m.uid)) : ''}</option>`).join('')}</select><small class="resp-fn"><b>👤 ${esc(memWho(r))}</b></small><small class="muted">Il gère l'événement et reçoit les alertes (bénévoles à placer, tournées, absents).</small></label>
       <details ${co.length ? 'open' : ''}><summary class="small"><b>Co-responsables</b> (facultatif) ${co.length ? '· ' + co.length : ''}</summary><div class="row small" style="gap:10px;flex-wrap:wrap;margin-top:6px">${M.map(m => `<label><input type="checkbox" name="co_${m.uid}" ${co.includes(m.uid) ? 'checked' : ''}> ${esc(m.nom)}${memFn(m.uid) ? ` <small class="muted">(${esc(memFn(m.uid))})</small>` : ''}</label>`).join('')}</div><small class="muted">Mêmes droits que le responsable sur cet événement.</small></details>`; })()}
     <span class="eyebrow" style="margin-top:4px">Publication</span>
