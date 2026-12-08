@@ -2436,6 +2436,8 @@ function lieuInput(t){ const f = t.form; if (!f || f.id !== 'f-ev') return false
   if (t.name === 'lieu') { const x = lieuFind(t.value); if (x && x.adr && !f.elements.adresse.value) f.elements.adresse.value = x.adr; }
   const p = document.getElementById('rp-go-prev'); if (p) p.innerHTML = mapsBtns((f.elements.adresse.value || f.elements.lieu.value).trim()); return true; }
 document.addEventListener('change', ev => { if (ev.target.closest && ev.target.closest('.rp-lieu')) lieuInput(ev.target); });
+document.addEventListener('change', ev => { const t = ev.target; if (t.name !== 'kind' || !t.form || t.form.id !== 'f-ev') return; const f = t.form, cur = f.querySelector('[name=lieuType]:checked');   /* repas : « Au club » proposé d'office */
+  if (t.value === 'repas' && cur && cur.value === 'autre' && !f.elements.lieu.value) { const c = f.querySelector('[name=lieuType][value=club]'); if (c) { c.checked = true; lieuInput(c); } } });
 document.addEventListener('input', ev => { const t = ev.target; if (t.form && t.form.id === 'f-ev' && (t.name === 'lieu' || t.name === 'adresse')) lieuInput(t); });
 
 /* ----- qui voit (équipes) ----- */
