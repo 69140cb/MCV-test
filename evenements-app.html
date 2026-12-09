@@ -332,7 +332,7 @@ html,body{max-width:100%;overflow-x:hidden}main,.card,.sheet,section{max-width:1
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-50';
+const VERSION = 'evts-51';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -575,7 +575,7 @@ function makeAppCtx(B){
   const C = {
     club: B.club(), me: B.me(), isAdmin: B.isAdmin(), canCreate: B.canCreate(), canEdit: B.canCreate(), app: true,
     members(){ return B.members(); }, teams(){ return B.teams ? B.teams() : []; }, players(){ return B.players ? B.players() : []; }, salles(){ return B.salles ? B.salles() : []; },
-    upload: B.upload ? f => B.upload(f) : null, fileUrl: B.fileUrl ? id => B.fileUrl(id) : null, bilan: B.bilan ? () => B.bilan() : null, postMur: B.postMur ? (t, q) => B.postMur(t, q) : null,
+    upload: B.upload ? f => B.upload(f) : null, fileUrl: B.fileUrl ? id => B.fileUrl(id) : null, bilan: B.bilan ? () => B.bilan() : null, buvette: B.buvette ? id => B.buvette(id) : null, buvetteCan: B.buvetteCan ? () => B.buvetteCan() : () => false, buvetteBilan: B.buvetteBilan ? id => B.buvetteBilan(id) : null, postMur: B.postMur ? (t, q) => B.postMur(t, q) : null,
     list(col){ const d = CACHE[col] || {}; return Object.keys(d).map(id => Object.assign({ id }, d[id])); },
     get(col, id){ const d = (CACHE[col] || {})[id]; return d ? Object.assign({ id }, d) : null; },
     async set(path, doc){ const [col, id] = path.split('/'); const d = JSON.parse(JSON.stringify(doc)); delete d.id; CACHE[col] = CACHE[col] || {}; CACHE[col][id] = d; lastW = Date.now(); await B.set(col, id, d); },
@@ -742,9 +742,14 @@ const mapsQ = q => encodeURIComponent(q);
 /* evts-08 : période de commande et jours de livraison / retrait, distincts de la date de l'événement */
 function evSaleMeta(e){ if (!e.tabs.includes('vente')) return ''; const S = venteGet(e), p = periodTxt(S); return (p ? `<span>🛒 Commandes ${esc(p)}</span>` : '') + (S.modes.liv && S.slots.length ? `<span>🚚 Livraison ${esc(daysTxt(S, 'liv', e))}</span>` : '') + (slotsFor(S, 'ret').length ? `<span>🏠 Retrait ${esc(daysTxt(S, 'ret', e))}</span>` : ''); }
 function evSaleLine(e){ if (!e.tabs.includes('vente')) return ''; const S = venteGet(e), p = periodTxt(S); return (p ? '<br>🛒 Commandes ' + esc(p) : '') + (S.modes.liv && S.slots.length ? ' · 🚚 ' + esc(daysTxt(S, 'liv', e)) : ''); }
+/* evts-51 : 🥤 caisse buvette de l'appli (pont MVC_EVTS) — le jour de l'événement pour ceux qui tiennent la buvette, et son bilan ensuite */
+function buvCard(e){ if (!e || !CTX.buvette || ['vente', 'ag', 'reunion'].includes(e.kind)) return ''; const can = !!(CTX.buvetteCan && CTX.buvetteCan()); if (!can) return '';
+  const t = todayStr(), on = e.date <= t && (e.dateFin || e.date) >= t, B = CTX.buvetteBilan ? CTX.buvetteBilan(e.id) : null;
+  if (!on && !B) return '';
+  return `<section class="card buv-card" style="gap:6px"><span class="eyebrow">🥤 Buvette</span>${B ? `<p style="margin:0">${B.caisses} caisse${B.caisses > 1 ? 's' : ''}${B.ouvertes ? ' (' + B.ouvertes + ' ouverte' + (B.ouvertes > 1 ? 's' : '') + ')' : ''} · <b>${eur2(B.ca)}</b> de ventes${B.n ? ' · ' + B.n + ' vente' + (B.n > 1 ? 's' : '') : ''}</p>` : '<p class="muted" style="margin:0">Aucune caisse ouverte pour cet événement.</p>'}${on ? `<button type="button" class="btn pri sm" style="align-self:flex-start" data-a="buvopen" data-id="${esc(e.id)}">🥤 Ouvrir la caisse buvette</button><small class="muted">La caisse s'ouvre dans l'appli, liée à cet événement ; les bénévoles inscrits sur le poste 🥤 Buvette s'affichent.</small>` : ''}</section>`; }
 function tabPres(e){
   const t = total(e), n = need(e);
-  let b = `<section class="card"><span class="eyebrow">L'événement</span><p style="white-space:pre-wrap">${e.desc ? esc(e.desc) : '<span class="muted">Pas encore de description.</span>'}</p></section>`;
+  let b = buvCard(e) + `<section class="card"><span class="eyebrow">L'événement</span><p style="white-space:pre-wrap">${e.desc ? esc(e.desc) : '<span class="muted">Pas encore de description.</span>'}</p></section>`;
   b += `<section class="card"><span class="eyebrow">Quand et où</span><dl class="dl">
     <dt>Responsable</dt><dd>👤 <b>${esc(memName(e.resp || e.by))}</b>${memFn(e.resp || e.by) ? '<br><span class="pill gold" style="margin-top:3px">' + esc(memFn(e.resp || e.by)) + '</span>' : ''}${(e.coresp || []).length ? '<br><small class="muted">Co-responsables : ' + e.coresp.map(u => esc(memWho(u))).join(', ') + '</small>' : ''}</dd>
     ${isSale(e) ? `<dt>Vente</dt><dd>🛒 ${esc(saleTxt(e))}</dd>${livOn(e) ? `<dt>Livraison</dt><dd>🚚 ${esc(livTxt(e) || 'jours à préciser')}</dd>` : ''}` : `<dt>Date</dt><dd>${esc(fmtLong(e.date))}${e.dateFin && e.dateFin !== e.date ? ' → ' + esc(fmtLong(e.dateFin)) : ''}</dd>
@@ -2404,6 +2409,7 @@ document.addEventListener('click', async ev => {
   if (a.startsWith('lz') && await lieuxClick(a, t, ev)) return;
   if (a.startsWith('ru') && await reuClick(a, t, e)) return;
   if (a.startsWith('px') && await proClick(a, t, e)) return;
+  if (a === 'buvopen' && CTX.buvette) { CTX.buvette(t.dataset.id || (e && e.id) || ''); return; }
   if (a.startsWith('fe') && await feClick(a, t, e)) return;
   if (a.startsWith('lt') && (CTX.pub ? await ltPubClick(a, t, e) : await lotoClick(a, t, e))) return;
   if (a.startsWith('st') && (CTX.pub ? await stPubClick(a, t, e) : await stageClick(a, t, e))) return;
@@ -4111,7 +4117,7 @@ function tabTour(e){
   const C = tourCfg(e), ed = CTX.canEdit, subs = TO_SUBS.filter(([k]) => ed || !['eq', 'cfg'].includes(k));
   if (!subs.some(s => s[0] === TO.sub)) TO.sub = ed && !C.cats.length ? 'cfg' : 'plan';
   if (!C.cats.some(c => c.id === TO.cat)) TO.cat = (C.cats[0] || {}).id || '';
-  let b = `<div class="to-subs">${subs.map(([k, l]) => `<button type="button" class="${TO.sub === k ? 'on' : ''}" data-a="tosub" data-s="${k}">${l}</button>`).join('')}</div>`;
+  let b = (TO.sub === 'plan' ? buvCard(e) : '') + `<div class="to-subs">${subs.map(([k, l]) => `<button type="button" class="${TO.sub === k ? 'on' : ''}" data-a="tosub" data-s="${k}">${l}</button>`).join('')}</div>`;
   if (C.cats.length > 1 && TO.sub !== 'cfg') b += `<div class="seg" style="margin-bottom:10px">${C.cats.map(c => `<button type="button" class="${TO.cat === c.id ? 'on' : ''}" data-a="tocat" data-c="${c.id}">${esc(c.nom)}</button>`).join('')}</div>`;
   if (!C.cats.length && TO.sub !== 'cfg') return b + `<section class="card"><p class="muted">Le tournoi n'est pas encore préparé.${ed ? ' Commence par <b>⚙️ Réglages</b> : catégories, terrains, durée des matchs.' : ''}</p></section>`;
   return b + ({ plan: tPlanV, clas: tClasV, fin: tFinV, eq: tEqV, cfg: tCfgV }[TO.sub] || tPlanV)(e, C);
