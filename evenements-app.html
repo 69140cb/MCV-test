@@ -126,6 +126,12 @@ label.f{min-width:0}
 .slotrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.slotrow input[type=date]{width:auto;flex:0 1 150px}
 #f-shop:has(input[name=mode][value=liv]:checked) .sl-ret,#f-shop:has(input[name=mode][value=ret]:checked) .sl-liv{display:none}
 .lt-big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.lt-big div{background:var(--c-pl,#eef2f8);border-radius:12px;padding:8px;text-align:center;display:flex;flex-direction:column;gap:2px}.lt-big span{font-size:1.3rem}.lt-big b{font-size:.82rem;line-height:1.2}.lt-big small{font-size:.7rem;color:#64748b}
+.px-aff{display:flex;gap:8px;overflow-x:auto}.px-aff a{flex:none}.px-aff img{height:210px;width:auto;aspect-ratio:420/594;object-fit:cover;border-radius:12px;display:block;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.px-roles{display:flex;flex-wrap:wrap;gap:6px}.px-roles>div{flex:1 1 90px;background:var(--c-pl,#eef2f8);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column}.px-roles small{font-size:.74rem;color:#64748b}.px-roles b{font-size:1.05rem}
+.px-chips{display:flex;flex-wrap:wrap;gap:6px}.px-chips .chk{margin:0}.px-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.px-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.px-row:last-child{border-bottom:0}.px-row.on{background:linear-gradient(90deg,#fff7d6,transparent);border-radius:8px}
+.px-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.px-who small{color:#64748b;font-size:.78rem}.px-act{display:flex;flex-direction:column;gap:4px;align-items:stretch;flex:none;max-width:48%}.px-act select{font-size:.85rem;padding:5px}
+.px-new{color:#b45309;font-weight:600}.px-inv{border:2px solid #f2b705}
 .lt-car,.lt-lot{align-items:center;gap:6px}.lt-give select{flex:1;min-width:0}.lt-rk{display:flex;gap:8px;align-items:center;padding:4px 0}.lt-rk b{flex:1}.lt-rk em{font-style:normal;color:#64748b;font-size:.85rem}
 .lt-caisse{display:flex;flex-direction:column;gap:6px}.lt-caisse div{display:flex;gap:8px;align-items:center}.lt-caisse .btn{flex:1}.lt-caisse span{min-width:70px;text-align:center;font-size:.85rem}
 .lt-part{border:1px solid var(--line);border-radius:12px;padding:8px;margin:6px 0;display:flex;flex-direction:column;gap:4px}.lt-part input{font-weight:700}
@@ -312,14 +318,14 @@ html,body{max-width:100%;overflow-x:hidden}main,.card,.sheet,section{max-width:1
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-48';
+const VERSION = 'evts-49';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
   ['vente','🛒','Vente du club'], ['tournoi','🏆','Tournoi du club'], ['loto','🎟️','Loto'],
   ['fete','🎉','Fête du club'], ['repas','🍽️','Repas / soirée'], ['ag','🏛️','Assemblée générale'],
   ['reunion','🗣️','Réunion'], ['stage','⚽','Stage'], ['solid','🎗️','Action solidaire'], ['vide','🧺','Vide-grenier / brocante'],
-  ['po','🚪','Portes ouvertes'], ['sortie','🚌','Sortie / voyage'], ['autre','📌','Autre']
+  ['po','🚪','Portes ouvertes'], ['sortie','🚌','Sortie / voyage'], ['pro','🏟️','Invitation club pro'], ['autre','📌','Autre']
 ];
 /* evts-46 : le menu regroupé en familles (tuiles) ; chaque famille propose plusieurs noms d'événement.
    variante = [id, emoji, nom, kind (si différent de la famille), couleur] — e.kind garde le fonctionnement, e.sub le nom choisi */
@@ -333,6 +339,7 @@ const FAMS = [
   { f:'vide', ic:'🧺', n:'Vide-grenier', v:[['vide','🧺','Vide-grenier'], ['broc','🪑','Brocante'], ['bourse','👟','Bourse aux équipements']] },
   { f:'po', ic:'🚪', n:'Portes ouvertes', v:[['po','🚪','Portes ouvertes'], ['decouv','⚽','Journée découverte'], ['detect','🔎','Détection']] },
   { f:'sortie', ic:'🚌', n:'Sortie / voyage', v:[['stade','🏟️','Match pro au stade'], ['fin','🎒','Sortie de fin de saison'], ['voyage','🚌','Voyage'], ['dep','🚐','Déplacement tournoi']] },
+  { f:'pro', ic:'🏟️', n:'Invitation club pro', v:[['escort','🤝','Escort kids','','#1d4ed8'], ['ramass','⚽','Ramasseurs de balles'], ['drapeau','🚩','Porte-drapeaux / haie d\'honneur'], ['places','🎟️','Places de match offertes']] },
   { f:'reu', ic:'🏛️', n:'AG / réunion', v:[['ago','🏛️','Assemblée générale','ag'], ['age','⚖️','AG extraordinaire','ag'], ['cd','🗂️','Comité directeur','reunion'], ['eq','👥','Réunion d\'équipe / parents','reunion']] },
   { f:'stage', ic:'⚽', n:'Stage', v:[['vac','⚽','Stage vacances'], ['gard','🧤','Stage gardiens'], ['perf','🎯','Stage perfectionnement']] },
   { f:'autre', ic:'📌', n:'Autre', v:[['autre','📌','Autre événement']] }
@@ -353,16 +360,17 @@ const OPT_TABS = [
   ['tour','🏆','Tournoi','Catégories, terrains, équipes, poules, planning automatique, scores en direct, classements, phase finale, écran géant'],
   ['stage','⚽','Stage','Inscriptions par jour ou semaine (lien public pour les extérieurs), prix licencié / extérieur, fratrie, options, fiche sanitaire, appel matin et soir, groupes, planning, attestations, photos, bilan, satisfaction'],
   ['loto','🎟️','Loto / tombola','Cartons (créés par l\'appli ou achetés) ou tickets, carnets confiés aux familles, réservation avec lien public, caisse, lots et sponsors, boulier, écran géant, vérification des cartons, gagnants, buvette, bilan'],
+  ['pro','🏟️','Invitation','Affiche du club pro, places par rôle (escort kids, ramasseurs, drapeaux, places), sélection des méritantes par les coachs, tour de rôle, invitation discrète aux seules familles retenues, confirmation, autorisations, transport'],
   ['reu','🏛️','Réunion / AG','Convocation, ordre du jour, documents, pouvoirs, questions écrites, émargement, quorum, votes, élections, procès-verbal signé'],
   ['part','🙋','Participation','Qui vient ? Oui / peut-être / non, nombre de personnes et d\'invités, soirée complète ou partielle, questions à cocher avec quantité, discussion façon WhatsApp']
 ];
 const KIND_HIDE_TABS0 = { autre:[],  repas:['tour','livraison','reu','stage'], ag:['tour','livraison','vente','stage'], reunion:['tour','livraison','vente','stage'], stage:['tour','livraison','vente','reu'],
-  vente:['reu','stage'], tournoi:['reu','stage','livraison'], fete:['reu','stage','livraison'], loto:['tour','livraison','reu','stage','vente'], solid:['livraison','reu','stage'], vide:['tour','livraison','reu','stage'], po:['tour','livraison','reu','vente'], sortie:['tour','livraison','reu','stage'] };
-const KIND_HIDE_TABS = Object.fromEntries(Object.entries(KIND_HIDE_TABS0).map(([k, v]) => [k, k === 'loto' ? v : v.concat(['loto'])]));   /* evts-47 : 🎟️ seulement pour Loto / tombola */   /* repas / soirée : pas de tournoi ni de livraison */
-const KIND_DEF_TABS = { vente:['vente'], repas:['part'], fete:['part'], loto:['loto'], tournoi:['tour'], ag:['reu'], reunion:['reu'], stage:['stage'], solid:['part'], po:['part'], sortie:['part'], vide:[] };   /* evts-08 : 🚚 Livraison seulement si on la coche */
+  vente:['reu','stage'], tournoi:['reu','stage','livraison'], fete:['reu','stage','livraison'], loto:['tour','livraison','reu','stage','vente'], solid:['livraison','reu','stage'], vide:['tour','livraison','reu','stage'], po:['tour','livraison','reu','vente'], sortie:['tour','livraison','reu','stage'], pro:['tour','livraison','reu','stage','vente','part'] };
+const KIND_HIDE_TABS = Object.fromEntries(Object.entries(KIND_HIDE_TABS0).map(([k, v]) => [k, (k === 'loto' ? v : v.concat(['loto'])).concat(k === 'pro' ? [] : ['pro'])]));   /* evts-47 : 🎟️ seulement pour Loto / tombola */   /* repas / soirée : pas de tournoi ni de livraison */
+const KIND_DEF_TABS = { vente:['vente'], repas:['part'], fete:['part'], loto:['loto'], tournoi:['tour'], ag:['reu'], reunion:['reu'], stage:['stage'], solid:['part'], po:['part'], sortie:['part'], vide:[], pro:['pro'] };   /* evts-08 : 🚚 Livraison seulement si on la coche */
 /* evts-48 : notice en images du module, ouverte depuis l'événement (PDF hébergé avec l'appli) */
 const EV_NOTICE_BASE = 'https://69140cb.github.io/MCV-test/notices/';
-const EV_NOTICE = { vente: 'Notice-Vente-de-sapins.pdf', tournoi: 'Notice-Tournoi.pdf', repas: 'Notice-Repas-et-soirees.pdf', ag: 'Notice-Reunion-et-AG.pdf', reunion: 'Notice-Reunion-et-AG.pdf', stage: 'Notice-Stage.pdf', loto: 'Notice-Loto-et-tombola.pdf', fete: 'Notice-Benevoles-et-participation.pdf', solid: 'Notice-Benevoles-et-participation.pdf', po: 'Notice-Benevoles-et-participation.pdf', sortie: 'Notice-Benevoles-et-participation.pdf', vide: 'Notice-Benevoles-et-participation.pdf', autre: 'Notice-Benevoles-et-participation.pdf' };
+const EV_NOTICE = { pro: 'Notice-Invitation-club-pro.pdf', vente: 'Notice-Vente-de-sapins.pdf', tournoi: 'Notice-Tournoi.pdf', repas: 'Notice-Repas-et-soirees.pdf', ag: 'Notice-Reunion-et-AG.pdf', reunion: 'Notice-Reunion-et-AG.pdf', stage: 'Notice-Stage.pdf', loto: 'Notice-Loto-et-tombola.pdf', fete: 'Notice-Benevoles-et-participation.pdf', solid: 'Notice-Benevoles-et-participation.pdf', po: 'Notice-Benevoles-et-participation.pdf', sortie: 'Notice-Benevoles-et-participation.pdf', vide: 'Notice-Benevoles-et-participation.pdf', autre: 'Notice-Benevoles-et-participation.pdf' };
 const lbl = (L,k) => L.find(x => x[0] === k) || L[L.length - 1];
 
 /* ---------- outils ---------- */
@@ -380,6 +388,7 @@ const eur = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('fr-FR', { s
 const hm = s => { const [h,m] = String(s||'').split(':').map(Number); return isNaN(h) ? null : h*60 + (m||0); };
 
 /* ---------- format d'un événement (compatible avec l'ancien clubev de MVC) ---------- */
+function proDemoAff(){ return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 594"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16285c"/><stop offset="1" stop-color="#b3112e"/></linearGradient></defs><rect width="420" height="594" fill="url(#g)"/><circle cx="210" cy="230" r="120" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="6"/><path d="M0 470h420v124H0z" fill="#2e8b3e"/><path d="M0 470h420" stroke="#fff" stroke-width="4"/>' + [70, 140, 210, 280, 350].map((x, i) => '<circle cx="' + x + '" cy="' + (392 - (i % 2) * 6) + '" r="16" fill="#f1c9a5"/><rect x="' + (x - 20) + '" y="' + (410 - (i % 2) * 6) + '" width="40" height="60" rx="10" fill="#fff"/><circle cx="' + (x + 18) + '" cy="' + (430 - (i % 2) * 6) + '" r="10" fill="#f1c9a5"/><rect x="' + (x + 9) + '" y="' + (440 - (i % 2) * 6) + '" width="18" height="30" rx="6" fill="#ffd34d"/>').join('') + '<text x="210" y="70" font-family="Arial" font-size="18" fill="#fff" text-anchor="middle" letter-spacing="3">OLYMPIQUE DE LA SAÔNE (FICTIF)</text><text x="210" y="190" font-family="Arial Black,Arial" font-weight="900" font-size="44" fill="#fff" text-anchor="middle">ESCORT</text><text x="210" y="240" font-family="Arial Black,Arial" font-weight="900" font-size="44" fill="#ffd34d" text-anchor="middle">KIDS</text><text x="210" y="290" font-family="Arial" font-size="20" fill="#fff" text-anchor="middle">Entre sur le terrain avec les joueuses !</text><text x="210" y="530" font-family="Arial" font-weight="700" font-size="20" fill="#fff" text-anchor="middle">D1 féminine · coup d’envoi 20 h 45</text><text x="210" y="560" font-family="Arial" font-size="15" fill="#fff" text-anchor="middle">Affiche de démonstration</text></svg>'); }
 function migrate(e){
   const x = Object.assign({}, e || {});
   x.titre = x.titre || ''; x.kind = x.kind || 'autre';
@@ -411,6 +420,8 @@ function load(){ if (MEM) return MEM; try { const r = localStorage.getItem(STORE
   /* evts-25 : la démo existante reçoit la soirée avec l'onglet Participation */
   try { if (MEM.clubev && !MEM.clubev.soiree && !MEM._soiree) { const S0 = seed(); MEM.clubev.soiree = S0.clubev.soiree; MEM.clubins = MEM.clubins || {}; MEM.clubmsg = MEM.clubmsg || {};
       Object.keys(S0.clubins).filter(k => k.startsWith('soiree')).forEach(k => { MEM.clubins[k] = S0.clubins[k]; }); Object.assign(MEM.clubmsg, S0.clubmsg); MEM._soiree = 1; persist(); } } catch(er){}
+  /* evts-49 : la démo existante reçoit l'invitation d'un club pro */
+  try { if (MEM.clubev && !MEM._pro) { const S0 = seed(); MEM.clubev.pro = S0.clubev.pro; MEM.clubev.pro0 = S0.clubev.pro0; MEM.clubpro = Object.assign(MEM.clubpro || {}, S0.clubpro); MEM._pro = 1; persist(); } } catch(er){}
   return MEM; }
 function persist(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(MEM)); } catch(e){} }
 const DEMO_MEMBERS = [
@@ -419,6 +430,12 @@ const DEMO_MEMBERS = [
   { uid:'u-m2', nom:'Sophie Bernard', fn:'Parent de Léa (U13 F)', tel:'06 33 44 55 66' }, { uid:'u-m3', nom:'Karim Haddad', role:'Président / codir', fn:'Président du club', tel:'06 44 55 66 77' }, { uid:'u-m4', nom:'Lucie Moreau', fn:'Parent de Chloé (U15 F)', tel:'06 55 66 77 88' },
   { uid:'u-m5', nom:'Thomas Petit', fn:'Éducateur U9', tel:'06 66 77 88 99' }, { uid:'u-m6', nom:'Nadia Lefèvre', fn:'Parent d\'Inès (U18 F) · Pôle buvette', tel:'06 77 88 99 00' }, { uid:'u-m7', nom:'Paul Garnier', fn:'Commission animations', tel:'06 88 99 00 11' }
 ];
+const DEMO_TEAMS = [{ id:'u11', nom:'U11' }, { id:'u13f', nom:'U13 F' }, { id:'u15', nom:'U15' }, { id:'u18f', nom:'U18 F' }];
+/* evts-49 : joueuses fictives (invitations des clubs pro) — assiduité, matchs, buts ; fam = comptes des parents */
+const DEMO_PLAYERS = [['u11','Hugo Robert',['u-memb'],92,8,5], ['u11','Nolan Petit',[],78,7,2], ['u11','Adam Girard',[],96,9,7], ['u11','Liam Fontaine',[],64,5,0], ['u11','Enzo Mercier',[],88,8,1], ['u11','Rayan Blanc',[],71,6,3],
+  ['u13f','Léa Bernard',['u-m2'],95,10,4], ['u13f','Chloé Moreau',['u-m4'],90,9,1], ['u13f','Jade Lambert',[],82,8,6], ['u13f','Manon Roux',[],100,10,2], ['u13f','Zoé Faure',[],69,6,0], ['u13f','Lina Chevalier',[],87,9,3], ['u13f','Inaya Gauthier',[],76,7,1],
+  ['u15','Tom Rousseau',[],85,9,2], ['u15','Lucas Andre',[],93,10,5], ['u18f','Inès Lefèvre',['u-m6'],91,12,8], ['u18f','Sarah Dumont',[],84,11,2]]
+  .map(([eq, nom, fam, ass, mj, buts], i) => ({ id: 'dp' + i, eq, nom, fam, ass, mj, buts }));
 function seed(){
   const y = new Date().getFullYear(), ny = y + 1;
   const ev = {}, ins = {};
@@ -453,6 +470,10 @@ function seed(){
   put('sapins',1,'u-m7'); put('sapins',1,'u-memb');
   { const vk = { 'u-m4':{ veh:'auto', vtype:'berline', cap:8, seats:1, slots:['sl-ven','sl-sam'] }, 'u-m6':{ veh:'auto', vtype:'suv', cap:10, seats:2, slots:['sl-sam','sl-dim'] }, 'u-resp':{ veh:'auto', vtype:'utilitaire', cap:15, seats:1 }, 'u-m5':{ veh:'none', want:'u-m6' }, 'u-m7':{ veh:'none', want:'resp' } };
     Object.values(ins).forEach(x => { if (x.ev === 'sapins' && vk[x.uid] && ev.sapins.creneaux[1].id === x.cr) Object.assign(x, vk[x.uid]); }); }
+  add('pro', { titre:'Escort kids · Olympique de la Saône – Paris (fictif)', kind:'pro', sub:'escort', date: (() => { const d = new Date(); d.setDate(d.getDate() + 24); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); })(), heure:'20:45', fin:'23:00', lieu:'Grand Stade de la Saône (fictif)', eqs:['u11','u13f'], tabs:['pro'],
+    desc:'Le club pro invite 11 enfants à entrer sur le terrain main dans la main avec les joueuses, et 6 ramasseurs de balles. Une récompense pour les plus méritants.', infos:'Le club pro offre aussi 2 places par famille pour le match.',
+    pro: { club:'Olympique de la Saône (club fictif)', match:'Olympique de la Saône – Paris (D1 féminine, fictif)', aff:[{ id:'aff1', name:'Affiche du club pro', ct:'image/svg+xml', url: proDemoAff() }], roles:{ escort:11, ramass:6, drapeau:0, places:0 }, eqs:['u11','u13f'], dlp: (() => { const d = new Date(); d.setDate(d.getDate() + 5); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); })(), dlf: (() => { const d = new Date(); d.setDate(d.getDate() + 12); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); })(), rdvH:'18:30', rdvL:'Parking du stade du club', tenue:'Survêtement du club, baskets propres (les maillots sont fournis par le club pro)', acc:'Thomas Petit, Claire Martin et 2 parents', img:true, sortie:true, tr:'minibus', trInfo:'Départ 18 h 45, retour vers 23 h 30', sent:{ dp0: Date.now() - 864e5, dp6: Date.now() - 864e5, dp9: Date.now() - 864e5 } } });
+  add('pro0', { titre:'Ramasseurs de balles · Olympique de la Saône – Montpellier (fictif)', kind:'pro', sub:'ramass', date: y + '-03-14', heure:'15:00', lieu:'Grand Stade de la Saône (fictif)', eqs:['u13f'], tabs:['pro'], pro: { club:'Olympique de la Saône (club fictif)', match:'Olympique de la Saône – Montpellier', aff:[], roles:{ ramass:6 }, eqs:['u13f'], sent:{} } });
   put('loto',0,'u-m2'); put('loto',0,'u-m7'); put('loto',1,'u-m4'); put('loto',1,'u-m5'); put('loto',1,'u-m6'); put('loto',2,'u-m3');
   put('tournoi',0,'u-m3'); put('tournoi',0,'u-m7'); put('tournoi',2,'u-m2');
   put('ag',0,'u-m5'); put('ag',0,'u-m6'); put('ag',0,'u-resp');
@@ -463,14 +484,22 @@ function seed(){
   const msg = {}, mm = (k, u, txt, min) => { const m = DEMO_MEMBERS.find(x => x.uid === u); msg['soiree__c__' + k] = { ev:'soiree', chat:true, uid:u, nom:m.nom, txt, at:Date.now() - min * 60000, org: u === 'u-resp' }; };
   mm('a', 'u-resp', 'Bonsoir à tous ! Les réponses sont ouvertes jusqu\'au 15 décembre. Pensez à indiquer vos invités 🎄', 300); mm('b', 'u-m2', 'Super ! On sera 4. Je ramène un gâteau au chocolat.', 240);
   mm('c', 'u-m4', 'Est-ce qu\'il y a un menu sans fruits à coque ?', 120); mm('d', 'u-resp', 'Oui, je préviens le traiteur, c\'est noté dans ta réponse 👍', 90);
-  return { clubev: ev, clubins: ins, clubvente: vente, clubmsg: msg };
+  const clubpro = {}, cp = (ev, k, pid, o) => { const P = DEMO_PLAYERS.find(x => x.id === pid); clubpro[ev + '__' + k + '__' + pid] = Object.assign({ ev, pid, eq: P.eq, kind: { p:'prop', s:'sel', r:'rep' }[k], at: Date.now() - 2 * 864e5 }, o); };
+  cp('pro0', 's', 'dp9', { role:'ramass', by:'u-resp' }); cp('pro0', 's', 'dp7', { role:'ramass', by:'u-resp' }); cp('pro0', 's', 'dp6', { role:'ramass', by:'u-resp' });
+  cp('pro', 'p', 'dp0', { by:'u-m5', motif:'Toujours présent, super état d\'esprit' }); cp('pro', 'p', 'dp2', { by:'u-m5', motif:'Meilleur buteur et très assidu' }); cp('pro', 'p', 'dp4', { by:'u-m5', motif:'' });
+  cp('pro', 'p', 'dp9', { by:'u-resp', motif:'100 % de présence' }); cp('pro', 'p', 'dp8', { by:'u-resp', motif:'' }); cp('pro', 'p', 'dp6', { by:'u-resp', motif:'Capitaine exemplaire' });
+  cp('pro', 's', 'dp0', { role:'escort', by:'u-resp' }); cp('pro', 's', 'dp6', { role:'escort', by:'u-resp' }); cp('pro', 's', 'dp9', { role:'ramass', by:'u-resp' });
+  cp('pro', 'r', 'dp6', { rep:'ok', img:true, sortie:true, uid:'u-m2', nom:'Sophie Bernard' }); cp('pro', 'r', 'dp9', { rep:'non', img:false, sortie:false, uid:'', nom:'Famille Roux' });
+  return { clubev: ev, clubins: ins, clubvente: vente, clubmsg: msg, clubpro };
 }
 const DEMO_CTX = {
   club: { nom:'FC Démo', court:'FCD' },
-  me: { uid:'u-resp', nom:'Claire Martin' },
+  me: { uid:'u-resp', nom:'Claire Martin', staff: true, eqs: ['u11', 'u13f', 'u15', 'u18f'] },
   canEdit: true,                         /* = peut gérer l'événement affiché (responsable, co-responsable, admin) — recalculé à chaque affichage */
   isAdmin: true, canCreate: true,        /* MVC : admin du club / tuile Réglages « 📅 Événements : qui peut créer » */
   members(){ return DEMO_MEMBERS; },
+  teams(){ return DEMO_TEAMS; },
+  players(){ return DEMO_PLAYERS; },
   list(col){ const d = load()[col] || {}; return Object.keys(d).map(id => Object.assign({ id }, d[id])); },
   get(col, id){ const d = load()[col] || {}; return d[id] ? Object.assign({ id }, d[id]) : null; },
   async set(path, doc){ const [col, id] = path.split('/'); load(); MEM[col] = MEM[col] || {}; MEM[col][id] = JSON.parse(JSON.stringify(doc)); persist(); },
@@ -507,13 +536,13 @@ let CTX = DEMO_CTX;
 /* ---------- mode « dans l'appli » (evts-23) : ouvert depuis la tuile 📅 Événements de Mon Vestiaire Club ----------
    L'appli mère expose window.MVC_EVTS (pont) : club, moi, droits, membres, base de données partagée (temps réel), notifications. */
 const BRIDGE = (() => { try { return window.parent !== window && window.parent.MVC_EVTS ? window.parent.MVC_EVTS : null; } catch(e){ return null; } })();
-const APP_COLS = ['clubev', 'clubins', 'clubvente', 'clubcmd', 'clublivr', 'clubmsg', 'clubnotif', 'clubpromo', 'clubcfg', 'clubtour', 'clubstage', 'clubloto'];
+const APP_COLS = ['clubev', 'clubins', 'clubvente', 'clubcmd', 'clublivr', 'clubmsg', 'clubnotif', 'clubpromo', 'clubcfg', 'clubtour', 'clubstage', 'clubloto', 'clubpro'];
 function makeAppCtx(B){
   const CACHE = {}; APP_COLS.forEach(c => { CACHE[c] = {}; }); let lastW = 0, tmr = null;
   const later = () => { clearTimeout(tmr); tmr = setTimeout(() => { if (Date.now() - lastW < 1500 && V.view === 'drive') return; if (V.pend && evGet(V.pend)) { V.id = V.pend; V.view = V.pendView || 'event'; V.shopOnly = !!V.pendView; V.pendView = null; V.tab = 'pres'; V.pend = null; } render(); }, 250); };
   const C = {
     club: B.club(), me: B.me(), isAdmin: B.isAdmin(), canCreate: B.canCreate(), canEdit: B.canCreate(), app: true,
-    members(){ return B.members(); }, teams(){ return B.teams ? B.teams() : []; }, salles(){ return B.salles ? B.salles() : []; },
+    members(){ return B.members(); }, teams(){ return B.teams ? B.teams() : []; }, players(){ return B.players ? B.players() : []; }, salles(){ return B.salles ? B.salles() : []; },
     upload: B.upload ? f => B.upload(f) : null, fileUrl: B.fileUrl ? id => B.fileUrl(id) : null, bilan: B.bilan ? () => B.bilan() : null, postMur: B.postMur ? (t, q) => B.postMur(t, q) : null,
     list(col){ const d = CACHE[col] || {}; return Object.keys(d).map(id => Object.assign({ id }, d[id])); },
     get(col, id){ const d = (CACHE[col] || {})[id]; return d ? Object.assign({ id }, d) : null; },
@@ -673,7 +702,7 @@ function viewEvent(e){
     ${CTX.canEdit ? `<div class="row"><button type="button" class="btn sm" style="background:#fff" data-a="edit" data-id="${e.id}">✏️ Modifier</button>${EV_NOTICE[e.kind] ? `<a class="btn sm" style="background:#fff;text-decoration:none" target="_blank" rel="noopener" href="${EV_NOTICE_BASE + EV_NOTICE[e.kind]}">📘 Notice</a>` : ''}${e.statut === 'brouillon' ? `<button type="button" class="btn sm pri" data-a="publish" data-id="${e.id}">📣 Publier</button>` : ''}</div>` : ''}
   </section>
   <nav class="tabs">${tabs.map(([key, l, opt]) => `<button type="button" class="${V.tab === key ? 'on' : ''} ${opt ? 'opt' : ''}" data-a="tab" data-t="${key}">${l}</button>`).join('')}</nav>`;
-  b += ({ pres:tabPres, infos:tabInfos, benev:tabBenev, vente:tabVente, livraison:tabLivraison, part:tabPart, reu:tabReu, stage:tabStage, loto:tabLoto, tour:tabTour, suivi:tabSuivi, bilan:tabBilan }[V.tab] || tabPres)(e);
+  b += ({ pres:tabPres, infos:tabInfos, benev:tabBenev, vente:tabVente, livraison:tabLivraison, part:tabPart, reu:tabReu, stage:tabStage, loto:tabLoto, pro:tabPro, tour:tabTour, suivi:tabSuivi, bilan:tabBilan }[V.tab] || tabPres)(e);
   return b;
 }
 
@@ -2342,6 +2371,7 @@ document.addEventListener('click', async ev => {
   if (a.startsWith('rp') && await repClick(a, t, e)) return;
   if (a.startsWith('lz') && await lieuxClick(a, t, ev)) return;
   if (a.startsWith('ru') && await reuClick(a, t, e)) return;
+  if (a.startsWith('px') && await proClick(a, t, e)) return;
   if (a.startsWith('lt') && (CTX.pub ? await ltPubClick(a, t, e) : await lotoClick(a, t, e))) return;
   if (a.startsWith('st') && (CTX.pub ? await stPubClick(a, t, e) : await stageClick(a, t, e))) return;
   if (a.startsWith('rz') && await rzClick(a, t, ev)) return;
@@ -2440,6 +2470,7 @@ document.addEventListener('submit', async ev => {
       doc.stage.grp = stAutoGroups(doc.stage); if (!doc.tabs.includes('stage')) doc.tabs.push('stage'); V.tabNext = 'stage';
       if (!doc.creneaux.length) doc.creneaux = [['autre', 'Encadrant · groupe des petits', 2], ['autre', 'Encadrant · groupe des grands', 2], ['accueil', 'Accueil des familles (matin et soir)', 1]].map(([poste, lib, besoin]) => ({ id: uid(), poste, lib, de: doc.heure || '09:00', a: doc.fin || '17:00', besoin })); }
     if (!old && doc.kind === 'loto' && !doc.loto) { ltInit(doc); V.tabNext = 'loto'; }
+    if (!old && doc.kind === 'pro' && !doc.pro) { proInit(doc); V.tabNext = 'pro'; }
     if (!old && (doc.kind === 'ag' || doc.kind === 'reunion') && !doc.reu) { reuInit(doc); if (!doc.tabs.includes('reu')) doc.tabs.push('reu'); V.tabNext = 'reu'; }
     if (!old && doc.kind === 'repas') {   /* evts-40 : repas pré-rempli (apéritif, date limite 3 jours avant, bénévoles) */
       const lim = (() => { const d = pd(doc.date); d.setDate(d.getDate() - 3); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); })();
@@ -2547,7 +2578,7 @@ document.addEventListener('input', ev => { const t = ev.target; if (t.form && t.
 const myEqs = () => (CTX.me && CTX.me.eqs) || [];
 const teamsAll = () => CTX.teams ? CTX.teams() : [];
 const teamNom = id => (teamsAll().find(t => t.id === id) || {}).nom || id;
-function audOk(e){ if (!e.eqs || !e.eqs.length || CTX.isAdmin || evCan(e)) return true; const M = myEqs(); return e.eqs.some(x => M.includes(x)); }
+function audOk(e){ if (e.kind === 'pro' && typeof proSees === 'function') return proSees(e); if (!e.eqs || !e.eqs.length || CTX.isAdmin || evCan(e)) return true; const M = myEqs(); return e.eqs.some(x => M.includes(x)); }
 function audMembers(e){ const M = CTX.members ? CTX.members() : []; if (!e.eqs || !e.eqs.length) return M; return M.filter(m => !m.eqs || m.eqs.some(x => e.eqs.includes(x)) || respsOf(e).includes(m.uid)); }
 const audTxt = e => e.eqs && e.eqs.length ? '👥 ' + e.eqs.map(teamNom).join(', ') : '🏟️ Tout le club';
 function audBlock(e){ const T = teamsAll(); if (!T.length) return ''; const isNew = !e.at, mine = myEqs().filter(id => T.some(t => t.id === id)), byRole = CTX.isAdmin || (typeof canCreateUid === 'function' && EV_ROLES.some(r => (memFn(CTX.me.uid) || '').includes(r)));
@@ -3483,6 +3514,157 @@ async function ltPubClick(a, t, e){ if (!CTX.pub || !e) return false;
   if (a === 'ltsave') { const C = ltCfg(e), f = LT.form, err = ltCheck(C, f); if (err) { toast(err); return true; } const id = sid16(), doc = { id, ev: e.id, src: 'public', nom: f.nom.trim(), tel: f.tel.trim(), email: f.email.trim(), n: f.n, pers: C.mode === 'loto' ? f.pers : 0 };
     const r = CTX.lotoRes ? await CTX.lotoRes(e.id, doc) : null; if (!r) return true; LT.ok = { n: f.n, link: pubBase() + '#lsuivi=' + e.id + '.' + id }; LT.form = null; render(); scrollTo(0, 0); return true; }
   return false; }
+/* =====================================================================
+   🏟️ Invitation d'un club pro (evts-49) — escort kids, ramasseurs de balles, porte-drapeaux / haie d'honneur, places de match.
+   Réglages : e.pro = { club, match, aff:[{id,name,ct,url}] (affiche), roles:{escort,ramass,drapeau,places} (places par rôle),
+     eqs:[équipes invitées], dlp (date limite des propositions), dlf (date limite des familles), rdvH, rdvL, tenue, acc (accompagnateurs),
+     img (droit à l'image demandé), sortie (autorisation de sortie demandée), tr ('minibus'|'covoit'|'parents'|'car'), trInfo, sent:{pid:at} }
+   Documents clubpro/{ev}__{p|s|r}__{joueuse} (règle proinv-mvs.sql) :
+     p = proposition d'un coach (kind 'prop', écrite par le staff de l'équipe), s = sélection (kind 'sel', écrite par le responsable),
+     r = réponse de la famille (kind 'rep' : ok / non, autorisations), lue par la famille et le staff seulement.
+   Discrétion : seules les familles des enfants retenus voient l'événement ; les autres ne savent pas qu'il y a eu une sélection.
+   ===================================================================== */
+const PRO_R = [['escort', '🤝', 'Escort kids', 'Entrée sur le terrain, main dans la main avec les joueuses ou joueurs'], ['ramass', '⚽', 'Ramasseurs de balles', 'Au bord du terrain pendant le match'], ['drapeau', '🚩', 'Porte-drapeaux / haie d\'honneur', 'Grand drapeau au centre, haie à l\'entrée des équipes'], ['places', '🎟️', 'Places de match', 'Billets offerts pour assister au match']];
+const PRO_TR = [['', '—'], ['minibus', '🚐 Minibus du club'], ['covoit', '🚗 Covoiturage des parents'], ['parents', '👪 Chaque famille par ses moyens'], ['car', '🚌 Car']];
+const PX = { sub: '', eq: '' };
+const proCfg = e => { const P = (e && e.pro) || {}; return Object.assign({ club: '', match: '', aff: [], eqs: [], dlp: '', dlf: '', rdvH: '', rdvL: '', tenue: '', acc: '', img: true, sortie: true, tr: '', trInfo: '', sent: {} }, P, { roles: Object.assign({ escort: 0, ramass: 0, drapeau: 0, places: 0 }, P.roles || {}) }); };
+const proPl = () => CTX.players ? CTX.players() : [];
+const proDoc = (e, k, pid) => CTX.get('clubpro', e.id + '__' + k + '__' + pid);
+const proSel = e => CTX.list('clubpro').filter(x => x.ev === e.id && x.kind === 'sel');
+const proRep = (e, pid) => proDoc(e, 'r', pid);
+const proMyKids = () => proPl().filter(p => (p.fam || []).includes(CTX.me.uid));
+const proMineSel = e => proMyKids().filter(p => proDoc(e, 's', p.id));
+const proStaffOf = eq => !!(CTX.me && CTX.me.staff) && myEqs().includes(eq);
+const proIsStaff = e => !!(CTX.me && CTX.me.staff) && (proCfg(e).eqs.length ? proCfg(e).eqs.some(q => myEqs().includes(q)) : myEqs().length > 0);
+const proSees = e => CTX.isAdmin || evCan(e) || proIsStaff(e) || proMineSel(e).length > 0;
+const proRoleL = k => PRO_R.find(r => r[0] === k) || ['', '🎟️', 'Invitation', ''];
+const proUrl = a => a.url || (CTX.fileUrl ? CTX.fileUrl(a.id) : '#');
+/* passé du club : invitations déjà reçues par la joueuse (hors celle-ci, réponse autre que « non ») */
+function proHist(e, pid){ return CTX.list('clubpro').filter(x => x.kind === 'sel' && x.pid === pid && x.ev !== e.id).filter(x => { const r = CTX.get('clubpro', x.ev + '__r__' + pid); return !r || r.rep !== 'non'; })
+  .map(x => ({ x, ev: evGet(x.ev) })).filter(o => o.ev).sort((a, b) => String(b.ev.date).localeCompare(String(a.ev.date))); }
+async function proSet(e, patch, msg){ const d = Object.assign({}, e, { pro: Object.assign({}, proCfg(e), patch) }); delete d.id; const y = scrollY; await save('clubev/' + e.id, d, msg || ''); scrollTo(0, y); }
+function proInit(doc){ doc.pro = { club: '', match: '', aff: [], roles: { escort: doc.sub === 'escort' ? 11 : 0, ramass: doc.sub === 'ramass' ? 6 : 0, drapeau: doc.sub === 'drapeau' ? 10 : 0, places: doc.sub === 'places' ? 20 : 0 }, eqs: doc.eqs || [], dlp: '', dlf: '', rdvH: '', rdvL: '', tenue: 'Survêtement du club', acc: '', img: true, sortie: true, tr: 'covoit', trInfo: '', sent: {} };
+  if (!doc.tabs.includes('pro')) doc.tabs.push('pro'); }
+
+function proHead(e, C){
+  const tot = PRO_R.reduce((s, r) => s + (+C.roles[r[0]] || 0), 0), S = proSel(e);
+  return `<div class="card px-head" style="gap:8px">${C.aff.length ? `<div class="px-aff">${C.aff.map(a => /^image\//.test(a.ct || 'image/') ? `<a href="${esc(proUrl(a))}" target="_blank" rel="noopener"><img src="${esc(proUrl(a))}" alt="Affiche"></a>` : `<a class="btn sm" href="${esc(proUrl(a))}" target="_blank" rel="noopener">📄 ${esc(a.name || 'Affiche')}</a>`).join('')}</div>` : ''}
+    <div><span class="eyebrow">🏟️ Invitation${C.club ? ' · ' + esc(C.club) : ''}</span><h3 style="margin:2px 0">${esc(C.match || e.titre)}</h3><small class="muted">${esc(fmtLong(e.date))}${e.heure ? ' · ' + esc(e.heure) : ''}${e.lieu ? ' · 📍 ' + esc(e.lieu) : ''}</small></div>
+    <div class="px-roles">${PRO_R.filter(r => +C.roles[r[0]]).map(r => { const n = S.filter(x => x.role === r[0]).length; return `<div><small>${r[1]} ${esc(r[2])}</small><b>${CTX.canEdit || proIsStaff(e) ? n + ' / ' : ''}${+C.roles[r[0]]}</b></div>`; }).join('')}</div>
+    ${C.rdvH || C.rdvL ? `<p style="margin:0">⏰ Rendez-vous ${C.rdvH ? 'à <b>' + esc(C.rdvH) + '</b>' : ''}${C.rdvL ? ' · ' + esc(C.rdvL) : ''}</p>` : ''}${C.tenue ? `<p style="margin:0">👕 ${esc(C.tenue)}</p>` : ''}
+    ${C.tr ? `<p style="margin:0">${esc((PRO_TR.find(x => x[0] === C.tr) || ['', ''])[1])}${C.trInfo ? ' · ' + esc(C.trInfo) : ''}</p>` : ''}${C.acc ? `<p style="margin:0">🧑‍🤝‍🧑 Accompagnateurs : ${esc(C.acc)}</p>` : ''}
+    ${tot && (CTX.canEdit || proIsStaff(e)) ? `<small class="muted">${S.length} enfant${S.length > 1 ? 's' : ''} retenu${S.length > 1 ? 's' : ''} sur ${tot} place${tot > 1 ? 's' : ''}${C.dlp ? ' · propositions des coachs jusqu\'au ' + esc(fmtShort(C.dlp)) : ''}${C.dlf ? ' · réponse des familles jusqu\'au ' + esc(fmtShort(C.dlf)) : ''}</small>` : ''}</div>`;
+}
+
+function tabPro(e){ const C = proCfg(e), ed = CTX.canEdit, st = proIsStaff(e);
+  let b = proHead(e, C);
+  const mine = proMineSel(e);
+  if (mine.length) b += mine.map(p => proFamCard(e, C, p)).join('');
+  if (!ed && !st) return b + (mine.length ? '' : '<div class="card"><p class="muted" style="margin:0">Invitation réservée aux enfants retenus par le club.</p></div>');
+  const subs = [['sel', '🎯 Sélection'], ['fam', '👪 Familles']].concat(ed ? [['cfg', '⚙️ Réglages']] : []);
+  if (!PX.sub || !subs.some(s => s[0] === PX.sub)) PX.sub = ed && !C.club && !C.match ? 'cfg' : 'sel';
+  b += `<div class="tabs px-sub">${subs.map(([k, l]) => `<button type="button" data-a="pxsub" data-k="${k}" aria-selected="${PX.sub === k}">${l}</button>`).join('')}</div>`;
+  if (PX.sub === 'cfg') return b + proCfgView(e, C);
+  if (PX.sub === 'fam') return b + proFamView(e, C);
+  return b + proSelView(e, C);
+}
+
+function proSelView(e, C){ const ed = CTX.canEdit, T = teamsAll().filter(t => !C.eqs.length || C.eqs.includes(t.id)), eqs = T.map(t => t.id);
+  if (PX.eq && !eqs.includes(PX.eq)) PX.eq = '';
+  const myT = eqs.filter(proStaffOf); if (!ed && !PX.eq && myT.length) PX.eq = myT[0];
+  const P = proPl().filter(p => eqs.includes(p.eq) && (!PX.eq || p.eq === PX.eq)).map(p => { const pr = proDoc(e, 'p', p.id), s = proDoc(e, 's', p.id), H = proHist(e, p.id); return { p, pr, s, H, r: proRep(e, p.id) }; })
+    .sort((a, b) => (!!b.s - !!a.s) || (!!b.pr - !!a.pr) || (a.H.length - b.H.length) || ((b.p.ass ?? -1) - (a.p.ass ?? -1)) || String(a.p.nom).localeCompare(String(b.p.nom)));
+  let h = `<div class="card" style="gap:6px"><span class="eyebrow">🎯 Choisir les méritantes</span>
+    <small class="muted">${ed ? 'Les coachs proposent leurs joueuses, tu valides en choisissant le rôle.' : 'Propose les joueuses de ton équipe qui le méritent ; le responsable valide.'} Celles qui ne sont jamais allées à une invitation passent en premier (tour de rôle). Les familles ne voient rien tant qu'elles ne sont pas retenues.</small>
+    <div class="px-chips"><button type="button" class="chip" data-a="pxeq" data-k="" aria-pressed="${!PX.eq}">Toutes</button>${T.map(t => `<button type="button" class="chip" data-a="pxeq" data-k="${esc(t.id)}" aria-pressed="${PX.eq === t.id}">${esc(t.nom)}</button>`).join('')}</div></div>`;
+  if (!P.length) return h + `<div class="card"><p class="muted" style="margin:0">${proPl().length ? 'Aucune joueuse dans les équipes invitées.' : 'La liste des joueuses n\'est pas disponible ici.'}</p></div>`;
+  h += `<div class="card px-list">${P.map(({ p, pr, s, H, r }) => { const can = ed || proStaffOf(p.eq);
+    return `<div class="px-row${s ? ' on' : ''}"><div class="px-who"><b>${esc(p.nom)}</b><small>${esc(teamNom(p.eq))}${p.ass != null ? ' · assiduité ' + p.ass + ' %' : ''}${p.mj ? ' · ' + p.mj + ' match' + (p.mj > 1 ? 's' : '') : ''}${p.buts ? ' · ' + p.buts + ' but' + (p.buts > 1 ? 's' : '') : ''}</small>
+      <small>${H.length ? `🔁 déjà ${H.length} fois (dernière : ${esc(H[0].ev.titre)}, ${esc(fmtShort(H[0].ev.date))})` : '<span class="px-new">⭐ jamais allée</span>'}${pr ? ` · 🙋 proposée par ${esc(memName(pr.by))}${pr.motif ? ' : « ' + esc(pr.motif) + ' »' : ''}` : ''}${s && r ? (r.rep === 'ok' ? ' · ✅ confirmé' : ' · ❌ décliné') : s ? ' · ⏳ réponse attendue' : ''}</small></div>
+      <div class="px-act">${ed ? `<select data-pxsel="${esc(p.id)}" aria-label="Rôle pour ${esc(p.nom)}"><option value="">— non retenue</option>${PRO_R.filter(x => +C.roles[x[0]]).map(x => `<option value="${x[0]}" ${s && s.role === x[0] ? 'selected' : ''}>${x[1]} ${esc(x[2])}</option>`).join('')}</select>` : ''}
+        ${can && !s ? `<button type="button" class="btn sm ${pr ? '' : 'ghost'}" data-a="pxprop" data-id="${esc(p.id)}">${pr ? '🙋 Proposée ✕' : '🙋 Proposer'}</button>` : ''}${!ed && s ? `<span class="pill">${proRoleL(s.role)[1]} retenue</span>` : ''}</div></div>`; }).join('')}</div>`;
+  if (ed) { const S = proSel(e), todo = S.filter(x => !C.sent[x.pid]);
+    h += `<div class="card" style="gap:6px"><button type="button" class="btn pri" data-a="pxsend" ${todo.length ? '' : 'disabled'}>📣 Envoyer l'invitation aux familles retenues${todo.length ? ' (' + todo.length + ')' : ''}</button><small class="muted">Seules les familles des enfants retenus reçoivent un message et voient l'événement.</small></div>`; }
+  return h;
+}
+
+function proFamView(e, C){ const S = proSel(e), P = proPl();
+  if (!S.length) return '<div class="card"><p class="muted" style="margin:0">Personne n\'est encore retenu : onglet 🎯 Sélection.</p></div>';
+  const rows = S.map(s => ({ s, p: P.find(x => x.id === s.pid) || { id: s.pid, nom: '—', eq: s.eq }, r: proRep(e, s.pid) })).filter(o => CTX.canEdit || proStaffOf(o.p.eq));
+  const ok = rows.filter(o => o.r && o.r.rep === 'ok').length, no = rows.filter(o => o.r && o.r.rep === 'non').length, att = rows.length - ok - no;
+  return `<div class="card" style="gap:6px"><div class="px-roles"><div><small>Confirmés</small><b>${ok}</b></div><div><small>En attente</small><b>${att}</b></div><div><small>Déclinés</small><b>${no}</b></div></div>
+    ${rows.map(({ s, p, r }) => `<div class="px-row"><div class="px-who"><b>${esc(p.nom)}</b><small>${proRoleL(s.role)[1]} ${esc(proRoleL(s.role)[2])} · ${esc(teamNom(p.eq))}${C.sent[s.pid] ? '' : ' · invitation pas encore envoyée'}</small>
+      <small>${r ? (r.rep === 'ok' ? `✅ Confirmé par ${esc(r.nom || 'la famille')}${C.img ? (r.img ? ' · 📸 image ✅' : ' · 📸 image ✗') : ''}${C.sortie ? (r.sortie ? ' · 🚪 sortie ✅' : '') : ''}` : '❌ Décliné : choisis une autre joueuse dans 🎯 Sélection') : '⏳ Pas encore de réponse'}</small></div>
+      ${CTX.canEdit && r && r.rep === 'non' ? `<button type="button" class="btn sm ghost" data-a="pxdrop" data-id="${esc(s.pid)}">Retirer</button>` : ''}</div>`).join('')}
+    ${CTX.canEdit && att ? `<button type="button" class="btn sm" data-a="pxrel">📣 Relancer les familles sans réponse (${att})</button>` : ''}</div>`;
+}
+
+function proFamCard(e, C, p){ const s = proDoc(e, 's', p.id), r = proRep(e, p.id), R = proRoleL(s.role), late = C.dlf && C.dlf < todayStr(), kid = String(p.nom || '').split(' ')[0];
+  return `<div class="card px-inv" style="gap:8px"><span class="eyebrow">🎉 Invitation pour ${esc(kid)}</span><b>${R[1]} ${esc(R[2])}</b><small class="muted">${esc(R[3])}</small>
+    ${r ? `<p style="margin:0">${r.rep === 'ok' ? '✅ Vous avez confirmé : ' + esc(kid) + ' sera là.' : '❌ Vous avez décliné l\'invitation.'}</p>${late ? '' : `<button type="button" class="btn sm ghost" data-a="pxredo" data-id="${esc(p.id)}">Changer ma réponse</button>`}`
+    : late ? '<p class="muted" style="margin:0">La date limite de réponse est passée : contactez le responsable.</p>'
+    : `${C.img ? `<label class="chk"><input type="checkbox" id="px-img-${esc(p.id)}"> 📸 J'autorise le club et ${esc(C.club || 'le club organisateur')} à photographier et filmer ${esc(kid)} pendant l'événement (match parfois diffusé à la télévision).</label>` : ''}
+      ${C.sortie ? `<label class="chk"><input type="checkbox" id="px-sort-${esc(p.id)}"> 🚪 J'autorise ${esc(kid)} à participer à cette sortie avec les accompagnateurs du club.</label>` : ''}
+      <div class="row" style="gap:6px"><button type="button" class="btn pri" data-a="pxok" data-id="${esc(p.id)}">Oui, ${esc(kid)} sera là</button><button type="button" class="btn ghost" data-a="pxno" data-id="${esc(p.id)}">Non, pas disponible</button></div>${C.dlf ? `<small class="muted">Réponse avant le ${esc(fmtShort(C.dlf))}.</small>` : ''}`}</div>`;
+}
+
+function proCfgView(e, C){ const T = teamsAll(), f = (k, l, v, ph, ty) => `<label class="f"><span>${l}</span><input data-px="${k}" ${ty ? 'type="' + ty + '"' : ''} maxlength="120" value="${esc(v || '')}" placeholder="${esc(ph || '')}"></label>`;
+  return `<div class="card" style="gap:8px"><span class="eyebrow">⚙️ L'invitation</span>
+    ${f('club', 'Club qui invite', C.club, 'Ex. : Olympique Lyonnais')}${f('match', 'Match', C.match, 'Ex. : OL – Paris FC (Arkema Première Ligue)')}
+    <div class="f" style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">🖼️ Affiche envoyée par le club (photo ou PDF)</span><label class="btn sm" for="px-aff" style="cursor:pointer;align-self:flex-start">📎 Ajouter l'affiche</label><input id="px-aff" type="file" accept="image/*,application/pdf" multiple hidden>
+      ${C.aff.map((a, i) => `<div class="money"><span>${esc(a.name || 'Affiche')}</span><button class="x" data-a="pxaffdel" data-i="${i}" aria-label="Retirer">🗑️</button></div>`).join('')}</div>
+    <span class="eyebrow">🎟️ Places par rôle</span><div class="px-grid">${PRO_R.map(r => `<label class="f"><span>${r[1]} ${esc(r[2])}</span><input data-pxr="${r[0]}" type="number" min="0" max="99" value="${+C.roles[r[0]] || ''}" placeholder="0"></label>`).join('')}</div>
+    <span class="eyebrow">👥 Catégories invitées</span><div class="px-chips">${T.map(t => `<label class="chk"><input type="checkbox" data-pxeq="${esc(t.id)}" ${C.eqs.includes(t.id) ? 'checked' : ''}> ${esc(t.nom)}</label>`).join('') || '<small class="muted">Pas d\'équipes.</small>'}</div>
+    <div class="px-grid">${f('dlp', 'Propositions des coachs jusqu\'au', C.dlp, '', 'date')}${f('dlf', 'Réponse des familles jusqu\'au', C.dlf, '', 'date')}${f('rdvH', 'Heure du rendez-vous', C.rdvH, '', 'time')}${f('rdvL', 'Lieu du rendez-vous', C.rdvL, 'Ex. : parking du stade du club')}</div>
+    ${f('tenue', 'Tenue', C.tenue, 'Ex. : survêtement du club, baskets propres')}${f('acc', 'Accompagnateurs', C.acc, 'Ex. : 2 éducatrices et 1 parent')}
+    <div class="px-grid"><label class="f"><span>Transport</span><select data-px="tr">${PRO_TR.map(([k, l]) => `<option value="${k}" ${C.tr === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>${f('trInfo', 'Infos transport', C.trInfo, 'Ex. : départ 16 h 30, retour vers 22 h 30')}</div>
+    <span class="eyebrow">✍️ Autorisations demandées aux familles</span>
+    <label class="chk"><input type="checkbox" data-pxb="img" ${C.img ? 'checked' : ''}> 📸 Droit à l'image (match souvent filmé ou télévisé)</label>
+    <label class="chk"><input type="checkbox" data-pxb="sortie" ${C.sortie ? 'checked' : ''}> 🚪 Autorisation de sortie avec les accompagnateurs</label>
+    <button type="button" class="btn pri" data-a="pxsave">Enregistrer</button></div>`;
+}
+
+async function proClick(a, t, e){ if (!e) return false; const C = proCfg(e), y = scrollY;
+  if (a === 'pxsub') { PX.sub = t.dataset.k; render(); const n = document.querySelector('.px-sub'); if (n) n.scrollIntoView({ block: 'start' }); return true; }
+  if (a === 'pxeq') { PX.eq = t.dataset.k || ''; reRender(); return true; }
+  const fam = id => proMyKids().find(p => p.id === id);
+  if (a === 'pxok' || a === 'pxno') { const p = fam(t.dataset.id); if (!p || !proDoc(e, 's', p.id)) return true; const ok = a === 'pxok';
+    const img = !!(document.getElementById('px-img-' + p.id) || {}).checked, sortie = !!(document.getElementById('px-sort-' + p.id) || {}).checked;
+    if (ok && C.img && !img) { toast('Coche l\'autorisation de droit à l\'image pour confirmer.'); return true; }
+    if (ok && C.sortie && !sortie) { toast('Coche l\'autorisation de sortie pour confirmer.'); return true; }
+    await save('clubpro/' + e.id + '__r__' + p.id, { ev: e.id, pid: p.id, eq: p.eq, kind: 'rep', rep: ok ? 'ok' : 'non', img: ok && img, sortie: ok && sortie, uid: CTX.me.uid, nom: CTX.me.nom || '', at: Date.now() }, ok ? '✅ Merci, c\'est confirmé !' : 'Réponse enregistrée.');
+    respsOf(e).forEach(u => notifyTo(u, `🏟️ « ${e.titre} » : ${p.nom} ${ok ? 'confirme ✅' : 'décline ❌'}.`, e.id)); scrollTo(0, y); return true; }
+  if (a === 'pxredo') { const p = fam(t.dataset.id); if (!p) return true; await remove('clubpro/' + e.id + '__r__' + p.id, ''); scrollTo(0, y); return true; }
+  if (a === 'pxprop') { const p = proPl().find(x => x.id === t.dataset.id); if (!p || !(CTX.canEdit || proStaffOf(p.eq))) return true; const id = e.id + '__p__' + p.id;
+    if (proDoc(e, 'p', p.id)) { await remove('clubpro/' + id, 'Proposition retirée.'); scrollTo(0, y); return true; }
+    const motif = (prompt('Pourquoi elle ? (facultatif, visible du staff seulement)', '') || '').trim().slice(0, 140);
+    await save('clubpro/' + id, { ev: e.id, pid: p.id, eq: p.eq, kind: 'prop', by: CTX.me.uid, motif, at: Date.now() }, '🙋 Proposée.'); respsOf(e).forEach(u => notifyTo(u, `🏟️ « ${e.titre} » : ${memName(CTX.me.uid)} propose ${p.nom}.`, e.id)); scrollTo(0, y); return true; }
+  if (!CTX.canEdit) return false;
+  if (a === 'pxsave') { const g = k => { const el = document.querySelector(`[data-px="${k}"]`); return el ? String(el.value || '').trim() : ''; };
+    const roles = {}; PRO_R.forEach(r => { const el = document.querySelector(`[data-pxr="${r[0]}"]`); roles[r[0]] = Math.max(0, Math.min(99, parseInt(el && el.value, 10) || 0)); });
+    const eqs = [...document.querySelectorAll('[data-pxeq]:checked')].map(x => x.dataset.pxeq), b = k => !!(document.querySelector(`[data-pxb="${k}"]`) || {}).checked;
+    await proSet(e, { club: g('club').slice(0, 80), match: g('match').slice(0, 120), roles, eqs, dlp: g('dlp'), dlf: g('dlf'), rdvH: g('rdvH'), rdvL: g('rdvL').slice(0, 120), tenue: g('tenue').slice(0, 120), acc: g('acc').slice(0, 120), tr: g('tr'), trInfo: g('trInfo').slice(0, 120), img: b('img'), sortie: b('sortie') }, '✅ Invitation enregistrée.');
+    PX.sub = 'sel'; render(); return true; }
+  if (a === 'pxaffdel') { await proSet(e, { aff: C.aff.filter((_, i) => i !== +t.dataset.i) }, 'Affiche retirée.'); return true; }
+  if (a === 'pxdrop') { await remove('clubpro/' + e.id + '__s__' + t.dataset.id, 'Retirée de la sélection.'); scrollTo(0, y); return true; }
+  if (a === 'pxsend') { const P = proPl(), S = proSel(e).filter(x => !C.sent[x.pid]); if (!S.length) return true;
+    if (!confirm(`Envoyer l'invitation à ${S.length} famille${S.length > 1 ? 's' : ''} ?`)) return true;
+    const sent = Object.assign({}, C.sent); S.forEach(s => { const p = P.find(x => x.id === s.pid) || {}, R = proRoleL(s.role); (p.fam || []).forEach(u => notifyTo(u, `🎉 ${String(p.nom || '').split(' ')[0]} est invitée : ${R[1]} ${R[2]} · ${C.match || e.titre} (${fmtShort(e.date)}). Réponse dans Événements${C.dlf ? ' avant le ' + fmtShort(C.dlf) : ''}.`, e.id)); sent[s.pid] = Date.now(); });
+    await proSet(e, { sent }, `📣 Invitation envoyée à ${S.length} famille${S.length > 1 ? 's' : ''}.`); return true; }
+  if (a === 'pxrel') { const P = proPl(), L = proSel(e).filter(s => !proRep(e, s.pid)); L.forEach(s => { const p = P.find(x => x.id === s.pid) || {}; (p.fam || []).forEach(u => notifyTo(u, `⏰ Invitation « ${C.match || e.titre} » : merci de répondre${C.dlf ? ' avant le ' + fmtShort(C.dlf) : ''} (Événements).`, e.id)); });
+    toast(`Relance envoyée (${L.length}).`); return true; }
+  return false;
+}
+document.addEventListener('change', async ev => { const t = ev.target; if (!t || !t.dataset) return; const e = V.id ? evGet(V.id) : null; if (!e || e.kind !== 'pro' || !CTX.canEdit) return;
+  if (t.dataset.pxsel !== undefined) { const pid = t.dataset.pxsel, p = proPl().find(x => x.id === pid) || { eq: '' }, C = proCfg(e), role = t.value, y = scrollY;
+    if (role && +C.roles[role] && proSel(e).filter(x => x.role === role && x.pid !== pid).length >= +C.roles[role] && !confirm('Toutes les places de ce rôle sont prises. Ajouter quand même ?')) { reRender(); return; }
+    if (!role) { await remove('clubpro/' + e.id + '__s__' + pid, 'Retirée de la sélection.'); scrollTo(0, y); return; }
+    await save('clubpro/' + e.id + '__s__' + pid, { ev: e.id, pid, eq: p.eq, kind: 'sel', role, by: CTX.me.uid, at: Date.now() }, `${proRoleL(role)[1]} Retenue.`); scrollTo(0, y); return; }
+  if (t.id === 'px-aff' && t.files && t.files.length) { const C = proCfg(e), L = C.aff.slice();
+    for (const f of [...t.files].slice(0, 4)) { if (f.size > 10 * 1024 * 1024) { toast(f.name + ' : 10 Mo maximum.'); continue; }
+      try { if (CTX.upload) { const r = await CTX.upload(f); L.push({ id: r.id, name: f.name.slice(0, 80), ct: r.ct || f.type }); } else { const url = await new Promise((ok, ko) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = ko; fr.readAsDataURL(f); }); if (url.length > 900000) { toast(f.name + ' : trop lourd pour la démo.'); continue; } L.push({ id: uid(), name: f.name.slice(0, 80), ct: f.type, url }); } } catch(er){ toast(f.name + ' n\'a pas pu être envoyé.'); } }
+    t.value = ''; await proSet(e, { aff: L }, '🖼️ Affiche ajoutée.'); }
+});
 /* =====================================================================
    🙋 Participation (evts-25) — soirées, repas, fêtes, tournois…
    Onglet à cocher dans l'événement, comme 🛒 Vente.
