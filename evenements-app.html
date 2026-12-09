@@ -3718,6 +3718,11 @@ const feSatAll = e => CTX.list('clubins').filter(x => x.ev === e.id && x.fsat &&
 const feSatMine = e => CTX.get('clubins', e.id + '__s__' + CTX.me.uid);
 const feNowHm = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 const feProg = C => C.prog.slice().sort((a, b) => String(a.h).localeCompare(String(b.h)));
+/* annonce groupée : une seule notification au club entier si l'événement est pour tout le club, sinon une par membre (sans écrire une fiche par personne) */
+function feCast(e, msg, extra){ const all = !(e.eqs && e.eqs.length) && !(extra && extra.length);
+  if (all && CTX.notify && CTX.app) { CTX.notify(msg); return; }
+  const U = [...new Set(audMembers(e).map(m => m.uid).concat(extra || []))].filter(u => u && u !== CTX.me.uid);
+  U.forEach(u => { if (CTX.app && CTX.notifyTo) { try { CTX.notifyTo(u, msg); } catch(er){} } else notifyTo(u, msg, e.id); }); }
 async function feSet(e, patch, msg){ const d = Object.assign({}, e, { fete: Object.assign({}, feCfg(e), patch) }); delete d.id; const y = scrollY; await save('clubev/' + e.id, d, msg || ''); scrollTo(0, y); }
 function feInit(doc){ const h0 = doc.heure || '10:00', hm = (m) => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60), m0 = (+h0.slice(0, 2)) * 60 + (+h0.slice(3, 5) || 0), I = () => uid();
   doc.fete = {
@@ -3829,7 +3834,7 @@ async function feClick(a, t, e){ if (!e) return false; const C = feCfg(e), y = s
     if (k === 'zones') await feSet(e, { plan: Object.assign({}, C.plan, { zones: C.plan.zones.filter(x => x.id !== id) }) }, 'Retiré.'); else await feSet(e, { [k]: C[k].filter(x => x.id !== id) }, 'Retiré.'); return true; }
   if (a === 'fequi') { const r = C.rec.find(x => x.id === t.dataset.id); if (!r) return true; const q = prompt('Lauréat de « ' + r.t + ' » (caché aux familles tant qu\'il n\'est pas révélé)', r.qui || ''); if (q === null) return true;
     await feSet(e, { rec: C.rec.map(x => x.id === r.id ? Object.assign({}, x, { qui: q.trim().slice(0, 60) }) : x) }, '🏅 Enregistré.'); return true; }
-  if (a === 'ferev') { const r = C.rec.find(x => x.id === t.dataset.id); if (!r) return true; await feSet(e, { rec: C.rec.map(x => x.id === r.id ? Object.assign({}, x, { rev: !x.rev }) : x) }, r.rev ? '🙈 Caché aux familles.' : '👁️ Lauréat révélé.'); if (!r.rev) audMembers(e).forEach(m => notifyTo(m.uid, `🏅 ${r.t} : ${r.qui} !`, e.id)); return true; }
+  if (a === 'ferev') { const r = C.rec.find(x => x.id === t.dataset.id); if (!r) return true; await feSet(e, { rec: C.rec.map(x => x.id === r.id ? Object.assign({}, x, { rev: !x.rev }) : x) }, r.rev ? '🙈 Caché aux familles.' : '👁️ Lauréat révélé.'); if (!r.rev) feCast(e, `🏅 ${e.titre} · ${r.t} : ${r.qui} !`); return true; }
   if (a === 'feinv') { await feSet(e, { inv: C.inv.map(x => { if (x.id !== t.dataset.id) return x; const i = FE_INV.findIndex(s => s[0] === (x.st || '')); return Object.assign({}, x, { st: FE_INV[(i + 1) % FE_INV.length][0] }); }) }); return true; }
   if (a === 'femat') { await feSet(e, { mat: C.mat.map(x => x.id === t.dataset.id ? Object.assign({}, x, { ok: !x.ok }) : x) }); return true; }
   if (a === 'fequim') { const m = C.mat.find(x => x.id === t.dataset.id); if (!m) return true; const q = prompt('Qui s\'occupe de « ' + m.n + ' » ?', m.qui || ''); if (q === null) return true;
@@ -3837,10 +3842,10 @@ async function feClick(a, t, e){ if (!e) return false; const C = feCfg(e), y = s
   if (a === 'feplandel') { await feSet(e, { plan: Object.assign({}, C.plan, { img: null }) }, 'Plan retiré.'); return true; }
   if (a === 'fephdel') { const L = C.photos.slice(); L.splice(+t.dataset.i, 1); await feSet(e, { photos: L }, 'Photo retirée.'); return true; }
   if (a === 'fesatopen') { const on = !C.satis; await feSet(e, { satis: on }, on ? '⭐ Questionnaire ouvert.' : 'Questionnaire fermé.');
-    if (on) audMembers(e).forEach(m => notifyTo(m.uid, `⭐ « ${e.titre} » : donnez votre avis en 1 minute (onglet 🎉 Fête → 💬 Après).`, e.id)); return true; }
+    if (on) feCast(e, `⭐ « ${e.titre} » : donnez votre avis en 1 minute (onglet 🎉 Fête → 💬 Après).`); return true; }
   if (a === 'femerci') { const txt = v('fe-merci').slice(0, 800); if (!txt) { toast('Écris le mot de remerciement.'); return true; }
     await feSet(e, { merci: { txt, at: Date.now() } }, '💌 Mot envoyé.');
-    const U = new Set(audMembers(e).map(m => m.uid).concat(insOf(e.id).map(x => x.uid))); U.forEach(u => notifyTo(u, `💌 ${e.titre} : ${txt.split('\n')[0].slice(0, 200)}`, e.id)); return true; }
+    feCast(e, `💌 ${e.titre} : ${txt.split('\n')[0].slice(0, 200)}`, e.eqs && e.eqs.length ? insOf(e.id).map(x => x.uid) : null); return true; }
   return false;
 }
 async function feFiles(t, max){ const L = [];
