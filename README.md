@@ -1,3 +1,3 @@
 # Mon Vestiaire Club
 
-mvs-280.zip — vraie appli : index.html?club=<club> · démo : demo/ · simulateur : simulateur-live.html
+mvs-281.zip — vraie appli : index.html?club=<club> · démo : demo/ · simulateur : simulateur-live.html

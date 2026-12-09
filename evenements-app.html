@@ -126,6 +126,20 @@ label.f{min-width:0}
 .slotrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.slotrow input[type=date]{width:auto;flex:0 1 150px}
 #f-shop:has(input[name=mode][value=liv]:checked) .sl-ret,#f-shop:has(input[name=mode][value=ret]:checked) .sl-liv{display:none}
 .lt-big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.lt-big div{background:var(--c-pl,#eef2f8);border-radius:12px;padding:8px;text-align:center;display:flex;flex-direction:column;gap:2px}.lt-big span{font-size:1.3rem}.lt-big b{font-size:.82rem;line-height:1.2}.lt-big small{font-size:.7rem;color:#64748b}
+.tabs.fe-sub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;position:static;margin:0;padding:0;overflow:visible}.tabs.fe-sub button{white-space:normal;padding:7px 4px;font-size:.82rem;line-height:1.15;text-overflow:clip;overflow:visible}.tabs.fe-sub button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.fe-now{background:#fee2e2;color:#991b1b;border-radius:10px;padding:6px 10px;font-size:.92em}.fe-next{font-size:.92em}
+.fe-list{gap:6px}.fe-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line,#e5e7eb)}.fe-row:first-of-type{border-top:0}
+.fe-row.on{background:#fff7ed;border-radius:10px;padding:8px}.fe-row.past{opacity:.55}.fe-row.ok .fe-who b{text-decoration:line-through;opacity:.7}
+.fe-h{display:flex;flex-direction:column;align-items:center;min-width:46px;font-variant-numeric:tabular-nums}.fe-h small{opacity:.6}
+.fe-ic{font-size:1.4em;flex:none}.fe-who{flex:1;min-width:0;display:flex;flex-direction:column}.fe-who small{opacity:.8}
+.fe-live{color:#dc2626;font-weight:700}.fe-x{border:0;background:none;color:#9ca3af;font-size:1em;cursor:pointer;padding:4px}
+.fe-chk{border:0;background:none;font-size:1.3em;cursor:pointer;padding:0}
+.fe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}
+.fe-plan img{width:100%;max-height:420px;object-fit:contain;border-radius:12px;display:block;background:#f3f4f6}
+.fe-zones{display:flex;flex-wrap:wrap;gap:6px}.fe-zones .fe-x{padding:0 0 0 4px}
+.fe-ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.fe-th{position:relative}.fe-th img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+.fe-th .fe-x{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:22px;height:22px;padding:0;line-height:22px}
+.fe-merci{background:linear-gradient(135deg,#fdf2f8,#eff6ff)}
 .px-aff{display:flex;gap:8px;overflow-x:auto}.px-aff a{flex:none}.px-aff img{height:210px;width:auto;aspect-ratio:420/594;object-fit:cover;border-radius:12px;display:block;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .px-roles{display:flex;flex-wrap:wrap;gap:6px}.px-roles>div{flex:1 1 90px;background:var(--c-pl,#eef2f8);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column}.px-roles small{font-size:.74rem;color:#64748b}.px-roles b{font-size:1.05rem}
 .px-chips{display:flex;flex-wrap:wrap;gap:6px}.px-chips .chk{margin:0}.px-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -318,7 +332,7 @@ html,body{max-width:100%;overflow-x:hidden}main,.card,.sheet,section{max-width:1
    ===================================================================== */
 (function(){
 'use strict';
-const VERSION = 'evts-49';
+const VERSION = 'evts-50';
 
 /* ---------- listes (reprises de MVC, complétées) ---------- */
 const KINDS = [
@@ -360,17 +374,18 @@ const OPT_TABS = [
   ['tour','🏆','Tournoi','Catégories, terrains, équipes, poules, planning automatique, scores en direct, classements, phase finale, écran géant'],
   ['stage','⚽','Stage','Inscriptions par jour ou semaine (lien public pour les extérieurs), prix licencié / extérieur, fratrie, options, fiche sanitaire, appel matin et soir, groupes, planning, attestations, photos, bilan, satisfaction'],
   ['loto','🎟️','Loto / tombola','Cartons (créés par l\'appli ou achetés) ou tickets, carnets confiés aux familles, réservation avec lien public, caisse, lots et sponsors, boulier, écran géant, vérification des cartons, gagnants, buvette, bilan'],
+  ['fete','🎉','Fête','Programme par créneau et terrain, remise des récompenses, buvette et stands, plan du site, album photo, invités d\'honneur (sponsors, élus), matériel à prévoir, questionnaire de satisfaction, mot de remerciement'],
   ['pro','🏟️','Invitation','Affiche du club pro, places par rôle (escort kids, ramasseurs, drapeaux, places), sélection des méritantes par les coachs, tour de rôle, invitation discrète aux seules familles retenues, confirmation, autorisations, transport'],
   ['reu','🏛️','Réunion / AG','Convocation, ordre du jour, documents, pouvoirs, questions écrites, émargement, quorum, votes, élections, procès-verbal signé'],
   ['part','🙋','Participation','Qui vient ? Oui / peut-être / non, nombre de personnes et d\'invités, soirée complète ou partielle, questions à cocher avec quantité, discussion façon WhatsApp']
 ];
 const KIND_HIDE_TABS0 = { autre:[],  repas:['tour','livraison','reu','stage'], ag:['tour','livraison','vente','stage'], reunion:['tour','livraison','vente','stage'], stage:['tour','livraison','vente','reu'],
   vente:['reu','stage'], tournoi:['reu','stage','livraison'], fete:['reu','stage','livraison'], loto:['tour','livraison','reu','stage','vente'], solid:['livraison','reu','stage'], vide:['tour','livraison','reu','stage'], po:['tour','livraison','reu','vente'], sortie:['tour','livraison','reu','stage'], pro:['tour','livraison','reu','stage','vente','part'] };
-const KIND_HIDE_TABS = Object.fromEntries(Object.entries(KIND_HIDE_TABS0).map(([k, v]) => [k, (k === 'loto' ? v : v.concat(['loto'])).concat(k === 'pro' ? [] : ['pro'])]));   /* evts-47 : 🎟️ seulement pour Loto / tombola */   /* repas / soirée : pas de tournoi ni de livraison */
-const KIND_DEF_TABS = { vente:['vente'], repas:['part'], fete:['part'], loto:['loto'], tournoi:['tour'], ag:['reu'], reunion:['reu'], stage:['stage'], solid:['part'], po:['part'], sortie:['part'], vide:[], pro:['pro'] };   /* evts-08 : 🚚 Livraison seulement si on la coche */
+const KIND_HIDE_TABS = Object.fromEntries(Object.entries(KIND_HIDE_TABS0).map(([k, v]) => [k, (k === 'loto' ? v : v.concat(['loto'])).concat(k === 'pro' ? [] : ['pro']).concat(k === 'fete' ? [] : ['fete'])]));   /* evts-47 : 🎟️ seulement pour Loto / tombola */   /* repas / soirée : pas de tournoi ni de livraison */
+const KIND_DEF_TABS = { vente:['vente'], repas:['part'], fete:['fete','part'], loto:['loto'], tournoi:['tour'], ag:['reu'], reunion:['reu'], stage:['stage'], solid:['part'], po:['part'], sortie:['part'], vide:[], pro:['pro'] };   /* evts-08 : 🚚 Livraison seulement si on la coche */
 /* evts-48 : notice en images du module, ouverte depuis l'événement (PDF hébergé avec l'appli) */
 const EV_NOTICE_BASE = 'https://69140cb.github.io/MCV-test/notices/';
-const EV_NOTICE = { pro: 'Notice-Invitation-club-pro.pdf', vente: 'Notice-Vente-de-sapins.pdf', tournoi: 'Notice-Tournoi.pdf', repas: 'Notice-Repas-et-soirees.pdf', ag: 'Notice-Reunion-et-AG.pdf', reunion: 'Notice-Reunion-et-AG.pdf', stage: 'Notice-Stage.pdf', loto: 'Notice-Loto-et-tombola.pdf', fete: 'Notice-Benevoles-et-participation.pdf', solid: 'Notice-Benevoles-et-participation.pdf', po: 'Notice-Benevoles-et-participation.pdf', sortie: 'Notice-Benevoles-et-participation.pdf', vide: 'Notice-Benevoles-et-participation.pdf', autre: 'Notice-Benevoles-et-participation.pdf' };
+const EV_NOTICE = { pro: 'Notice-Invitation-club-pro.pdf', vente: 'Notice-Vente-de-sapins.pdf', tournoi: 'Notice-Tournoi.pdf', repas: 'Notice-Repas-et-soirees.pdf', ag: 'Notice-Reunion-et-AG.pdf', reunion: 'Notice-Reunion-et-AG.pdf', stage: 'Notice-Stage.pdf', loto: 'Notice-Loto-et-tombola.pdf', fete: 'Notice-Fete-du-club.pdf', solid: 'Notice-Benevoles-et-participation.pdf', po: 'Notice-Benevoles-et-participation.pdf', sortie: 'Notice-Benevoles-et-participation.pdf', vide: 'Notice-Benevoles-et-participation.pdf', autre: 'Notice-Benevoles-et-participation.pdf' };
 const lbl = (L,k) => L.find(x => x[0] === k) || L[L.length - 1];
 
 /* ---------- outils ---------- */
@@ -388,6 +403,10 @@ const eur = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('fr-FR', { s
 const hm = s => { const [h,m] = String(s||'').split(':').map(Number); return isNaN(h) ? null : h*60 + (m||0); };
 
 /* ---------- format d'un événement (compatible avec l'ancien clubev de MVC) ---------- */
+function feDemoPlan(){ const z = (x, y, w, hh, c, t) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="8" fill="${c}"/><text x="${x + w / 2}" y="${y + hh / 2 + 6}" font-family="Arial" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">${t}</text>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="600" height="400" fill="#e8f5e9"/><rect x="20" y="20" width="330" height="200" rx="6" fill="#2e8b3e" stroke="#fff" stroke-width="4"/><path d="M185 20v200" stroke="#fff" stroke-width="3"/><circle cx="185" cy="120" r="30" fill="none" stroke="#fff" stroke-width="3"/><text x="185" y="245" font-family="Arial" font-size="15" fill="#14532d" text-anchor="middle">Terrain d’honneur</text><rect x="20" y="265" width="200" height="115" rx="6" fill="#3fa34d" stroke="#fff" stroke-width="3"/><text x="120" y="328" font-family="Arial" font-size="15" fill="#fff" text-anchor="middle">Terrain annexe · jeux</text>' + z(380, 20, 200, 70, '#b45309', '🍔 Barbecue') + z(380, 105, 200, 70, '#1d4ed8', '🥤 Buvette') + z(380, 190, 95, 60, '#7c3aed', '🎣 Stands') + z(485, 190, 95, 60, '#0f766e', '🚻 WC') + z(250, 265, 120, 55, '#dc2626', '⛑️ Secours') + z(380, 270, 200, 110, '#6b7280', '🅿️ Parking') + '<text x="300" y="395" font-family="Arial" font-size="11" fill="#14532d" text-anchor="middle">Plan de démonstration</text></svg>'); }
+function feDemoPh(i){ const C = [['#fde68a', '#f59e0b', '🏆'], ['#bfdbfe', '#2563eb', '⚽'], ['#fecaca', '#dc2626', '🎈'], ['#bbf7d0', '#16a34a', '🍔']][i % 4];
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C[0]}"/><stop offset="1" stop-color="${C[1]}"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><text x="150" y="185" font-size="120" text-anchor="middle">${C[2]}</text></svg>`); }
 function proDemoAff(){ return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 594"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16285c"/><stop offset="1" stop-color="#b3112e"/></linearGradient></defs><rect width="420" height="594" fill="url(#g)"/><circle cx="210" cy="230" r="120" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="6"/><path d="M0 470h420v124H0z" fill="#2e8b3e"/><path d="M0 470h420" stroke="#fff" stroke-width="4"/>' + [70, 140, 210, 280, 350].map((x, i) => '<circle cx="' + x + '" cy="' + (392 - (i % 2) * 6) + '" r="16" fill="#f1c9a5"/><rect x="' + (x - 20) + '" y="' + (410 - (i % 2) * 6) + '" width="40" height="60" rx="10" fill="#fff"/><circle cx="' + (x + 18) + '" cy="' + (430 - (i % 2) * 6) + '" r="10" fill="#f1c9a5"/><rect x="' + (x + 9) + '" y="' + (440 - (i % 2) * 6) + '" width="18" height="30" rx="6" fill="#ffd34d"/>').join('') + '<text x="210" y="70" font-family="Arial" font-size="18" fill="#fff" text-anchor="middle" letter-spacing="3">OLYMPIQUE DE LA SAÔNE (FICTIF)</text><text x="210" y="190" font-family="Arial Black,Arial" font-weight="900" font-size="44" fill="#fff" text-anchor="middle">ESCORT</text><text x="210" y="240" font-family="Arial Black,Arial" font-weight="900" font-size="44" fill="#ffd34d" text-anchor="middle">KIDS</text><text x="210" y="290" font-family="Arial" font-size="20" fill="#fff" text-anchor="middle">Entre sur le terrain avec les joueuses !</text><text x="210" y="530" font-family="Arial" font-weight="700" font-size="20" fill="#fff" text-anchor="middle">D1 féminine · coup d’envoi 20 h 45</text><text x="210" y="560" font-family="Arial" font-size="15" fill="#fff" text-anchor="middle">Affiche de démonstration</text></svg>'); }
 function migrate(e){
   const x = Object.assign({}, e || {});
@@ -420,6 +439,8 @@ function load(){ if (MEM) return MEM; try { const r = localStorage.getItem(STORE
   /* evts-25 : la démo existante reçoit la soirée avec l'onglet Participation */
   try { if (MEM.clubev && !MEM.clubev.soiree && !MEM._soiree) { const S0 = seed(); MEM.clubev.soiree = S0.clubev.soiree; MEM.clubins = MEM.clubins || {}; MEM.clubmsg = MEM.clubmsg || {};
       Object.keys(S0.clubins).filter(k => k.startsWith('soiree')).forEach(k => { MEM.clubins[k] = S0.clubins[k]; }); Object.assign(MEM.clubmsg, S0.clubmsg); MEM._soiree = 1; persist(); } } catch(er){}
+  /* evts-50 : la démo existante reçoit la fête du club */
+  try { if (MEM.clubev && !MEM._fete) { const S0 = seed(); MEM.clubev.fete = S0.clubev.fete; MEM._fete = 1; persist(); } } catch(er){}
   /* evts-49 : la démo existante reçoit l'invitation d'un club pro */
   try { if (MEM.clubev && !MEM._pro) { const S0 = seed(); MEM.clubev.pro = S0.clubev.pro; MEM.clubev.pro0 = S0.clubev.pro0; MEM.clubpro = Object.assign(MEM.clubpro || {}, S0.clubpro); MEM._pro = 1; persist(); } } catch(er){}
   return MEM; }
@@ -484,6 +505,17 @@ function seed(){
   const msg = {}, mm = (k, u, txt, min) => { const m = DEMO_MEMBERS.find(x => x.uid === u); msg['soiree__c__' + k] = { ev:'soiree', chat:true, uid:u, nom:m.nom, txt, at:Date.now() - min * 60000, org: u === 'u-resp' }; };
   mm('a', 'u-resp', 'Bonsoir à tous ! Les réponses sont ouvertes jusqu\'au 15 décembre. Pensez à indiquer vos invités 🎄', 300); mm('b', 'u-m2', 'Super ! On sera 4. Je ramène un gâteau au chocolat.', 240);
   mm('c', 'u-m4', 'Est-ce qu\'il y a un menu sans fruits à coque ?', 120); mm('d', 'u-resp', 'Oui, je préviens le traiteur, c\'est noté dans ta réponse 👍', 90);
+  { const fd = { titre:'Fête du club', kind:'fete', sub:'fete', date: ny + '-06-12', heure:'10:00', fin:'18:30', lieu:'Stade municipal', adresse:'', tabs:[], creneaux:[], statut:'publie',
+      desc:'La grande fête de fin de saison : matchs de toutes les catégories, jeux pour les enfants, barbecue, buvette, remise des récompenses et match parents / enfants. Toutes les familles sont invitées !',
+      infos:'Pensez aux casquettes et aux gourdes.\nParking derrière les vestiaires.' };
+    feInit(fd); const F = fd.fete;
+    F.rec[0].qui = 'Équipe U13 F'; F.rec[2].qui = 'Gérard (buvette, fictif)'; F.rec[2].rev = true; F.rec[0].par = 'le président'; F.rec[3].par = 'M. le Maire (fictif)';
+    F.stands[0].resp = 'Sylvie (fictif)'; F.stands[0].h = '10 h – 18 h'; F.stands[0].info = 'Boissons 1 €, café 0,50 €'; F.stands[1].h = '12 h – 14 h 30'; F.stands[1].info = 'Saucisse-frites 5 €, sur réservation'; F.stands[2].info = '1 € les 3 lignes'; F.stands[4].info = 'Tirage à 17 h 30';
+    F.inv = [{ id: uid(), n:'M. le Maire (fictif)', q:'Mairie', st:'ok' }, { id: uid(), n:'Adjointe aux sports (fictif)', q:'Mairie', st:'env' }, { id: uid(), n:'Boulangerie du Stade (fictif)', q:'Sponsor des maillots U11', st:'env' }, { id: uid(), n:'Garage de la Saône (fictif)', q:'Sponsor du tournoi', st:'' }];
+    F.mat.forEach((m, i) => { if (i < 4) m.ok = true; }); F.mat[0].qui = 'Mairie (prêt)'; F.mat[3].qui = 'Thierry (fictif)'; F.mat[6].qui = 'Le président';
+    F.plan.img = { id: 'feplan', ct: 'image/svg+xml', url: feDemoPlan() };
+    F.photos = [0, 1, 2, 3].map(i => ({ id: 'feph' + i, ct: 'image/svg+xml', url: feDemoPh(i) }));
+    add('fete', fd); }
   const clubpro = {}, cp = (ev, k, pid, o) => { const P = DEMO_PLAYERS.find(x => x.id === pid); clubpro[ev + '__' + k + '__' + pid] = Object.assign({ ev, pid, eq: P.eq, kind: { p:'prop', s:'sel', r:'rep' }[k], at: Date.now() - 2 * 864e5 }, o); };
   cp('pro0', 's', 'dp9', { role:'ramass', by:'u-resp' }); cp('pro0', 's', 'dp7', { role:'ramass', by:'u-resp' }); cp('pro0', 's', 'dp6', { role:'ramass', by:'u-resp' });
   cp('pro', 'p', 'dp0', { by:'u-m5', motif:'Toujours présent, super état d\'esprit' }); cp('pro', 'p', 'dp2', { by:'u-m5', motif:'Meilleur buteur et très assidu' }); cp('pro', 'p', 'dp4', { by:'u-m5', motif:'' });
@@ -702,7 +734,7 @@ function viewEvent(e){
     ${CTX.canEdit ? `<div class="row"><button type="button" class="btn sm" style="background:#fff" data-a="edit" data-id="${e.id}">✏️ Modifier</button>${EV_NOTICE[e.kind] ? `<a class="btn sm" style="background:#fff;text-decoration:none" target="_blank" rel="noopener" href="${EV_NOTICE_BASE + EV_NOTICE[e.kind]}">📘 Notice</a>` : ''}${e.statut === 'brouillon' ? `<button type="button" class="btn sm pri" data-a="publish" data-id="${e.id}">📣 Publier</button>` : ''}</div>` : ''}
   </section>
   <nav class="tabs">${tabs.map(([key, l, opt]) => `<button type="button" class="${V.tab === key ? 'on' : ''} ${opt ? 'opt' : ''}" data-a="tab" data-t="${key}">${l}</button>`).join('')}</nav>`;
-  b += ({ pres:tabPres, infos:tabInfos, benev:tabBenev, vente:tabVente, livraison:tabLivraison, part:tabPart, reu:tabReu, stage:tabStage, loto:tabLoto, pro:tabPro, tour:tabTour, suivi:tabSuivi, bilan:tabBilan }[V.tab] || tabPres)(e);
+  b += ({ pres:tabPres, infos:tabInfos, benev:tabBenev, vente:tabVente, livraison:tabLivraison, part:tabPart, reu:tabReu, stage:tabStage, loto:tabLoto, pro:tabPro, fete:tabFete, tour:tabTour, suivi:tabSuivi, bilan:tabBilan }[V.tab] || tabPres)(e);
   return b;
 }
 
@@ -2372,6 +2404,7 @@ document.addEventListener('click', async ev => {
   if (a.startsWith('lz') && await lieuxClick(a, t, ev)) return;
   if (a.startsWith('ru') && await reuClick(a, t, e)) return;
   if (a.startsWith('px') && await proClick(a, t, e)) return;
+  if (a.startsWith('fe') && await feClick(a, t, e)) return;
   if (a.startsWith('lt') && (CTX.pub ? await ltPubClick(a, t, e) : await lotoClick(a, t, e))) return;
   if (a.startsWith('st') && (CTX.pub ? await stPubClick(a, t, e) : await stageClick(a, t, e))) return;
   if (a.startsWith('rz') && await rzClick(a, t, ev)) return;
@@ -2471,6 +2504,7 @@ document.addEventListener('submit', async ev => {
       if (!doc.creneaux.length) doc.creneaux = [['autre', 'Encadrant · groupe des petits', 2], ['autre', 'Encadrant · groupe des grands', 2], ['accueil', 'Accueil des familles (matin et soir)', 1]].map(([poste, lib, besoin]) => ({ id: uid(), poste, lib, de: doc.heure || '09:00', a: doc.fin || '17:00', besoin })); }
     if (!old && doc.kind === 'loto' && !doc.loto) { ltInit(doc); V.tabNext = 'loto'; }
     if (!old && doc.kind === 'pro' && !doc.pro) { proInit(doc); V.tabNext = 'pro'; }
+    if (!old && doc.kind === 'fete' && !doc.fete) { feInit(doc); V.tabNext = 'fete'; }
     if (!old && (doc.kind === 'ag' || doc.kind === 'reunion') && !doc.reu) { reuInit(doc); if (!doc.tabs.includes('reu')) doc.tabs.push('reu'); V.tabNext = 'reu'; }
     if (!old && doc.kind === 'repas') {   /* evts-40 : repas pré-rempli (apéritif, date limite 3 jours avant, bénévoles) */
       const lim = (() => { const d = pd(doc.date); d.setDate(d.getDate() - 3); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); })();
@@ -3666,6 +3700,159 @@ document.addEventListener('change', async ev => { const t = ev.target; if (!t ||
     t.value = ''; await proSet(e, { aff: L }, '🖼️ Affiche ajoutée.'); }
 });
 /* =====================================================================
+   🎉 Fête du club (evts-50) — journée festive : programme, récompenses, stands, plan, photos, invités, matériel, après.
+   Réglages : e.fete = { prog:[{id,h,f,lieu,t,ty}], rec:[{id,t,qui,cat,h,par}], stands:[{id,ic,n,resp,h,info}],
+     inv:[{id,n,q,st}] (invités d'honneur : sponsors, élus…), mat:[{id,n,q,qui,ok}], plan:{ img, zones:[{id,ic,n}] },
+     photos:[{id,url?,ct}], satis (questionnaire ouvert), merci:{ txt, at } }
+   Repas / barbecue : onglet 🙋 Participation en mode repas (réservations adulte / enfant, j'amène…).
+   Bénévoles par poste : onglet Bénévoles (créneaux pré-remplis : installation, buvette, barbecue, stands, rangement).
+   Avis des familles : clubins/{ev}__s__{uid} = { ev, part:true, fsat:true, uid, nom, sat:{n,t,at} } (chacun n'écrit que sa fiche).
+   ===================================================================== */
+const FE_TY = [['match', '⚽', 'Match'], ['anim', '🎈', 'Animation'], ['remise', '🏅', 'Remise des récompenses'], ['repas', '🍔', 'Repas / barbecue'], ['autre', '📌', 'Autre']];
+const FE_INV = [['', '📝', 'À inviter'], ['env', '✉️', 'Invitation envoyée'], ['ok', '✅', 'Présent'], ['exc', '🙏', 'Excusé']];
+const FE = { sub: '' };
+const feCfg = e => { const F = (e && e.fete) || {}; return Object.assign({ prog: [], rec: [], stands: [], inv: [], mat: [], photos: [], satis: false, merci: null }, F, { plan: Object.assign({ img: null, zones: [] }, F.plan || {}) }); };
+const feTy = k => FE_TY.find(x => x[0] === k) || FE_TY[4];
+const feUrl = a => a ? (a.url || (CTX.fileUrl ? CTX.fileUrl(a.id) : '')) : '';
+const feSatAll = e => CTX.list('clubins').filter(x => x.ev === e.id && x.fsat && x.sat);
+const feSatMine = e => CTX.get('clubins', e.id + '__s__' + CTX.me.uid);
+const feNowHm = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const feProg = C => C.prog.slice().sort((a, b) => String(a.h).localeCompare(String(b.h)));
+async function feSet(e, patch, msg){ const d = Object.assign({}, e, { fete: Object.assign({}, feCfg(e), patch) }); delete d.id; const y = scrollY; await save('clubev/' + e.id, d, msg || ''); scrollTo(0, y); }
+function feInit(doc){ const h0 = doc.heure || '10:00', hm = (m) => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60), m0 = (+h0.slice(0, 2)) * 60 + (+h0.slice(3, 5) || 0), I = () => uid();
+  doc.fete = {
+    prog: [[0, 150, 'Terrains', 'Matchs des jeunes (U7 à U13)', 'match'], [60, 240, 'Terrain annexe', 'Jeux et animations pour les enfants', 'anim'], [150, 240, 'Club-house', 'Barbecue', 'repas'], [240, 330, 'Terrain d\'honneur', 'Match parents / enfants', 'match'], [330, 375, 'Tribune', 'Remise des récompenses', 'remise']]
+      .map(([a, b, lieu, t, ty]) => ({ id: I(), h: hm(m0 + a), f: hm(m0 + b), lieu, t, ty })),
+    rec: [['Meilleure progression de la saison', 'U13 F'], ['Joueuse ou joueur le plus assidu', ''], ['Bénévole de l\'année', ''], ['Trophée du fair-play', '']].map(([t, cat]) => ({ id: I(), t, qui: '', cat, h: hm(m0 + 330), par: '' })),
+    stands: [['🥤', 'Buvette'], ['🍔', 'Barbecue'], ['🎣', 'Pêche à la ligne'], ['🎨', 'Maquillage'], ['🎟️', 'Tombola']].map(([ic, n]) => ({ id: I(), ic, n, resp: '', h: '', info: '' })),
+    inv: [], mat: [['Barnums', 4], ['Tables', 12], ['Chaises', 60], ['Barbecue + charbon', 2], ['Glacières', 4], ['Sono + micro', 1], ['Coupes et médailles', 1], ['Trousse de secours', 1], ['Sacs poubelle', 20], ['Rallonges électriques', 3]].map(([n, q]) => ({ id: I(), n, q, qui: '', ok: false })),
+    plan: { img: null, zones: [['🍔', 'Barbecue'], ['🥤', 'Buvette'], ['🚻', 'Toilettes'], ['⛑️', 'Poste de secours'], ['🅿️', 'Parking']].map(([ic, n]) => ({ id: I(), ic, n })) },
+    photos: [], satis: false, merci: null };
+  if (!doc.tabs.includes('fete')) doc.tabs.unshift('fete');
+  const lim = (() => { const d = pd(doc.date); d.setDate(d.getDate() - 4); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); })();
+  doc.part = Object.assign({ repas: true, apero: false, prixA: 10, prixE: 5, limite: lim, gratuit: false, paid: {} }, doc.part || {});
+  if (!doc.tabs.includes('part')) doc.tabs.push('part');
+  if (!doc.creneaux.length) doc.creneaux = [['install', 'Installation (barnums, tables)', hm(m0 - 120), h0, 4], ['buvette', 'Buvette', h0, hm(m0 + 240), 3], ['autre', 'Barbecue', hm(m0 + 120), hm(m0 + 270), 3], ['accueil', 'Stands enfants', hm(m0 + 60), hm(m0 + 240), 4], ['install', 'Rangement', hm(m0 + 375), hm(m0 + 450), 5]]
+    .map(([poste, lib, de, a, besoin]) => ({ id: uid(), poste, lib, de, a, besoin }));
+}
+
+function feHead(e, C){ const P = feProg(C), today = e.date === todayStr(), now = feNowHm(), cur = today ? P.filter(x => x.h <= now && (!x.f || now < x.f)) : [], nxt = today ? P.find(x => x.h > now) : null;
+  return `<div class="card fe-head" style="gap:8px"><span class="eyebrow">🎉 ${esc(kLbl(e)[2])}</span><h3 style="margin:2px 0">${esc(e.titre)}</h3>
+    <small class="muted">${esc(fmtLong(e.date))}${e.heure ? ' · ' + esc(e.heure) + (e.fin ? ' – ' + esc(e.fin) : '') : ''}${e.lieu ? ' · 📍 ' + esc(e.lieu) : ''}</small>
+    ${cur.length ? `<div class="fe-now">🔴 En ce moment : ${cur.map(x => `<b>${feTy(x.ty)[1]} ${esc(x.t)}</b>${x.lieu ? ' (' + esc(x.lieu) + ')' : ''}`).join(' · ')}</div>` : ''}${nxt ? `<div class="fe-next">⏭️ Ensuite à <b>${esc(nxt.h)}</b> : ${esc(nxt.t)}</div>` : ''}
+    <div class="row">${(e.tabs || []).includes('part') ? `<button type="button" class="btn sm pri" data-a="fego" data-k="part">🍔 Réserver mon repas</button>` : ''}<button type="button" class="btn sm" data-a="fego" data-k="benev">🙋 Donner un coup de main</button></div></div>`; }
+
+function tabFete(e){ const C = feCfg(e), ed = CTX.canEdit;
+  const subs = [['prog', '📅 Planning'], ['rec', '🏅 Prix'], ['stand', '🥤 Stands'], ['plan', '🗺️ Plan'], ['photo', '📸 Photos'], ['apres', '💬 Après']].concat(ed ? [['inv', '🎖️ Invités'], ['mat', '📦 Matériel']] : []);
+  if (!FE.sub || !subs.some(s => s[0] === FE.sub)) FE.sub = 'prog';
+  let b = feHead(e, C) + `<div class="tabs fe-sub">${subs.map(([k, l]) => `<button type="button" data-a="fesub" data-k="${k}" aria-selected="${FE.sub === k}">${l}</button>`).join('')}</div>`;
+  return b + ({ prog: feProgV, rec: feRecV, stand: feStandV, plan: fePlanV, photo: fePhotoV, apres: feApresV, inv: feInvV, mat: feMatV }[FE.sub])(e, C, ed);
+}
+const feDel = (k, id) => `<button type="button" class="fe-x" data-a="fedel" data-k="${k}" data-id="${esc(id)}" aria-label="Retirer">✕</button>`;
+
+function feProgV(e, C, ed){ const P = feProg(C), today = e.date === todayStr(), now = feNowHm();
+  let h = `<div class="card fe-list"><span class="eyebrow">📅 Programme de la journée</span>${P.length ? P.map(x => { const on = today && x.h <= now && (!x.f || now < x.f), past = today && x.f && x.f <= now;
+    return `<div class="fe-row fe-ty-${esc(x.ty)}${on ? ' on' : ''}${past ? ' past' : ''}"><span class="fe-h"><b>${esc(x.h)}</b>${x.f ? `<small>${esc(x.f)}</small>` : ''}</span><span class="fe-ic">${feTy(x.ty)[1]}</span><div class="fe-who"><b>${esc(x.t)}</b><small>${esc(feTy(x.ty)[2])}${x.lieu ? ' · 📍 ' + esc(x.lieu) : ''}${on ? ' · <span class="fe-live">en cours</span>' : ''}</small></div>${ed ? feDel('prog', x.id) : ''}</div>`; }).join('') : '<p class="muted" style="margin:0">Le programme arrive bientôt.</p>'}</div>`;
+  if (ed) h += `<div class="card fe-add" style="gap:6px"><span class="eyebrow">＋ Ajouter un moment</span><div class="fe-grid"><label class="f">Début<input id="fe-p-h" type="time"></label><label class="f">Fin<input id="fe-p-f" type="time"></label>
+    <label class="f">Type<select id="fe-p-ty">${FE_TY.map(t => `<option value="${t[0]}">${t[1]} ${t[2]}</option>`).join('')}</select></label><label class="f">Terrain / lieu<input id="fe-p-l" maxlength="40" placeholder="ex. Terrain 2"></label></div>
+    <label class="f">Quoi<input id="fe-p-t" maxlength="80" placeholder="ex. Tournoi des U9"></label><button type="button" class="btn sm pri" data-a="feadd" data-k="prog">Ajouter au programme</button></div>`;
+  return h; }
+
+function feRecV(e, C, ed){ const R = C.rec.slice().sort((a, b) => String(a.h).localeCompare(String(b.h)));
+  let h = `<div class="card fe-list"><span class="eyebrow">🏅 Remise des récompenses</span>${R.length ? R.map(x => `<div class="fe-row"><span class="fe-ic">🏆</span><div class="fe-who"><b>${esc(x.t)}</b><small>${x.cat ? esc(x.cat) + ' · ' : ''}${x.qui && (ed || x.rev) ? '🎉 ' + esc(x.qui) + (ed && !x.rev ? ' <span class="muted">(caché aux familles)</span>' : '') : (ed ? '<span class="muted">lauréat à choisir</span>' : '<span class="muted">surprise le jour J !</span>')}${x.h ? ' · ' + esc(x.h) : ''}${x.par ? ' · remis par ' + esc(x.par) : ''}</small></div>${ed ? (x.qui ? `<button type="button" class="btn sm ghost" data-a="ferev" data-id="${esc(x.id)}" title="${x.rev ? 'Cacher' : 'Révéler'} aux familles">${x.rev ? '👁️' : '🙈'}</button>` : '') + `<button type="button" class="btn sm ghost" data-a="fequi" data-id="${esc(x.id)}">✏️</button>` + feDel('rec', x.id) : ''}</div>`).join('') : '<p class="muted" style="margin:0">Pas encore de récompense prévue.</p>'}</div>`;
+  if (ed) h += `<div class="card fe-add" style="gap:6px"><span class="eyebrow">＋ Ajouter une récompense</span><label class="f">Récompense<input id="fe-r-t" maxlength="80" placeholder="ex. Meilleure buteuse"></label>
+    <div class="fe-grid"><label class="f">Catégorie / équipe<input id="fe-r-c" maxlength="30" placeholder="ex. U15"></label><label class="f">Heure<input id="fe-r-h" type="time"></label><label class="f">Lauréat (facultatif)<input id="fe-r-q" maxlength="60" placeholder="caché tant que non révélé"></label><label class="f">Remis par<input id="fe-r-p" maxlength="60" placeholder="ex. le maire, un sponsor"></label></div>
+    <button type="button" class="btn sm pri" data-a="feadd" data-k="rec">Ajouter</button><small class="muted">Les familles voient « surprise le jour J ! » tant que tu n'as pas révélé le lauréat (🙈 → 👁️), par exemple pendant la remise.</small></div>`;
+  return h; }
+
+function feStandV(e, C, ed){
+  let h = `<div class="card fe-list"><span class="eyebrow">🥤 Buvette et stands</span>${C.stands.length ? C.stands.map(x => `<div class="fe-row"><span class="fe-ic">${esc(x.ic || '🎪')}</span><div class="fe-who"><b>${esc(x.n)}</b><small>${x.h ? '🕒 ' + esc(x.h) : ''}${x.resp ? (x.h ? ' · ' : '') + '👤 ' + esc(x.resp) : ''}${x.info ? (x.h || x.resp ? ' · ' : '') + esc(x.info) : ''}</small></div>${ed ? feDel('stands', x.id) : ''}</div>`).join('') : '<p class="muted" style="margin:0">Pas encore de stand.</p>'}
+    <button type="button" class="btn sm ghost" data-a="fego" data-k="benev" style="align-self:flex-start">🙋 Tenir un stand : voir les créneaux bénévoles</button></div>`;
+  if (ed) h += `<div class="card fe-add" style="gap:6px"><span class="eyebrow">＋ Ajouter un stand</span><div class="fe-grid"><label class="f">Emoji<input id="fe-s-ic" maxlength="4" value="🎪"></label><label class="f">Nom<input id="fe-s-n" maxlength="40" placeholder="ex. Crêpes"></label><label class="f">Horaires<input id="fe-s-h" maxlength="30" placeholder="ex. 14 h – 18 h"></label><label class="f">Responsable<input id="fe-s-r" maxlength="60"></label></div>
+    <label class="f">Info (prix, ce qu'on y trouve…)<input id="fe-s-i" maxlength="100" placeholder="ex. 2 € la crêpe, tickets à la buvette"></label><button type="button" class="btn sm pri" data-a="feadd" data-k="stands">Ajouter</button></div>`;
+  return h; }
+
+function fePlanV(e, C, ed){ const im = C.plan.img;
+  let h = `<div class="card" style="gap:8px"><span class="eyebrow">🗺️ Plan du site</span>${im ? `<a class="fe-plan" href="${esc(feUrl(im))}" target="_blank" rel="noopener"><img src="${esc(feUrl(im))}" alt="Plan du site"></a>` : `<p class="muted" style="margin:0">${ed ? 'Ajoute une photo ou un dessin du plan (terrains, buvette, parking…).' : 'Le plan arrive bientôt.'}</p>`}
+    ${ed ? `<div class="row"><label class="btn sm" for="fe-plan" style="cursor:pointer">📎 ${im ? 'Changer le plan' : 'Ajouter le plan'}</label>${im ? '<button type="button" class="btn sm ghost" data-a="feplandel">Retirer</button>' : ''}</div><input id="fe-plan" type="file" accept="image/*" hidden>` : ''}
+    ${C.plan.zones.length ? `<div class="fe-zones">${C.plan.zones.map(z => `<span class="pill">${esc(z.ic)} ${esc(z.n)}${ed ? ` <button type="button" class="fe-x" data-a="fedel" data-k="zones" data-id="${esc(z.id)}" aria-label="Retirer">✕</button>` : ''}</span>`).join('')}</div>` : ''}
+    ${e.adresse || e.lieu ? mapsBtns(e.adresse || e.lieu) : ''}</div>`;
+  if (ed) h += `<div class="card fe-add" style="gap:6px"><span class="eyebrow">＋ Légende du plan</span><div class="fe-grid"><label class="f">Emoji<input id="fe-z-ic" maxlength="4" value="📍"></label><label class="f">Zone<input id="fe-z-n" maxlength="40" placeholder="ex. Château gonflable"></label></div><button type="button" class="btn sm pri" data-a="feadd" data-k="zones">Ajouter</button></div>`;
+  return h; }
+
+function fePhotoV(e, C, ed){
+  return `<div class="card" style="gap:8px"><span class="eyebrow">📸 Photos et souvenirs${C.photos.length ? ' (' + C.photos.length + ')' : ''}</span>
+    ${C.photos.length ? `<div class="fe-ph">${C.photos.map((p, i) => `<span class="fe-th"><a href="${esc(feUrl(p))}" target="_blank" rel="noopener"><img src="${esc(feUrl(p))}" alt="Photo ${i + 1}" loading="lazy"></a>${ed ? `<button type="button" class="fe-x" data-a="fephdel" data-i="${i}" aria-label="Retirer">✕</button>` : ''}</span>`).join('')}</div>` : `<p class="muted" style="margin:0">${ed ? 'Ajoute les plus belles photos de la journée : elles restent dans l\'événement.' : 'Les photos de la journée seront ajoutées ici.'}</p>`}
+    ${ed ? `<label class="btn sm" for="fe-photo" style="cursor:pointer;align-self:flex-start">📷 Ajouter des photos</label><input id="fe-photo" type="file" accept="image/*" multiple hidden><small class="muted">Seuls les membres du club voient l'album. Vérifie le droit à l'image des enfants avant de publier.</small>` : ''}</div>`; }
+
+function feApresV(e, C, ed){ const S = feSatAll(e), avg = S.length ? S.reduce((s, x) => s + x.sat.n, 0) / S.length : 0, mine = feSatMine(e);
+  let h = '';
+  if (C.merci && C.merci.txt) h += `<div class="card fe-merci"><span class="eyebrow">💌 Le mot du club</span><p style="margin:0;white-space:pre-line">${esc(C.merci.txt)}</p></div>`;
+  if (C.satis && !ed) h += mine && mine.sat ? `<div class="card"><p style="margin:0">⭐ Merci pour votre avis (${mine.sat.n}/5) !</p></div>`
+    : `<div class="card" style="gap:6px"><span class="eyebrow">⭐ Votre avis sur la fête</span><div class="st-stars">${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="fe-sat" value="${n}"><span>${'⭐'.repeat(n)}</span></label>`).join('')}</div><textarea id="fe-sat-t" rows="2" maxlength="400" placeholder="Ce qui vous a plu, ce qu'on peut améliorer (facultatif)"></textarea><button type="button" class="btn pri" data-a="fesat">Envoyer</button></div>`;
+  if (ed) { h += `<div class="card" style="gap:6px"><span class="eyebrow">⭐ Questionnaire de satisfaction</span><button type="button" class="btn sm ${C.satis ? '' : 'pri'}" data-a="fesatopen" style="align-self:flex-start">${C.satis ? 'Fermer le questionnaire' : 'Ouvrir et prévenir les familles'}</button>
+      ${S.length ? `<p style="margin:0">Note moyenne : <b>${avg.toFixed(1).replace('.', ',')} / 5</b> · ${S.length} réponse${S.length > 1 ? 's' : ''}</p>${S.filter(x => x.sat.t).map(x => `<p class="small" style="margin:0">${'⭐'.repeat(x.sat.n)} ${esc(x.sat.t)}</p>`).join('')}` : '<p class="small muted" style="margin:0">Pas encore de réponse.</p>'}</div>`;
+    h += `<div class="card" style="gap:6px"><span class="eyebrow">💌 Mot de remerciement</span><textarea id="fe-merci" rows="4" maxlength="800" placeholder="Merci à tous les bénévoles, aux familles et à nos partenaires…">${esc((C.merci && C.merci.txt) || feMerciDef(e))}</textarea>
+      <button type="button" class="btn sm pri" data-a="femerci" style="align-self:flex-start">📣 ${C.merci && C.merci.at ? 'Renvoyer' : 'Envoyer'} aux familles et aux bénévoles</button>${C.merci && C.merci.at ? `<small class="muted">Envoyé le ${esc(fmtShort(new Date(C.merci.at).toISOString().slice(0, 10)))}.</small>` : ''}</div>`; }
+  if (!h) h = '<div class="card"><p class="muted" style="margin:0">Après la fête, retrouvez ici le mot du club et le questionnaire de satisfaction.</p></div>';
+  return h; }
+function feMerciDef(e){ const nb = new Set(insOf(e.id).map(x => x.uid)).size;
+  return `Un immense merci à toutes et à tous pour cette belle ${kLbl(e)[2].toLowerCase()} !\n${nb ? 'Merci aux ' + nb + ' bénévoles qui ont installé, servi et rangé, ' : 'Merci aux bénévoles, '}aux familles venues nombreuses et à nos partenaires.\nRendez-vous l'année prochaine !`; }
+
+function feInvV(e, C){ const n = st => C.inv.filter(x => (x.st || '') === st).length;
+  return `<div class="card fe-list"><span class="eyebrow">🎖️ Invités d'honneur (sponsors, élus…)</span><small class="muted">Visible par les organisateurs seulement. Touche le statut pour le faire avancer.</small>
+    ${C.inv.length ? `<div class="px-roles">${FE_INV.map(s => `<div><small>${s[1]} ${s[2]}</small><b>${n(s[0])}</b></div>`).join('')}</div>` + C.inv.map(x => { const s = FE_INV.find(q => q[0] === (x.st || '')) || FE_INV[0];
+      return `<div class="fe-row"><span class="fe-ic">🎖️</span><div class="fe-who"><b>${esc(x.n)}</b><small>${esc(x.q || '')}</small></div><button type="button" class="btn sm ghost" data-a="feinv" data-id="${esc(x.id)}">${s[1]} ${s[2]}</button>${feDel('inv', x.id)}</div>`; }).join('') : '<p class="muted" style="margin:0">Personne pour l\'instant.</p>'}</div>
+    <div class="card fe-add" style="gap:6px"><span class="eyebrow">＋ Ajouter un invité</span><div class="fe-grid"><label class="f">Nom<input id="fe-i-n" maxlength="60" placeholder="ex. M. le Maire"></label><label class="f">Qualité<input id="fe-i-q" maxlength="60" placeholder="ex. Sponsor maillots, adjoint aux sports"></label></div><button type="button" class="btn sm pri" data-a="feadd" data-k="inv">Ajouter</button></div>`; }
+
+function feMatV(e, C){ const ok = C.mat.filter(x => x.ok).length;
+  return `<div class="card fe-list"><span class="eyebrow">📦 Matériel à prévoir · ${ok} / ${C.mat.length} prêt${ok > 1 ? 's' : ''}</span>
+    ${C.mat.map(x => `<div class="fe-row${x.ok ? ' ok' : ''}"><button type="button" class="fe-chk" data-a="femat" data-id="${esc(x.id)}" aria-pressed="${!!x.ok}" aria-label="Prêt">${x.ok ? '✅' : '⬜'}</button><div class="fe-who"><b>${esc(x.n)}${x.q ? ' × ' + esc(x.q) : ''}</b><small>${x.qui ? '👤 ' + esc(x.qui) : '<span class="muted">qui s\'en occupe ?</span>'}</small></div><button type="button" class="btn sm ghost" data-a="fequim" data-id="${esc(x.id)}">👤</button>${feDel('mat', x.id)}</div>`).join('') || '<p class="muted" style="margin:0">Rien pour l\'instant.</p>'}</div>
+    <div class="card fe-add" style="gap:6px"><span class="eyebrow">＋ Ajouter du matériel</span><div class="fe-grid"><label class="f">Quoi<input id="fe-m-n" maxlength="50" placeholder="ex. Château gonflable"></label><label class="f">Quantité<input id="fe-m-q" type="number" min="0" max="999"></label><label class="f">Qui l'apporte<input id="fe-m-w" maxlength="60"></label></div><button type="button" class="btn sm pri" data-a="feadd" data-k="mat">Ajouter</button></div>`; }
+
+async function feClick(a, t, e){ if (!e) return false; const C = feCfg(e), y = scrollY, v = id => ((document.getElementById(id) || {}).value || '').trim();
+  if (a === 'fesub') { FE.sub = t.dataset.k; render(); const n = document.querySelector('.fe-sub'); if (n) n.scrollIntoView({ block: 'start' }); return true; }
+  if (a === 'fego') { V.tab = t.dataset.k; render(); scrollTo(0, 0); return true; }
+  if (a === 'fesat') { const n = +((document.querySelector('[name=fe-sat]:checked') || {}).value) || 0; if (!n) { toast('Choisis une note.'); return true; }
+    await save('clubins/' + e.id + '__s__' + CTX.me.uid, { ev: e.id, part: true, fsat: true, uid: CTX.me.uid, nom: CTX.me.nom || '', sat: { n, t: v('fe-sat-t').slice(0, 400), at: Date.now() }, at: Date.now() }, '⭐ Merci pour votre avis !'); scrollTo(0, y); return true; }
+  if (!CTX.canEdit) return a.startsWith('fe');
+  if (a === 'feadd') { const k = t.dataset.k, L = (k === 'zones' ? C.plan.zones : C[k]).slice(), id = uid();
+    if (k === 'prog') { if (!v('fe-p-h') || !v('fe-p-t')) { toast('Indique au moins l\'heure de début et ce qui se passe.'); return true; } if (v('fe-p-f') && v('fe-p-f') < v('fe-p-h')) { toast('La fin est avant le début.'); return true; } L.push({ id, h: v('fe-p-h'), f: v('fe-p-f'), lieu: v('fe-p-l').slice(0, 40), t: v('fe-p-t').slice(0, 80), ty: v('fe-p-ty') || 'autre' }); }
+    else if (k === 'rec') { if (!v('fe-r-t')) { toast('Indique la récompense.'); return true; } L.push({ id, t: v('fe-r-t').slice(0, 80), cat: v('fe-r-c').slice(0, 30), h: v('fe-r-h'), qui: v('fe-r-q').slice(0, 60), par: v('fe-r-p').slice(0, 60) }); }
+    else if (k === 'stands') { if (!v('fe-s-n')) { toast('Indique le nom du stand.'); return true; } L.push({ id, ic: v('fe-s-ic').slice(0, 4) || '🎪', n: v('fe-s-n').slice(0, 40), h: v('fe-s-h').slice(0, 30), resp: v('fe-s-r').slice(0, 60), info: v('fe-s-i').slice(0, 100) }); }
+    else if (k === 'zones') { if (!v('fe-z-n')) { toast('Indique la zone.'); return true; } L.push({ id, ic: v('fe-z-ic').slice(0, 4) || '📍', n: v('fe-z-n').slice(0, 40) }); }
+    else if (k === 'inv') { if (!v('fe-i-n')) { toast('Indique le nom.'); return true; } L.push({ id, n: v('fe-i-n').slice(0, 60), q: v('fe-i-q').slice(0, 60), st: '' }); }
+    else if (k === 'mat') { if (!v('fe-m-n')) { toast('Indique le matériel.'); return true; } L.push({ id, n: v('fe-m-n').slice(0, 50), q: Math.max(0, Math.min(999, +v('fe-m-q') || 0)) || '', qui: v('fe-m-w').slice(0, 60), ok: false }); }
+    else return true;
+    await feSet(e, k === 'zones' ? { plan: Object.assign({}, C.plan, { zones: L }) } : { [k]: L }, '✅ Ajouté.'); return true; }
+  if (a === 'fedel') { const k = t.dataset.k, id = t.dataset.id;
+    if (k === 'zones') await feSet(e, { plan: Object.assign({}, C.plan, { zones: C.plan.zones.filter(x => x.id !== id) }) }, 'Retiré.'); else await feSet(e, { [k]: C[k].filter(x => x.id !== id) }, 'Retiré.'); return true; }
+  if (a === 'fequi') { const r = C.rec.find(x => x.id === t.dataset.id); if (!r) return true; const q = prompt('Lauréat de « ' + r.t + ' » (caché aux familles tant qu\'il n\'est pas révélé)', r.qui || ''); if (q === null) return true;
+    await feSet(e, { rec: C.rec.map(x => x.id === r.id ? Object.assign({}, x, { qui: q.trim().slice(0, 60) }) : x) }, '🏅 Enregistré.'); return true; }
+  if (a === 'ferev') { const r = C.rec.find(x => x.id === t.dataset.id); if (!r) return true; await feSet(e, { rec: C.rec.map(x => x.id === r.id ? Object.assign({}, x, { rev: !x.rev }) : x) }, r.rev ? '🙈 Caché aux familles.' : '👁️ Lauréat révélé.'); if (!r.rev) audMembers(e).forEach(m => notifyTo(m.uid, `🏅 ${r.t} : ${r.qui} !`, e.id)); return true; }
+  if (a === 'feinv') { await feSet(e, { inv: C.inv.map(x => { if (x.id !== t.dataset.id) return x; const i = FE_INV.findIndex(s => s[0] === (x.st || '')); return Object.assign({}, x, { st: FE_INV[(i + 1) % FE_INV.length][0] }); }) }); return true; }
+  if (a === 'femat') { await feSet(e, { mat: C.mat.map(x => x.id === t.dataset.id ? Object.assign({}, x, { ok: !x.ok }) : x) }); return true; }
+  if (a === 'fequim') { const m = C.mat.find(x => x.id === t.dataset.id); if (!m) return true; const q = prompt('Qui s\'occupe de « ' + m.n + ' » ?', m.qui || ''); if (q === null) return true;
+    await feSet(e, { mat: C.mat.map(x => x.id === m.id ? Object.assign({}, x, { qui: q.trim().slice(0, 60) }) : x) }, '👤 Enregistré.'); return true; }
+  if (a === 'feplandel') { await feSet(e, { plan: Object.assign({}, C.plan, { img: null }) }, 'Plan retiré.'); return true; }
+  if (a === 'fephdel') { const L = C.photos.slice(); L.splice(+t.dataset.i, 1); await feSet(e, { photos: L }, 'Photo retirée.'); return true; }
+  if (a === 'fesatopen') { const on = !C.satis; await feSet(e, { satis: on }, on ? '⭐ Questionnaire ouvert.' : 'Questionnaire fermé.');
+    if (on) audMembers(e).forEach(m => notifyTo(m.uid, `⭐ « ${e.titre} » : donnez votre avis en 1 minute (onglet 🎉 Fête → 💬 Après).`, e.id)); return true; }
+  if (a === 'femerci') { const txt = v('fe-merci').slice(0, 800); if (!txt) { toast('Écris le mot de remerciement.'); return true; }
+    await feSet(e, { merci: { txt, at: Date.now() } }, '💌 Mot envoyé.');
+    const U = new Set(audMembers(e).map(m => m.uid).concat(insOf(e.id).map(x => x.uid))); U.forEach(u => notifyTo(u, `💌 ${e.titre} : ${txt.split('\n')[0].slice(0, 200)}`, e.id)); return true; }
+  return false;
+}
+async function feFiles(t, max){ const L = [];
+  for (const f of [...t.files].slice(0, max)) { if (f.size > 10 * 1024 * 1024) { toast(f.name + ' : 10 Mo maximum.'); continue; }
+    try { if (CTX.upload) { const r = await CTX.upload(f); L.push({ id: r.id, ct: r.ct || f.type }); } else { const url = await new Promise((ok, ko) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = ko; fr.readAsDataURL(f); }); if (url.length > 900000) { toast(f.name + ' : trop lourde pour la démo.'); continue; } L.push({ id: uid(), ct: f.type, url }); } } catch(er){ toast(f.name + ' n\'a pas pu être envoyée.'); } }
+  t.value = ''; return L; }
+document.addEventListener('change', async ev => { const t = ev.target; if (!t || !t.files || !t.files.length || (t.id !== 'fe-plan' && t.id !== 'fe-photo')) return; const e = V.id ? evGet(V.id) : null; if (!e || !CTX.canEdit) return;
+  const C = feCfg(e);
+  if (t.id === 'fe-plan') { const L = await feFiles(t, 1); if (L.length) await feSet(e, { plan: Object.assign({}, C.plan, { img: L[0] }) }, '🗺️ Plan ajouté.'); return; }
+  const L = await feFiles(t, 20); if (L.length) await feSet(e, { photos: C.photos.concat(L).slice(-60) }, `📸 ${L.length} photo${L.length > 1 ? 's' : ''} ajoutée${L.length > 1 ? 's' : ''}.`);
+});
+/* =====================================================================
    🙋 Participation (evts-25) — soirées, repas, fêtes, tournois…
    Onglet à cocher dans l'événement, comme 🛒 Vente.
    Réglages de l'organisateur (dans l'événement, champ part) :
@@ -3677,7 +3864,7 @@ document.addEventListener('change', async ev => { const t = ev.target; if (!t ||
 const PA = { edit: false, draft: null, form: null };
 const partCfg = e => Object.assign({ maxInv: 3, partiel: false, gratuit: false, formules: [], questions: [] }, e.part || {});   /* gratuit : soirée sans paiement → aucun prix ni total */
 const partId = (e, u) => e.id + '__p__' + u;
-const partAll = e => CTX.list('clubins').filter(x => x.ev === e.id && x.part);
+const partAll = e => CTX.list('clubins').filter(x => x.ev === e.id && x.part && !x.fsat);   /* evts-50 : les avis de la fête ne sont pas des réponses */
 const partMine = e => CTX.get('clubins', partId(e, CTX.me.uid));
 const chatAll = e => CTX.list('clubmsg').filter(x => x.ev === e.id && x.chat).sort((a, b) => (a.at || 0) - (b.at || 0));
 const eur2 = n => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + ' €';
