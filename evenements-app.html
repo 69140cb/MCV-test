@@ -539,7 +539,7 @@ const BRIDGE = (() => { try { return window.parent !== window && window.parent.M
 const APP_COLS = ['clubev', 'clubins', 'clubvente', 'clubcmd', 'clublivr', 'clubmsg', 'clubnotif', 'clubpromo', 'clubcfg', 'clubtour', 'clubstage', 'clubloto', 'clubpro'];
 function makeAppCtx(B){
   const CACHE = {}; APP_COLS.forEach(c => { CACHE[c] = {}; }); let lastW = 0, tmr = null;
-  const later = () => { clearTimeout(tmr); tmr = setTimeout(() => { if (Date.now() - lastW < 1500 && V.view === 'drive') return; if (V.pend && evGet(V.pend)) { V.id = V.pend; V.view = V.pendView || 'event'; V.shopOnly = !!V.pendView; V.pendView = null; V.tab = 'pres'; V.pend = null; } render(); }, 250); };
+  const later = () => { clearTimeout(tmr); tmr = setTimeout(() => { if (Date.now() - lastW < 1500 && V.view === 'drive') return; if (V.pend && evGet(V.pend) && !visible(evGet(V.pend))) V.pend = null; if (V.pend && evGet(V.pend)) { V.id = V.pend; V.view = V.pendView || 'event'; V.shopOnly = !!V.pendView; V.pendView = null; V.tab = 'pres'; V.pend = null; } render(); }, 250); };
   const C = {
     club: B.club(), me: B.me(), isAdmin: B.isAdmin(), canCreate: B.canCreate(), canEdit: B.canCreate(), app: true,
     members(){ return B.members(); }, teams(){ return B.teams ? B.teams() : []; }, players(){ return B.players ? B.players() : []; }, salles(){ return B.salles ? B.salles() : []; },
@@ -4165,7 +4165,7 @@ applyPalette();
   if (CTX === DEMO_CTX) await tDemoSeed();
   if (hs.startsWith('#tour=')) { const r = await tourImport(hs.slice(6)); if (r) { CTX.me = { uid: 'u-tour', nom: 'Équipage' }; V.view = 'drive'; V.id = r.id; V.lvCrew = r.crew; } else toast('Lien de tournée illisible.'); }
   else if (hs.startsWith('#suivi=')) { const [id, oid] = hs.slice(7).split('.'); if (evGet(id)) { V.view = 'track'; V.id = id; V.trk = oid; V.shopOnly = true; } else toast('Suivi introuvable sur cet appareil (démo).'); }
-  else if (hs.startsWith('#ev=')) { const id = decodeURIComponent(hs.slice(4)); if (evGet(id)) { V.id = id; V.view = 'event'; V.tab = 'pres'; } else if (BRIDGE) V.pend = id; }   /* mvs-163 : ouverture directe d'un événement depuis l'appli */
+  else if (hs.startsWith('#ev=')) { const id = decodeURIComponent(hs.slice(4)); if (evGet(id) && visible(evGet(id))) { V.id = id; V.view = 'event'; V.tab = 'pres'; } else if (BRIDGE && !evGet(id)) V.pend = id; }   /* mvs-163 : ouverture directe d'un événement depuis l'appli */
   else if (hs === '#new') { V.view = 'list'; render(); setTimeout(() => { const b = document.querySelector('[data-a="new"]'); if (b) b.click(); }, 50); }
   else if (/^#t(ins|suivi|score)=/.test(hs)) { const k = hs.slice(1, hs.indexOf('=')), [id, terr, code] = hs.slice(hs.indexOf('=') + 1).split('.'); if (evGet(id)) { V.id = id; V.view = k === 'tins' ? 'tins' : k === 'tscore' ? 'tscore' : 'tpub'; V.tab = 'tour'; V.shopOnly = true; TO.sub = 'plan';
       if (k === 'tscore') { const C = tourCfg(evGet(id)); if ((C.codes || {})[terr] === code) { TO.term = terr; TO.code = code; } else toast('Code du terrain incorrect.'); } } else toast('Tournoi introuvable sur cet appareil (démo).'); }
