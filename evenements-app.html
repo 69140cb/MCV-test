@@ -2436,6 +2436,7 @@ document.addEventListener('click', async ev => {
     const sh = s => { if (!s) return ''; const d0 = pd(s), t = new Date(d0); t.setFullYear(t.getFullYear() + 1); const r = new Date(d0); r.setDate(r.getDate() + 364); while ((t - r) / 864e5 > 3.5) r.setDate(r.getDate() + 7); return iso(r); };
     const id = uid(), d = Object.assign({}, e, { titre: e.titre.replace(/\b(20\d\d)\b/, m => String(+m + 1)), date: sh(e.date), dateFin: sh(e.dateFin), statut:'brouillon', creneaux: e.creneaux.map(c => Object.assign({}, c, { id: uid() })), bilan:{ lignes:[], notes:'' }, by:CTX.me.uid, byName:CTX.me.nom, at:Date.now() });
     if (e.liv) d.liv = Object.assign({}, e.liv, { du: sh(e.liv.du), au: sh(e.liv.au) });
+    if (e.fete) { const F = feCfg(e); d.fete = Object.assign({}, F, { photos: [], satis: false, merci: null, rec: F.rec.map(x => Object.assign({}, x, { qui: '', rev: false })), inv: F.inv.map(x => Object.assign({}, x, { st: '' })), mat: F.mat.map(x => Object.assign({}, x, { ok: false })) }); }   /* evts-50 : fête reprise sans les photos, lauréats ni avis */
     delete d.id; await CTX.set('clubev/' + id, d);
     const got = ['dates (même jour de la semaine)', 'créneaux de bénévoles'];
     const v = CTX.get('clubvente', e.id);
